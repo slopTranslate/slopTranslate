@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>dev.sloptranslate.app</string>
+	<key>CFBundleName</key><string>slopTranslate</string>
+	<key>CFBundleDisplayName</key><string>slopTranslate</string>
+	<key>CFBundleExecutable</key><string>slopTranslate</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>0.1.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>LSMinimumSystemVersion</key><string>26.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+	<key>NSMicrophoneUsageDescription</key><string>slopTranslate listens only while you hold the hotkey, to turn what you say into a prompt.</string>
+	<key>NSSpeechRecognitionUsageDescription</key><string>slopTranslate transcribes your voice on this Mac while you hold the hotkey.</string>
+	<key>NSAppleEventsUsageDescription</key><string>slopTranslate reads the current browser tab URL to tailor the prompt.</string>
+</dict>
+</plist>
