@@ -5,8 +5,10 @@
 #   make identity   one-time: create a local self-signed signing identity in its own keychain, so macOS
 #                   permissions (Accessibility, Mic...) survive rebuilds. Without it the build is signed ad-hoc.
 #   SIGN_ID="name" make   sign with another identity from your login keychain
+#   BUILD=build-ink make  build into another folder (same bundle id + identity, so permissions carry over)
 
-APP      := build/slopTranslate.app
+BUILD    ?= build
+APP      := $(BUILD)/slopTranslate.app
 BIN      := $(APP)/Contents/MacOS/slopTranslate
 SOURCES  := $(shell find Sources -name '*.swift')
 SDK      := $(shell xcrun --sdk macosx --show-sdk-path)
@@ -35,7 +37,7 @@ ifeq ($(origin SIGN_ID),undefined)
   endif
 endif
 
-.PHONY: all run test clean sign identity
+.PHONY: all run test preview clean sign identity
 all: $(APP)/Contents/Info.plist $(BIN) sign
 
 $(BIN): $(SOURCES) $(ENGINE_DEP) Makefile
@@ -57,9 +59,13 @@ run: all
 	@open $(APP)
 
 test: all
-	@mkdir -p build/test
-	@say -o build/test/t1.aiff "uh so the jump in my game feels kinda floaty, make it feel good like celeste, it's unity 2d"
-	@$(BIN) --pipeline-test build/test/t1.aiff
+	@mkdir -p $(BUILD)/test
+	@say -o $(BUILD)/test/t1.aiff "uh so the jump in my game feels kinda floaty, make it feel good like celeste, it's unity 2d"
+	@$(BIN) --pipeline-test $(BUILD)/test/t1.aiff
+
+preview: all
+	@rm -rf $(BUILD)/design-preview
+	@$(BIN) --design-preview $(BUILD)/design-preview
 
 identity:
 	@if [ -f $(SIGN_KC) ]; then echo "already exists: $(SIGN_KC)"; exit 0; fi; \
@@ -74,4 +80,4 @@ identity:
 	rm -rf $$t && echo "created signing identity in $(SIGN_KC)"
 
 clean:
-	rm -rf build
+	rm -rf $(BUILD)

@@ -10,6 +10,12 @@ if let i = args.firstIndex(of: "--pipeline-test") {
     let delay = args.indices.contains(i + 1) ? Double(args[i + 1]) ?? 0 : 0
     Task { @MainActor in exit(await ContextTest.run(delay: delay)) }
     dispatchMain()
+} else if let i = args.firstIndex(of: "--design-preview") {
+    // Hidden: renders every pill state and window to PNG offscreen. No permissions, no visible window.
+    let out = args.indices.contains(i + 1) ? args[i + 1] : "design-preview"
+    let app = NSApplication.shared
+    app.setActivationPolicy(.prohibited)
+    exit(MainActor.assumeIsolated { DesignPreview.run(outDir: out) })
 } else if args.contains("--pill-demo") {
     let app = NSApplication.shared
     let demo = MainActor.assumeIsolated { PillDemo() }

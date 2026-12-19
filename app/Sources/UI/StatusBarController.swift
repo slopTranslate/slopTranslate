@@ -17,16 +17,14 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     func setRecording(_ on: Bool) {
-        let image = NSImage(systemSymbolName: on ? "waveform.circle.fill" : "waveform", accessibilityDescription: "slopTranslate")
-        image?.isTemplate = true
-        item.button?.image = image
+        item.button?.image = MenuBarGlyph.image(recording: on)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         if let line = statusLine() { menu.addItem(disabled(line)) }
         let h = HistoryStore.shared
-        menu.addItem(disabled("\(h.entries.count) prompts upgraded · \(h.termsLearned) terms learned"))
+        menu.addItem(disabled("\(h.entries.count) prompts · \(h.termsLearned) terms learned"))
         menu.addItem(.separator())
         for mode in Mode.allCases {
             let mi = NSMenuItem(title: mode.title, action: #selector(pickMode(_:)), keyEquivalent: "")
@@ -48,6 +46,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     private func disabled(_ title: String) -> NSMenuItem {
         let mi = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        mi.attributedTitle = NSAttributedString(string: title, attributes: [
+            .font: NSFont.monospacedSystemFont(ofSize: 11, weight: .regular),
+            .foregroundColor: NSColor.secondaryLabelColor])
         mi.isEnabled = false
         return mi
     }

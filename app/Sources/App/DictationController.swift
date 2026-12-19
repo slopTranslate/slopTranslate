@@ -31,7 +31,7 @@ final class DictationController {
         if phase == .processing { cancel(silent: true) }  // a new hold beats a slow previous request
         guard phase == .idle else { return }
         guard Permission.microphone.granted else {
-            pill.flash("Microphone access needed")
+            pill.flash("Microphone access needed", kind: .warning)
             onNeedsSetup?()
             return
         }
@@ -73,7 +73,7 @@ final class DictationController {
             let speechMs = released.ms
             guard !Task.isCancelled else { return }
             guard !said.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                self.finish(note: "Didn't catch that")
+                self.finish(note: "Nothing heard, nothing pasted", kind: .nothingHeard)
                 return
             }
             var context = await self.contextTask?.value ?? AppContext()
@@ -99,7 +99,7 @@ final class DictationController {
         transcriber = nil
         contextTask = nil
         phase = .idle
-        silent ? pill.hide() : pill.flash("Cancelled")
+        silent ? pill.hide() : pill.flash("Cancelled, nothing pasted", kind: .cancelled)
     }
 
     private func deliver(_ out: Pipeline.Output, context: AppContext, latencyMs: Int, speechMs: Int) {
@@ -109,11 +109,11 @@ final class DictationController {
             if raw { pill.showDone(terms: [], note: nil) }
             else { pill.showDone(terms: out.terms, note: out.note) }
         case .copiedOnly:
-            pill.flash("Copied. Grant Accessibility to auto-paste")
+            pill.flash("Copied. Allow Accessibility to auto-paste", kind: .warning)
         case .secureField:
-            pill.flash("Password field: not pasted")
+            pill.flash("Password field, not pasted", kind: .warning)
         case .failed(let why):
-            pill.flash(why)
+            pill.flash(why, kind: .warning)
         }
         HistoryStore.shared.add(HistoryEntry(
             said: out.said, output: out.text, mode: raw ? "raw" : settings.mode.rawValue, app: context.appName,
@@ -122,9 +122,9 @@ final class DictationController {
         phase = .idle
     }
 
-    private func finish(note: String) {
+    private func finish(note: String, kind: PillModel.MessageKind = .info) {
         transcriber = nil
         phase = .idle
-        pill.flash(note)
+        pill.flash(note, kind: kind)
     }
 }
