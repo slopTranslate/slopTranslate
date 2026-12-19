@@ -1,0 +1,105 @@
+# slopTranslate: plan
+
+Hold a key, say a sloppy request, let go: an expert prompt lands in whatever app you're in, in about a second.
+Mac first. **Now: the open-source version only** (bring your own key). A paid version (no key, hosted model) comes later, if needed.
+
+## What makes it win
+1. **Instant.** Words appear live while you talk; the expert prompt is pasted in under ~1 s after release.
+   Measured: Cerebras `gpt-oss-120b` (reasoning low) gives first text in 0.39 s and a full 1,200-char prompt in 0.60 s.
+2. **Expert, not generic.** Domain packs turn vibe words into the terms experts use
+   ("jump feels floaty" -> coyote time, jump buffering, variable jump height, faster fall gravity).
+3. **Precise.** Sharpen what you said, never add scope. Assumptions become one line the agent can push back on.
+4. **Contextual.** Knows the app (Cursor vs Midjourney vs Suno), the project (stack from package.json etc.), your selection.
+5. **Addictive.** A small "+ coyote time, + jump buffer" flash after each paste teaches you the vocabulary;
+   history shows before/after; stats count prompts upgraded and terms learned.
+
+Competitors (Wispr Flow "prompt upgrade", BridgeVoice, Cadence, Vibe Dictate) do one generic rewrite. The packs are the moat.
+
+## Architecture
+```
+slopTranslate/
+  engine/      Rust workspace: slopcore (lib, C ABI) + slop (CLI: translate, eval)
+  packs/       markdown knowledge packs (domain + target), embedded in the engine at build time
+  app/         Swift menu bar app (SwiftUI + AppKit), built with Makefile into slopTranslate.app
+  research/    prompt-craft study notes with sources (input to packs)
+  evals/       slop cases + side-by-side results (feed the website benchmarks)
+  site/        sloptranslate.com (static)
+```
+
+### Rust engine (`slopcore`): the brain, pure and synchronous, no network
+- `slop_build_request(input_json) -> json`: router + pack assembly -> `{system, user, domains, target, model_hint}`.
+- `slop_terms_added(input_json) -> json`: pack terms present in the output but not in what the user said (for the flash).
+- `slop_free(ptr)`.
+- Router is rule based (no extra AI call): pack `triggers` keywords scored against transcript + context,
+  target from app bundle id / URL host. Top 1-2 domains above threshold, else `general`.
+- Modes: `literal` (clean grammar only), `sharpen` (default), `expand`.
+- User packs in `~/.config/sloptranslate/packs/` override built-ins.
+- The `slop` CLI shares the engine, does the HTTP (OpenAI-compatible streaming), and runs evals.
+  It is also a free tool for terminal users: `echo "make the jump less floaty" | slop`.
+
+### Swift app: everything that touches macOS
+- Hotkey: hold Fn (CGEventTap); fallback Right Option; Esc cancels; hold Fn+Ctrl = raw dictation (no rewrite).
+- Audio: AVAudioEngine, starts instantly, no clipped first word.
+- Speech: Apple SpeechAnalyzer on-device (live partial words, free, no key, private).
+- Context: frontmost app + bundle id, window title, browser URL, selected text (with the Electron/Chromium
+  accessibility opt-in so Cursor/VS Code/Slack/Chrome expose text), project root detection for IDEs/terminals
+  -> stack hints from package.json / Cargo.toml / pyproject / CLAUDE.md, cached per project.
+- AI call: OpenAI-compatible streaming client (default Cerebras `gpt-oss-120b`, reasoning low). Key in Keychain.
+- Insert: pasteboard + Cmd+V, verify, restore previous clipboard, mark ours transient/concealed so clipboard managers skip it.
+  Secure (password) fields: never paste.
+- Failure: AI error/timeout (3 s) -> paste the cleaned raw transcript and say so in the pill.
+- UI: black and white, Wispr-style. Floating pill at bottom center (waveform while talking, live words,
+  streaming prompt, then "+terms" flash). Menu bar icon. Settings (key, hotkey, mode, provider). History (before/after).
+  Onboarding: mic + accessibility permissions, key, one practice run.
+
+### Packs
+Markdown with frontmatter (`id`, `kind: domain|target`, `name`, `triggers`, `apps`), sections:
+`Vibe dictionary` (vague -> precise), `Prompt skeleton`, `Anti-slop`, `Examples` (before/after).
+v1 domains: web-design (UI, motion, premium look), game-dev, coding (bugs, features, refactors, backend), image-gen,
+video-gen, music, writing. Targets: coding-agent (Claude Code/Cursor/Codex), chat (ChatGPT/Claude), image, video, music.
+
+## Latency budget (after key release)
+speech finalize ~100-200 ms (already streaming) | engine <5 ms | AI first text ~0.4 s, full ~0.6 s | paste ~50 ms -> **~1 s**.
+Routing and context capture happen while the user is still talking.
+
+## Work order
+- [ ] P0 (parallel, now): prompt-craft research x3 | Rust engine + CLI | Swift app shell end to end
+- [ ] P1: write the core translator prompt + packs from research (Opus)
+- [ ] P2: link engine into app, live test in Cursor, Claude Code (terminal), Chrome, Notes; edge-case checklist below
+- [ ] P3: evals: ~30 slop cases, raw vs translated, side by side; fix packs that don't clearly win
+- [ ] P4: launch: make the GitHub repo public (MIT), README + demo GIF, DMG, sloptranslate.com with how-it-works + benchmarks
+
+## Edge-case checklist (must pass before launch)
+Fn key captured without triggering emoji picker | first word never clipped | Cursor/VS Code selected text readable |
+clipboard restored | password fields skipped | focus changed during dictation | empty/silent recording -> nothing pasted |
+network down -> raw transcript fallback | permissions lost after update -> clear re-grant prompt | AirPods (later).
+
+## Website: sloptranslate.com (owned)
+Open source only, nothing for sale. One page, black and white like the app:
+1. **Hero:** one line + a looping demo (someone mumbles a request, the expert prompt lands in Cursor). Download (DMG) + GitHub buttons.
+2. **How it works:** hold Fn, talk, release; live words -> pack router -> expert prompt -> pasted. Show a real before/after.
+3. **Benchmarks:** per domain (web design, game dev, coding, image, video, music), the same sloppy sentence sent raw vs translated:
+   - side-by-side results (screenshots of the site/game/image each prompt produced),
+   - a score from a blind judge (which result is better, how often translated wins),
+   - speed: time from releasing the key to the pasted prompt (p50/p95).
+   Built from `evals/`, so every number on the page can be re-run from the repo.
+4. **The packs:** browse what it knows (vibe dictionary examples per domain); how to write and contribute a pack.
+5. **Privacy + setup:** on-device speech, your own key, nothing stored on our side; 3-step install incl. the Open Anyway step until signed.
+Hosting: static site in `site/` (Vercel or GitHub Pages), domain pointed at it.
+
+## Distribution
+- Unsigned build works today (users: System Settings > Privacy & Security > Open Anyway).
+- Apple Developer Program ($99/yr, individual) -> Developer ID + notarization removes the malware warning. Enrollment ~48 h+.
+- Not the Mac App Store (sandbox blocks pasting into other apps).
+
+## Decisions
+- 2026-12-20: own code, written from scratch. FreeFlow (MIT) read only as a list of problems, no code copied.
+- 2026-12-20: Rust = engine + CLI, Swift = all macOS + UI. Apple on-device speech. Cerebras gpt-oss-120b default.
+- 2026-12-20: UI black and white Wispr-style for now; real design pass later.
+
+- 2026-12-20: open-source version first; subscription only later, if needed.
+- 2026-12-20: repo github.com/slopTranslate/slopTranslate, private until launch. Website sloptranslate.com = how it works + benchmarks, nothing for sale.
+
+## Open
+- Later, if needed: paid version (hosted proxy + license keys, pricing).
+- Apple Developer enrollment (user).
