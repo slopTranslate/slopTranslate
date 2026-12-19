@@ -27,8 +27,9 @@ struct Pipeline {
         if raw { return out }
 
         let clock = Stopwatch()
+        let req: EngineRequest
         do {
-            out.request = try engine.buildRequest(EngineInput(transcript: said, mode: mode, context: context))
+            req = try engine.buildRequest(EngineInput(transcript: said, mode: mode, context: context))
         } catch {
             out.fellBack = true
             out.note = "Engine error, pasted your words"
@@ -36,7 +37,7 @@ struct Pipeline {
             return out
         }
         out.engineMs = clock.ms
-        guard let req = out.request else { return out }
+        out.request = req
         guard let apiKey, !apiKey.isEmpty else {
             out.fellBack = true
             out.note = "No API key, pasted your words"
