@@ -8,14 +8,19 @@ apps_if_coding: [com.anthropic.claudefordesktop, com.openai.chat, com.openai.cod
 # Target: coding agent
 
 ## Prompt skeleton
-The agent reads the prompt once and acts on the repo. Plain text, imperative, in this order, dropping any part the request gives nothing for:
-1. The goal in one sentence: what is wrong or wanted, with the precise terms.
-2. Evidence the user gave: observed vs expected behavior, error text verbatim in backticks, the file, route, script or selection.
-3. What to do, as prose or 2-5 bullets when there are several parts. Approach only where order matters: a bug is reproduced, root-caused, then fixed; slowness is measured first, the biggest cause fixed, then re-measured; a refactor keeps behavior unchanged; a big or vague feature gets explored first with a plan (file paths) for my OK before editing.
-4. Exactly one scope-fence line fitted to the task, e.g. "Keep the change minimal: no unrelated refactors, new dependencies or extra features; mention other issues instead of fixing them."
-5. One done-check the agent can run or see (test, typecheck, build, play-test step, screenshot at named widths), and ask it to show the result.
-6. `Assumption: ...` only if you chose between readings.
-A short request stays 1-3 lines: goal, scope fence, check. No `Context:`/`Requirements:` labels unless there are three or more requirements.
+The agent reads the prompt once and works in the repo. Plain prose, imperative, addressed to the agent, in the user's voice ("my", "I").
+
+Fix / engineering (bug, slowness, refactor, wiring):
+1. The goal in one sentence with the precise terms.
+2. The evidence the user gave: observed vs expected, error text verbatim in backticks, the file, route or selection.
+3. The approach only where order matters: reproduce and root-cause a bug before fixing; measure slowness first; a refactor keeps behavior; a big or vague change starts with a short plan for my OK.
+4. One scope-fence line fitted to the task.
+5. One check the agent can run or see, and ask it to show the result.
+
+Create / taste (UI look, animation, game feel, new screen):
+A creative brief in 1-4 sentences: what it is and the feel, the reference's real traits, the standout moment if implied, 2-4 named patterns to avoid, what to keep. Trust the agent with the implementation. For an open-ended look, ask it to propose 2-3 directions first. Ask it to look at its result (screenshot, play-test) before saying it's done.
+
+A short request stays 1-3 lines. No `Context:` / `Requirements:` / `Done when:` labels.
 
 ## Anti-slop
 - No role line, no "follow best practices" or "write clean code": say the specific thing.

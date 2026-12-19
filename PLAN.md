@@ -58,6 +58,19 @@ Markdown with frontmatter (`id`, `kind: domain|target`, `name`, `triggers`, `app
 v1 domains: web-design (UI, motion, premium look), game-dev, coding (bugs, features, refactors, backend), image-gen,
 video-gen, music, writing. Targets: coding-agent (Claude Code/Cursor/Codex), chat (ChatGPT/Claude), image, video, music.
 
+## Locked pipeline (2026-12-20)
+Prompt rule: **a brief, not a spec.** Intent in one clear line + the 1-3 exact expert words that change the outcome + the reference's real traits + what not to touch. Plain readable English. Fixes precise, creative asks a short brief, structure only in Expand.
+1. Hear: speech engine gets vocabulary hints (project identifiers + pack terms).
+2. Understand: request kind (fix / create / question / message / agent) + domain + target.
+3. Remember: last topic + 2-3 prompts per app for ~10 min (follow-ups stay on topic).
+4. Look: app, project stack, selection; later the visible chat history.
+5. Translate: packs inject terms without numbers unless precision was asked; anti-slop tiered (asked -> 2-4 named patterns; open new build -> one line, A/B tested; fixes -> none).
+6. Check before paste (Rust, <1 ms): facts kept, nothing invented, no labels, length cap; one retry.
+7. Deliver: morph animation, "+ term" chips (tap = one-line explainer), Fn+Z = back to raw words.
+8. Learn: terms learned, history, per-project memory.
+Growth: slop score card, streamer mode (OBS overlay: what they said vs what the AI got), slop-test benchmarks on sloptranslate.com.
+Quality loop: every pack change runs the slop test; founder's eye has the final say.
+
 ## Latency budget (after key release)
 speech finalize ~100-200 ms (already streaming) | engine <5 ms | AI first text ~0.4 s, full ~0.6 s | paste ~50 ms -> **~1 s**.
 Routing and context capture happen while the user is still talking.

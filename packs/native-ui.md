@@ -53,8 +53,8 @@ apps: [com.apple.dt.xcode]
 ## Examples
 ### Settings feel webby
 Said: the settings window looks like a website, make it feel native
-Prompt: Make the settings window feel like a native macOS Settings window: a Settings scene with TabView panes, Form with .formStyle(.grouped), standard toggles and pickers with plain sentence-case labels, system text styles and SF Symbols. Remove web-style cards and custom buttons. Keep every existing setting and its behavior. Done when a screenshot in light and dark mode looks like a system settings pane.
+Prompt: My settings window looks like a website. Make it feel like a native macOS Settings window: grouped form panes, standard controls, system type and symbols, sentence-case labels. Drop the web-style cards and custom buttons, and keep every setting and its behavior. Check light and dark mode screenshots before you're done.
 
-### Menu bar popover
-Said: the menu bar thing is too busy, make it simpler
-Prompt: Simplify the menu bar panel: show only the primary action and the current status, and move secondary options into the Settings window. Use system text styles, .secondary for supporting text and SF Symbols. Don't remove any feature, only where it lives. Done when the panel shows at most one primary action at a glance.
+### Like Wispr Flow
+Said: make the app UI minimal and clean like wispr flow, swift style, intuitive
+Prompt: Restyle the app's UI to feel like Wispr Flow: minimal and calm, a small floating pill that only appears while it's working, native macOS (SwiftUI), strong type hierarchy and lots of space. Keep every screen, its content and behavior; this is a styling pass. Avoid web habits (cards, pixel grids, breakpoints) and decorative color.

@@ -54,7 +54,7 @@ apps: [com.unity3d.unityeditor5.x, com.unity3d.unityhub, org.godotengine.godot, 
 - Current feel vs wanted feel, then the named techniques that get there.
 - Tuning values exposed in the inspector or a data asset with units; starting values only for the techniques you named.
 - Frame-rate independent: physics in the fixed step, input read every frame.
-- A play-test check the user can do in under a minute (debug overlay of velocity, grounded and timers when useful).
+- A one-line play-test check (debug overlay of velocity, grounded and timers when useful).
 
 ## Anti-slop
 - Change the one feel asked about; no controller rewrite, no new mechanics (double jump, wall jump) or new architecture.
@@ -64,8 +64,8 @@ apps: [com.unity3d.unityeditor5.x, com.unity3d.unityhub, org.godotengine.godot, 
 ## Examples
 ### Weak dash
 Said: the dash feels kinda weak, like it doesn't go anywhere
-Prompt: The dash feels weak. Make it a fixed-speed burst with a set duration (start at 0.15 s), a brief freeze frame when it starts, and carry some speed out of the end. Expose speed, duration and cooldown in the inspector. Change only the dash. Done when a dash covers a clear, repeatable distance in a play-test.
+Prompt: The dash feels weak. Make it a fixed-speed burst with a set duration (start at 0.15 s), a brief freeze frame when it starts, and carry some speed out of the end. Expose speed, duration and cooldown in the inspector. Change only the dash. Play-test it: a dash should cover a clear, repeatable distance.
 
 ### Slippery controls
 Said: the guy slides around like he's on ice
-Prompt: Player movement feels slippery. Make deceleration higher than acceleration, add a stronger turn-around acceleration when input opposes velocity, and expose acceleration, deceleration and max speed with units. Keep the rest of the controller as it is. Done when the player stops within a short, predictable distance after releasing the stick.
+Prompt: Player movement feels slippery. Make deceleration higher than acceleration, add a stronger turn-around acceleration when input opposes velocity, and expose acceleration, deceleration and max speed with units. Keep the rest of the controller as it is. Play-test it: the player should stop within a short, predictable distance.

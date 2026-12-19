@@ -54,21 +54,33 @@ apps: [figma.com, com.figma.desktop, framer.com, webflow.com]
 - "accessible" -> semantic HTML, visible focus, contrast 4.5:1, prefers-reduced-motion fallback
 
 ## Prompt skeleton
-- What to change and where (section or component), with each vibe word resolved into type, color, spacing or motion terms.
-- The reference the user named and what to borrow from it.
-- For motion: trigger, property, duration, easing or spring, and a prefers-reduced-motion fallback.
-- Keep the existing stack, components, copy and palette. Done when a screenshot of the changed area matches the direction; add a phone width only if layout or mobile was mentioned.
+A creative brief in plain prose, 1-4 sentences:
+- What to change (page, section or component) and the feel, in a few exact direction words resolved from the vibe words.
+- The reference the user named, translated into its real traits.
+- The one moment that should stand out, if the user implied one (a hero reveal, a page transition, a scroll scene). Motion that answers an action is welcome; scattered entrance effects are not.
+- 2-4 named patterns to avoid that fit this request (see Anti-slop), and what stays: stack, content, copy, palette.
+- For a wide-open look: ask for 2-3 distinct directions before building. Ask the agent to check a screenshot before it says it's done.
 
 ## Anti-slop
-- Restyle, don't redesign: no new sections, pages, copy or components the user did not ask for.
-- When the ask is about looks, one line steers away from the generic AI look: purple gradients, Inter/Roboto, emoji icons, glow blobs, identical card rows.
-- Fonts, hex colors and brand values only if the user or project gave them; otherwise describe the direction.
+Named defaults current models fall into. Pick the 2-4 that fit the request and name them; never paste the whole list:
+- purple or blue-violet gradients; glow blobs; gradient text
+- the SaaS card kit: identical rounded cards, one radius everywhere, the same soft grey shadow under each
+- a tracked ALL-CAPS eyebrow label over every heading; one italic or colored accent word in the headline
+- numbered 01 / 02 / 03 section markers when the content is not a sequence
+- fade-and-slide-up on every section; hover lift on every card
+- cream background with a serif display and a terracotta accent; near-black with one acid-green accent
+- emoji or generic line icons as decoration; "→" appended to every link
+Restyle, don't redesign: no new sections, pages, copy or components the user did not ask for. Fonts, hex values and sizes only if the user or project gave them.
 
 ## Examples
 ### Flat pricing cards
 Said: the pricing cards look flat and kinda boring
-Prompt: Give the pricing cards depth and hierarchy without changing their content: layered soft shadows tinted to the surface, a 1px top highlight, and the recommended plan set apart by the single accent color on its CTA. Keep the layout and copy. Done when a screenshot at 375 and 1440 px shows a clear first choice.
+Prompt: The pricing cards look flat. Give them real depth and a clear hierarchy so the recommended plan is the obvious choice, without touching their content or layout. Avoid the generic card kit: not the same soft grey shadow and radius on every card, no gradient washes. Check a screenshot before you call it done.
 
 ### Dead button
 Said: the buttons feel dead when you click them
-Prompt: Add press feedback to the buttons: :active scale to 0.97 over about 100 ms with a spring return, and a 150 ms hover transition on background and shadow inside @media (hover: hover), with a matching :focus-visible style. Change only button interaction states.
+Prompt: The buttons feel dead when pressed. Give them tactile press feedback (a quick press-down with a spring return) and matching hover and focus states. Change only the button states.
+
+### Premium like Linear
+Said: ok so the landing page looks cheap, make it feel premium like linear or something
+Prompt: My landing page looks cheap. Make it feel premium the way Linear does: dark and dense, precise type, hairline structure instead of boxes, fast and quiet motion. Keep the content and sections. Avoid purple gradients, glow blobs and an ALL-CAPS eyebrow over every heading.
