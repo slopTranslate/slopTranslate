@@ -1,51 +1,73 @@
 ---
 id: coding
 kind: domain
-name: Coding (bugs, features, refactors, backend)
-triggers: [await!, async, const, "=>", def, fn, return, import, "for (", "make it faster", bug, bugs, error, errors, crash, crashes, broken, function, api, endpoint, database, db, query, sql, test, tests, refactor, deploy, build, compile, typescript!, javascript!, python, rust, react, next, nextjs!, node, server, backend, frontend, login, auth, null, undefined, exception!, stack trace, "is undefined", "cannot read properties", "race condition", "n+1", ci, "on ci", flaky!, "doesn't work", "not working", slow, performance, memory leak, migration, schema, cache, docker!, lint, typecheck!, webhook!, component, hook, state]
+name: Coding (bugs, features, refactors, performance, backend, data)
+triggers: [await!, async, const, "=>", def, fn, return, import, "for (", bug, bugs, error, errors, crash, crashes, crashing, broken, fix, function, api, endpoint, database, db, query, sql, test, tests, refactor, deploy, compile, typescript!, javascript!, python, rust, react, nextjs!, node, server, backend, frontend, login, logout, signup, auth, password, form, forms, submit, null, undefined, exception!, cookie, session, redirect, cors!, webhook!, docker!, typecheck!, lint, migration, schema, cache, slow, performance, "make it faster", "stack trace", "is undefined", "cannot read properties", "race condition", "n+1", "on ci", flaky!, "doesn't work", "not working", "stopped working", "button doesn't work", "nothing happens", "memory leak", "white screen", "blank page", "500 error", "works locally"]
 apps: []
 ---
 # Coding
 
 ## Vibe dictionary
-- "it's broken" / "doesn't work" -> state the observed behavior vs expected behavior, reproduction steps, error message verbatim
-- "it crashes" -> unhandled exception, stack trace, null or undefined dereference, find the root cause before patching
-- "it's slow" -> profile first, N+1 queries, missing database index, unnecessary re-renders, blocking I/O, caching
-- "it's messy" / "clean it up" -> refactor without behavior change, extract functions, remove dead code, consistent naming
-- "sometimes it fails" / "flaky" -> race condition, non-deterministic test, timing dependency, shared mutable state
-- "login is broken" -> auth flow, session or token expiry, cookie settings (SameSite, Secure), redirect URI, CSRF
-- "data doesn't show up" -> request succeeds?, response shape mismatch, stale cache, missing await, state not updated
-- "make it faster to load" -> bundle size, code splitting, lazy loading, server-side rendering, payload size
-- "add a button that does X" -> component, handler, loading and error states, disabled while pending
-- "the page flickers" -> hydration mismatch, layout shift, effect running twice, missing key prop
-- "it leaks memory" -> memory leak, unsubscribed listeners, unbounded cache, retained references
-- "make it safe" -> input validation, parameterized queries, authorization checks, secrets out of the client
-- "save the data" -> persistence layer, schema, migration, transaction, idempotency
-- "hook it up to X" -> integration, API client, environment variables for keys, error handling and retries
-- "it works locally but not in prod" -> environment variables, build vs dev config, CORS, base URLs, case-sensitive paths
-- "tests are failing" -> run the failing test, read the assertion, fix the code or the test only if the test is wrong
-- "types are yelling" -> TypeScript type errors, narrow types, avoid any, fix the type at its source
-- "make it scale" -> pagination, background jobs, queue, rate limiting, connection pooling
-- "undo what you did" -> revert the last change, restore previous behavior, keep unrelated edits
-- "make it work offline" -> local cache, service worker, sync queue, conflict resolution
+- "broken" / "doesn't work" / "not working" -> observed vs expected behavior, reproduce first, root cause not symptom, regression test for the fix
+- "nothing happens when I click" / "button doesn't work" -> click handler not bound, element covered (z-index, pointer-events), disabled state, handler throwing silently, failing request in the Network tab
+- "form doesn't submit" / "form is broken" -> submit handler and preventDefault, validation blocking silently, request payload vs server expectations, disabled-while-submitting state
+- "login is broken" / "logs me out" / "sends me back to login" -> auth redirect loop, session cookie flags (SameSite, Secure, HttpOnly, domain), token expiry and refresh, middleware or route guard order
+- "it crashes" -> stack trace, first application frame, null or undefined dereference, unhandled promise rejection
+- "white screen" / "blank page" -> uncaught render error, error boundary, failed chunk import, missing env var; check console and network
+- "sometimes fails" / "flaky" / "random" -> race condition, un-awaited async, shared state between tests, time or network dependence; reproduce in a loop, no retries or sleeps as the fix
+- "fails only on ci" / "works on my machine" -> environment parity (runtime versions, lockfile, env vars, case-sensitive paths, timezone)
+- "used to work" / "broke after" -> regression, git bisect or diff since the last good commit
+- "doesn't save" / "data disappears" -> write path succeeded?, uncommitted transaction, stale state overwriting, cache not invalidated
+- "shows old data" -> stale cache, revalidation, query keys, CDN or browser cache headers
+- "double submit" / "duplicates" -> idempotency key, disable while pending, unique constraint
+- "off by one" / "wrong count" -> boundary conditions, inclusive vs exclusive ranges, timezone day boundaries
+- "time is wrong" -> store UTC, convert at display, DST, ISO 8601
+- "cors error" -> Access-Control-Allow-Origin for the exact origin, preflight OPTIONS, credentials need an explicit origin
+- "I don't know what's wrong" -> investigate only: evidence first, 2-3 ranked hypotheses, cheapest test first, ask before fixing
+- "slow" / "make it faster" -> measure first (profile, timings), fix the biggest cause, re-measure before and after
+- "slow with lots of data" / "query in a loop" -> N+1 queries, batched or joined query, missing index (EXPLAIN ANALYZE), pagination
+- "page loads forever" -> network waterfall, TTFB, bundle size, code-splitting, Core Web Vitals (LCP 2.5 s, INP 200 ms, CLS 0.1)
+- "laggy ui" / "choppy" -> long tasks over 50 ms, unnecessary re-renders, memoization, list virtualization
+- "freezes" / "hangs" -> blocking call on the main thread, deadlock, infinite loop, missing timeout
+- "memory keeps growing" -> leak from listeners, timers or subscriptions not cleaned up, unbounded cache; heap snapshot
+- "spamming requests" -> debounce, request dedup, AbortController for in-flight requests
+- "clean this up" / "refactor" / "it's messy" -> behavior-preserving refactor, baseline tests first, extract functions, early returns, no API changes
+- "file is too big" -> split by responsibility, keep the public API stable
+- "make it type safe" -> strict mode, remove any, validate at boundaries, no casts
+- "add error handling" -> handle at boundaries, surface errors to the user, no swallowed exceptions, retries only for transient errors
+- "don't break anything" -> run the full suite before and after, small diff, no behavior change outside scope
+- "make the tests pass" -> fix the code, not the tests; no hardcoded expected values; flag a wrong test
+- "add login" / "add auth" -> use or extend the existing auth method, password hashing (argon2 or bcrypt), protected routes, logout
+- "login with google" -> OAuth 2.0 / OIDC authorization code flow with PKCE, state parameter, callback
+- "is it secure" -> parameterized queries, XSS escaping, CSRF, authorization checks per resource, secrets out of code, rate limiting
+- "add caching" -> cache key, TTL, invalidation, where it lives
+- "live updates" / "real time" -> WebSockets vs SSE vs polling, reconnection
+- "pagination" / "infinite scroll" -> cursor pagination, stable sort, empty and last-page states
+- "upload files" -> size and type limits, presigned direct upload, progress
+- "payments" -> provider webhooks as source of truth, idempotency keys, test mode first
+- "numbers don't add up" -> join fan-out, double counting, NULL handling, timezone boundaries
+- "last month" -> half-open date range (>= start and < next start), stated timezone
+- "add a column" / "change the schema" -> migration with rollback, default and nullability, batched backfill
+- "deploy it" -> existing build and deploy commands, env vars and secrets, health check, ask before touching production
+- "set up ci" -> PR workflow with install, lint, typecheck, test, build; cached dependencies; pinned action versions
 
 ## Prompt skeleton
-- The goal in one imperative sentence.
-- Observed vs expected behavior, with any error text, file, route or function the user named (verbatim).
-- Scope: which files or modules; what must not change.
-- Approach hints only when the user gave them (e.g. "find the root cause first").
-- Done when: the check that proves it (test passes, build passes, the page shows X).
+- Bug: symptom vs expected, error verbatim, where (if known); reproduce, root cause, fix; one regression test.
+- Slow: what is slow and when; measure, fix the top cause, re-measure.
+- Feature: the capability and who uses it; follow existing patterns; loading, empty and error states if it has UI.
+- Refactor: goal; behavior unchanged; baseline tests before and after.
+- Data or SQL: the question; real schema, no guessed columns; read-only unless told.
 
 ## Anti-slop
-- Do not ask for unrelated refactors, new tests suites, or docs unless the user asked.
-- Do not invent file names, functions or error messages.
-- Do not tell the agent to "make sure everything works": give the specific check.
+- Phrase dictionary terms as checks ("check for an N+1 query"), never as the confirmed cause.
+- No added libraries, rewrites, logging or tests beyond one regression test, unless asked.
+- Ask before destructive steps (migrations on real data, deletes, force pushes, production deploys).
 
 ## Examples
-### Vague bug
-Said: the login thing is broken again, like it just sends me back to the login page
-Prompt: Fix the login redirect loop: after a successful sign-in, the app sends the user back to the login page instead of the dashboard. Find the root cause first (session cookie not set or not read, token expiry, middleware redirect logic) before changing code. Done when signing in lands on the dashboard and a page refresh keeps the session.
+### Dead save button
+Said: when I click save nothing happens, no error, nothing
+Prompt: Clicking Save does nothing and shows no error. Reproduce it with the console and Network tab open, then check whether the click handler is bound, the button is covered or disabled, or the request fails silently. Fix the root cause with the smallest change and add one regression test. Done when Save persists the change; show the test output.
 
-### Slow page
-Said: the dashboard takes forever to load can you make it faster
-Prompt: Speed up the dashboard's initial load. Profile first and report where the time goes (network requests, database queries, render). Fix the biggest cause, e.g. N+1 queries, missing indexes or a large client bundle, without changing what the dashboard shows. Done when the load time is measurably lower; report before and after numbers.
+### Vague slowness
+Said: the api is super slow now, make it faster
+Prompt: The API has become slow. Measure first: time the slowest endpoints and log their queries, then report the top three costs with numbers. Check for N+1 queries, missing indexes and unpaginated lists, fix the biggest cause only, and re-measure the same way. Responses stay identical.

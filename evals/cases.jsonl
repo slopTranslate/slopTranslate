@@ -13,3 +13,4 @@
 {"note": "music: lofi for studying", "app": "suno", "said": "make a chill lofi beat for studying, kinda sad but cozy, rain sounds maybe, no vocals"}
 {"note": "writing: cold email (Spanish speech)", "app": "chatgpt", "said": "escríbeme un email corto para un inversor, que no suene desesperado, le conocí en una conferencia la semana pasada y quiero enseñarle mi demo"}
 {"note": "writing: dictated note to a person", "app": "slack", "said": "hey um tell Sam that the demo is moved to Thursday at 3, and he should bring the new build, thanks"}
+{"note": "native: app UI like Wispr Flow (founder failure)", "app": "terminal", "stack": ["swift", "rust"], "said": "make the app's UI minimal and clean like Wispr Flow, Swift style, clear, intuitive, conveys value"}

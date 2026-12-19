@@ -1,26 +1,26 @@
 # slop eval: cases.jsonl
 
-15 cases, 0 failed. Model `gpt-oss-120b` at `api.cerebras.ai`, reasoning low, streaming. Run 2026-12-19.
+15 cases, 0 failed. Model `gpt-oss-120b` at `api.cerebras.ai`, reasoning low, streaming. Run 2026-12-19 (UTC).
 
-Median first token **390 ms**, median total **455 ms**, median engine 0.43 ms. Timings are wall clock from this machine, one connection reused across cases (case 1 includes the TLS handshake).
+Median first token **405 ms**, median total **436 ms**, median engine 0.49 ms. Timings are wall clock from this machine, one connection reused across cases (case 1 includes the TLS handshake).
 
 | # | note | app | domains | target | first token ms | total ms |
 |---|---|---|---|---|---|---|
-| 1 | web: cheap-looking hero | cursor | web-design | coding-agent | 390 | 571 |
-| 2 | web: janky scroll animation | claude | web-design | coding-agent | 377 | 455 |
-| 3 | web: breaks on phone | vscode | web-design | coding-agent | 465 | 544 |
-| 4 | game: floaty jump | cursor | game-dev | coding-agent | 585 | 788 |
-| 5 | game: weak combat feel | ghostty | game-dev | coding-agent | 517 | 681 |
-| 6 | game: camera, expand mode | zed | game-dev | coding-agent | 529 | 585 |
-| 7 | coding: login loop | terminal | coding | coding-agent | 352 | 484 |
-| 8 | coding: slow dashboard + selection | cursor | coding | coding-agent | 462 | 486 |
-| 9 | coding: flaky test, literal mode | iterm | coding | coding-agent | 380 | 382 |
-| 10 | image: cozy cafe wallpaper | midjourney | general | image | 318 | 404 |
-| 11 | image: product shot (chatgpt) | chatgpt | general | chat | 279 | 300 |
-| 12 | video: drone city shot | flow | general | video | 419 | 440 |
-| 13 | music: lofi for studying | suno | general | music | 430 | 430 |
-| 14 | writing: cold email (Spanish speech) | chatgpt | general | chat | 335 | 416 |
-| 15 | writing: dictated note to a person | slack | general | chat | 377 | 393 |
+| 1 | web: cheap-looking hero | cursor | web-design | coding-agent | 524 | 585 |
+| 2 | web: janky scroll animation | claude | web-design | coding-agent | 282 | 361 |
+| 3 | web: breaks on phone | vscode | web-design | coding-agent | 372 | 465 |
+| 4 | game: floaty jump | cursor | game-dev | coding-agent | 335 | 404 |
+| 5 | game: weak combat feel | ghostty | game-dev | coding-agent | 445 | 448 |
+| 6 | game: camera, expand mode | zed | game-dev | coding-agent | 464 | 528 |
+| 7 | coding: login loop | terminal | coding | coding-agent | 269 | 346 |
+| 8 | coding: slow dashboard + selection | cursor | coding | coding-agent | 394 | 580 |
+| 9 | coding: flaky test, literal mode | iterm | coding | coding-agent | 435 | 435 |
+| 10 | image: cozy cafe wallpaper | midjourney | general | image | 323 | 374 |
+| 11 | image: product shot (chatgpt) | chatgpt | general | chat | 308 | 335 |
+| 12 | video: drone city shot | flow | general | video | 596 | 613 |
+| 13 | music: lofi for studying | suno | general | music | 436 | 436 |
+| 14 | writing: cold email (Spanish speech) | chatgpt | general | chat | 405 | 447 |
+| 15 | writing: dictated note to a person | slack | general | chat | 421 | 434 |
 
 ## 1. web: cheap-looking hero
 
@@ -30,25 +30,23 @@ Median first token **390 ms**, median total **455 ms**, median engine 0.43 ms. T
 
 **Picked:** domains `web-design`, target `coding-agent`
 
-**Translated prompt** (1240 chars):
+**Translated prompt** (765 chars):
 
 ```text
-Refine the hero section to convey a premium feel similar to Linear: increase whitespace around the headline, use a larger display type with tighter letter‑spacing, apply a restrained palette with a single accent color reserved for the primary CTA, and add a subtle secondary button style. Align button hierarchy (primary, secondary) with consistent height, border radius, and hover/active states. 
+Refine the hero section to feel more premium, similar to Linear’s aesthetic, and align the buttons consistently.
 
-Context: Next.js project using Tailwind CSS.
+Context: next, tailwind
 Requirements:
-- Increase vertical padding and margins to create generous whitespace.
-- Use a larger display heading (e.g., `text-5xl` on desktop) with tighter `letter-spacing`.
-- Apply a single accent color for the primary CTA; style secondary button with neutral tones.
-- Ensure button heights and border‑radius are consistent; define hover, focus, and active states.
-- Maintain existing copy and overall layout structure.
-Constraints: Do not alter content or overall page layout; preserve existing brand colors except for the new accent on the primary CTA.
-Done when: The hero appears spacious with a prominent headline, a clear primary CTA styled with the accent color, a secondary button with a subtle style, and the overall look matches a premium aesthetic on both desktop and mobile widths.
+- Increase whitespace around headline and supporting text; apply a refined type scale with larger display heading and tighter letter‑spacing.
+- Use a restrained palette (single accent color) and subtle shadows; adhere to an 8px spacing grid.
+- Ensure button hierarchy (primary, secondary) with consistent height, border radius, and spacing; align buttons horizontally and maintain proper alignment on mobile.
+Constraints: keep existing copy and layout structure unchanged.
+Done when: the hero presents a premium look with clear hierarchy and the buttons are consistently aligned on both desktop and mobile widths.
 ```
 
-**Terms flash:** + larger display type, + generous whitespace, + restrained palette, + button hierarchy
+**Terms flash:** + refined type scale, + restrained palette, + button hierarchy, + subtle shadows
 
-**Timings:** engine 2.01 ms, first token 390 ms, total 571 ms. tokens in 1977 / out 311 (cached in 640)
+**Timings:** engine 2.11 ms, first token 524 ms, total 585 ms. tokens in 2041 / out 243 (cached in 0)
 
 ## 2. web: janky scroll animation
 
@@ -58,28 +56,24 @@ Done when: The hero appears spacious with a prominent headline, a clear primary 
 
 **Picked:** domains `web-design`, target `coding-agent`
 
-**Translated prompt** (612 chars):
+**Translated prompt** (479 chars):
 
 ```text
-Smooth the scroll-triggered card entrance animation.
+Smooth the card entrance animation on scroll
 
-Context: React app using Framer Motion.
-
+Context: react, framer-motion
 Requirements:
-- Animate only opacity and transform (translateY from 12‑16px to 0).
-- Duration 250‑350 ms, easing ease‑out.
-- Add a short stagger between cards.
-- Respect `prefers-reduced-motion` and remove any animation causing layout shift.
-- Keep the overall motion subtle, not overly pronounced.
-
-Constraints: Do not add additional animation effects beyond the above.
-
-Done when: Cards enter smoothly on scroll with the specified opacity/transform animation, no jank, and behavior respects reduced‑motion settings.
+- Animate only opacity and translateY (e.g., from 12‑16px to 0)
+- Duration 250‑350 ms, easing ease‑out
+- Add a brief stagger between cards
+- Respect prefers‑reduced‑motion and remove any layout‑shifting effects
+Constraints: keep animation subtle; do not add excessive motion
+Done when: scrolling reveals cards with a smooth, jitter‑free fade‑and‑slide animation on both desktop and mobile.
 ```
 
-**Terms flash:** + layout shift, + prefers-reduced-motion
+**Terms flash:** (none)
 
-**Timings:** engine 0.24 ms, first token 377 ms, total 455 ms. tokens in 1972 / out 214 (cached in 512)
+**Timings:** engine 0.45 ms, first token 282 ms, total 361 ms. tokens in 2036 / out 206 (cached in 896)
 
 ## 3. web: breaks on phone
 
@@ -89,23 +83,24 @@ Done when: Cards enter smoothly on scroll with the specified opacity/transform a
 
 **Picked:** domains `web-design`, target `coding-agent`
 
-**Translated prompt** (806 chars):
+**Translated prompt** (871 chars):
 
 ```text
-Make the pricing page responsive on mobile so the table fits within the viewport and text size is readable.
+Fix the mobile layout of the pricing page so the table stays fully within the viewport and the text is at least 16 px, without altering the desktop view.
 
-Context: pricing page; on mobile the table overflows horizontally and text is tiny; desktop layout must remain unchanged.
+Context: pricing page; on phone the table overflows and text is tiny.
 Requirements:
-- Add responsive breakpoints that constrain the table width to the viewport (e.g., max‑width: 100%) and enable horizontal scrolling or stack columns on small screens.
-- Increase mobile text size to at least 16 px (or appropriate body size) and ensure line height for readability.
-- Ensure no horizontal overflow occurs on mobile viewports.
-Constraints: Do not modify desktop styles or layout.
-Done when: At a typical mobile width (e.g., 375 px) the table is fully visible without horizontal overflow and text is ≥16 px, while the desktop view appears unchanged.
+- Make the table responsive (e.g., fluid widths, wrap or stack columns) to prevent horizontal overflow at typical mobile breakpoints.
+- Increase text size to a minimum of 16 px (use `clamp` or responsive units) for readability on small screens.
+- Ensure touch targets remain at least 44 px high.
+Constraints: do not modify any desktop styles or layout.
+Done when: on a mobile viewport (≈375 px width) the table fits without scrolling horizontally and all text meets the 16 px minimum, while the desktop version appears unchanged.
+Assumption: the project uses CSS (or a utility framework) where responsive media queries can be added.
 ```
 
-**Terms flash:** + no horizontal overflow, + responsive breakpoints
+**Terms flash:** (none)
 
-**Timings:** engine 0.58 ms, first token 465 ms, total 544 ms. tokens in 1967 / out 387 (cached in 896)
+**Timings:** engine 0.33 ms, first token 372 ms, total 465 ms. tokens in 2031 / out 367 (cached in 1920)
 
 ## 4. game: floaty jump
 
@@ -115,28 +110,27 @@ Done when: At a typical mobile width (e.g., 375 px) the table is fully visible
 
 **Picked:** domains `game-dev`, target `coding-agent`
 
-**Translated prompt** (932 chars):
+**Translated prompt** (581 chars):
 
 ```text
-Make the player's jump feel tighter and the landing more responsive.
+Make the player's jump feel tighter and improve the landing feedback.
 
-Context: Unity C# project, editing `PlayerController.cs` in a platformer.
+Context: Unity C#, PlayerController.cs
 
 Requirements:
 - Increase fall gravity multiplier to accelerate descent.
-- Implement variable jump height by cutting the upward velocity when the jump button is released early.
-- Reduce apex hang time (lower the upward velocity threshold before applying increased gravity).
-- Expose the gravity multiplier, early‑release cut factor, and apex hang threshold as inspector parameters for tuning.
-- Optionally add a short landing lag or coyote time to make the landing feel more solid without altering existing movement code.
+- Implement variable jump height (cut jump early on button release).
+- Reduce apex hang time.
+- Add a brief landing squash/stretch or impact animation to make landing feel responsive.
 
-Constraints: Do not rewrite the entire movement system; only adjust jump and landing parameters.
+Constraints: Keep existing movement logic unchanged.
 
-Done when: a quick tap produces a short hop and a held press yields a full jump that falls noticeably faster than it rises, and landing feels snappy rather than “meh.”
+Done when a tap results in a short hop, a hold results in a full jump that falls faster than it rises, and landing includes a noticeable squash/stretch effect.
 ```
 
-**Terms flash:** + variable jump height, + apex hang time, + coyote time
+**Terms flash:** + variable jump height, + apex hang time
 
-**Timings:** engine 0.52 ms, first token 585 ms, total 788 ms. tokens in 1948 / out 333 (cached in 896)
+**Timings:** engine 0.19 ms, first token 335 ms, total 404 ms. tokens in 2012 / out 245 (cached in 896)
 
 ## 5. game: weak combat feel
 
@@ -146,23 +140,25 @@ Done when: a quick tap produces a short hop and a held press yields a full jump 
 
 **Picked:** domains `game-dev`, target `coding-agent`
 
-**Translated prompt** (684 chars):
+**Translated prompt** (795 chars):
 
 ```text
-Add hit impact feedback and adjust collision handling for unfair deaths.  
-Context: Godot project Ghostty  
-Requirements:  
-- Implement a brief hit stop (freeze frame) on enemy hit.  
-- Add a short screen shake and a visual hit flash on the enemy sprite.  
-- Apply a small knockback force to enemies when hit.  
-- Increase player invincibility frames after taking damage and ensure the player hurtbox matches the sprite size (e.g., shrink hurtbox or debug‑draw collision shapes).  
-Constraints: Do not modify existing damage logic.  
-Done when hits produce a noticeable pause, shake, flash, and knockback, and the player no longer dies from contacts that visually appear out of range.
+Add impact feedback to player hits and fix unfair damage detection.
+
+Context: Godot project
+Requirements:
+- Implement a brief hit stop (freeze frame) followed by a short screen shake and a visual hit flash on enemies when the player deals damage.
+- Apply a small knockback force to enemies on hit.
+- Adjust the player’s hurtbox/collision shape to match the visible sprite so damage only registers when sprites overlap.
+- Expose hit‑stop duration, shake intensity, flash color, and knockback strength as editable parameters.
+Constraints: preserve existing damage calculation logic.
+Done when: hitting an enemy triggers visible feedback and the player only loses health when the collision shapes intersect the sprite area. 
+Assumption: the project uses Godot’s built‑in physics and node hierarchy.
 ```
 
-**Terms flash:** + invincibility frames, + screen shake, + hit flash, + hit stop
+**Terms flash:** + screen shake, + hit flash, + hit stop, + knockback
 
-**Timings:** engine 0.49 ms, first token 517 ms, total 681 ms. tokens in 1944 / out 256 (cached in 896)
+**Timings:** engine 0.80 ms, first token 445 ms, total 448 ms. tokens in 2008 / out 373 (cached in 1920)
 
 ## 6. game: camera, expand mode
 
@@ -172,24 +168,23 @@ Done when hits produce a noticeable pause, shake, flash, and knockback, and the 
 
 **Picked:** domains `game-dev`, target `coding-agent`
 
-**Translated prompt** (937 chars):
+**Translated prompt** (721 chars):
 
 ```text
-Improve the camera behavior: add a dead zone and smooth look‑ahead so the view follows the player with a gentle lag instead of snapping, and extend the forward view when the player runs right to show upcoming terrain.
-
-Context: App: Zed
-Requirements:
-- Implement a dead‑zone rectangle around the player to prevent camera updates while the player stays within it.
-- Add smoothing (e.g., lerp/damping) for camera movement to eliminate abrupt snaps.
-- Add a forward look‑ahead offset that increases when the player’s horizontal velocity is positive, extending the visible area in the running direction.
-- Expose dead‑zone size, smoothing factor, and look‑ahead distance as tunable parameters.
-Constraints: Do not alter existing player movement or other camera logic beyond the smoothing changes.
-Done when: The camera smoothly follows the player with no sudden jumps, and when running right the view shows a clear preview of the area ahead.
+Improve the camera’s responsiveness.  
+Context: standard player‑follow camera script in the project.  
+Requirements:  
+- Replace abrupt snap with continuous smoothing (adjust lerp/damping factor).  
+- Reduce dead‑zone lag so the camera tracks player movement promptly.  
+- Add forward look‑ahead offset when the player moves right so upcoming terrain is visible.  
+Constraints: keep existing camera bounds and overall camera system unchanged.  
+Done when: the camera follows the player smoothly without sudden jumps, and when running right the view includes forward space instead of lagging behind.  
+Assumption: the camera is implemented via a typical Unity follow script that exposes smoothing and dead‑zone parameters.
 ```
 
-**Terms flash:** + smoothing
+**Terms flash:** + camera bounds, + smoothing
 
-**Timings:** engine 0.48 ms, first token 529 ms, total 585 ms. tokens in 1928 / out 272 (cached in 1792)
+**Timings:** engine 0.43 ms, first token 464 ms, total 528 ms. tokens in 1992 / out 294 (cached in 1792)
 
 ## 7. coding: login loop
 
@@ -199,22 +194,23 @@ Done when: The camera smoothly follows the player with no sudden jumps, and when
 
 **Picked:** domains `coding`, target `coding-agent`
 
-**Translated prompt** (643 chars):
+**Translated prompt** (771 chars):
 
 ```text
-Fix the login redirect loop: after a successful sign‑in the app sends the user back to the login page instead of the dashboard.  
+Fix the login redirect loop: after a successful sign‑in the app redirects back to the login page instead of the dashboard. Investigate the authentication flow, focusing on session cookie handling (e.g., cookie set/read, SameSite/Secure attributes) to identify why the session is not retained.
 
-Context: next, typescript  
+Context: next, typescript
 Requirements:
-- Diagnose the auth flow to determine why the session cookie is not persisting (e.g., cookie not set, SameSite/Secure attributes, token expiry, middleware redirect logic)
-- Ensure the sign‑in handler correctly sets and reads the session cookie and redirects to the dashboard on success
-Constraints: Do not alter existing UI or unrelated authentication features  
-Done when: after signing in, the user is redirected to the dashboard and remains signed in on page refresh.
+- Reproduce the issue: sign in, observe immediate redirect back to login.
+- Examine middleware or route guards that check authentication state and the code that sets the session cookie.
+- Ensure the cookie is correctly set on sign‑in and read on subsequent requests; adjust cookie options if needed.
+Constraints: Do not alter unrelated pages or features.
+Done when: signing in lands on the dashboard and a page refresh keeps the session.
 ```
 
-**Terms flash:** + auth flow, + handler
+**Terms flash:** (none)
 
-**Timings:** engine 0.13 ms, first token 352 ms, total 484 ms. tokens in 1888 / out 194 (cached in 896)
+**Timings:** engine 0.55 ms, first token 269 ms, total 346 ms. tokens in 1952 / out 216 (cached in 896)
 
 ## 8. coding: slow dashboard + selection
 
@@ -224,26 +220,28 @@ Done when: after signing in, the user is redirected to the dashboard and remains
 
 **Picked:** domains `coding`, target `coding-agent`
 
-**Translated prompt** (720 chars):
+**Translated prompt** (728 chars):
 
 ```text
-Speed up loading orders with their customers.
+Speed up order loading by eliminating the N+1 queries in the selected code.
 
-Context: Selected code fetches all orders then loops to fetch each customer individually (`await db.customer.findUnique`), causing N+1 queries.
-
+Context: 
+'''js
+const orders = await db.order.findMany();
+for (const o of orders) { 
+  o.customer = await db.customer.findUnique({ where: { id: o.customerId } }); 
+}
+'''
 Requirements:
-- Replace the per‑order customer query with a single batch query (e.g., use Prisma `include` or `findMany` with `where: { id: { in: [...] } }`).
-- Preserve the shape of the returned `orders` array with each order having a `customer` property.
-- Do not modify any other parts of the codebase.
-
-Constraints: Do not change the overall API or data contract.
-
-Done when: The number of database queries is reduced to two (one for orders, one for customers) and loading time scales sub‑linearly with the number of orders.
+- Replace the per‑order `findUnique` calls with a single query that fetches customers for all orders (e.g., use `include`, `join`, or a batch `findMany` with `where id IN (…)`).
+- Preserve the existing shape of the `orders` array and each `order.customer` property.
+Constraints: Do not alter any other logic or data returned by the function.
+Done when: loading many orders shows a measurable reduction in execution time (e.g., at least 2× faster for a large dataset).
 ```
 
 **Terms flash:** + N+1 queries
 
-**Timings:** engine 0.29 ms, first token 462 ms, total 486 ms. tokens in 1903 / out 221 (cached in 896)
+**Timings:** engine 0.55 ms, first token 394 ms, total 580 ms. tokens in 1967 / out 251 (cached in 1792)
 
 ## 9. coding: flaky test, literal mode
 
@@ -253,15 +251,15 @@ Done when: The number of database queries is reduced to two (one for orders, one
 
 **Picked:** domains `coding`, target `coding-agent`
 
-**Translated prompt** (83 chars):
+**Translated prompt** (78 chars):
 
 ```text
-The checkout test is flaky; it passes locally but fails only on CI. Figure out why.
+The checkout test is flaky; it passes locally but fails on CI. Figure out why.
 ```
 
 **Terms flash:** (none)
 
-**Timings:** engine 0.43 ms, first token 380 ms, total 382 ms. tokens in 1886 / out 83 (cached in 1664)
+**Timings:** engine 0.66 ms, first token 435 ms, total 435 ms. tokens in 1950 / out 66 (cached in 1792)
 
 ## 10. image: cozy cafe wallpaper
 
@@ -271,15 +269,15 @@ The checkout test is flaky; it passes locally but fails only on CI. Figure out w
 
 **Picked:** domains `general`, target `image`
 
-**Translated prompt** (216 chars):
+**Translated prompt** (220 chars):
 
 ```text
-cozy coffee shop interior at night, rain streaking the windows, moody atmosphere, warm lighting, wide-angle view, shallow depth of field, soft ambient glow, cinematic style, muted earth tones, tranquil mood --ar 16:9
+cozy coffee shop interior at night, rain pouring outside, warm lighting, moody atmosphere, wide shot, 35mm lens, moderate depth of field, soft warm light, photo‑realistic, warm muted palette, contemplative mood --ar 16:9
 ```
 
 **Terms flash:** (none)
 
-**Timings:** engine 1.52 ms, first token 318 ms, total 404 ms. tokens in 1018 / out 130 (cached in 640)
+**Timings:** engine 0.49 ms, first token 323 ms, total 374 ms. tokens in 1090 / out 176 (cached in 640)
 
 ## 11. image: product shot (chatgpt)
 
@@ -289,19 +287,17 @@ cozy coffee shop interior at night, rain streaking the windows, moody atmosphere
 
 **Picked:** domains `general`, target `chat`
 
-**Translated prompt** (337 chars):
+**Translated prompt** (222 chars):
 
 ```text
-Create a clean product shot of my matcha can on a pastel green background, styled with a Japanese minimal aesthetic, suitable for Instagram.
+Create a clean product shot of my matcha can on a pastel‑green background with a Japanese minimal aesthetic, sized for Instagram.
 
-I’m working in Chrome on the ChatGPT website and need an image that looks like a polished product photo for social media.
-
-Provide the generated image (high‑resolution JPEG/PNG) ready for upload.
+I need the image ready for posting on Instagram, so it should be square and visually crisp.
 ```
 
 **Terms flash:** (none)
 
-**Timings:** engine 0.25 ms, first token 279 ms, total 300 ms. tokens in 968 / out 174 (cached in 512)
+**Timings:** engine 0.46 ms, first token 308 ms, total 335 ms. tokens in 1032 / out 124 (cached in 896)
 
 ## 12. video: drone city shot
 
@@ -311,15 +307,15 @@ Provide the generated image (high‑resolution JPEG/PNG) ready for upload.
 
 **Picked:** domains `general`, target `video`
 
-**Translated prompt** (267 chars):
+**Translated prompt** (279 chars):
 
 ```text
-wide aerial shot, wide lens -> drone sweeps over neon‑lit Tokyo at night, then descends to reveal a man standing in the rain -> city skyline, rain‑slick streets -> slow dolly‑down -> night, rain‑lit neon lighting -> cinematic Blade Runner style -> ambient rain sound.
+Aerial drone shot with wide-angle lens, soaring over neon‑lit Tokyo skyscrapers at night, slowly dolly‑in as the city glows like Blade Runner, then descending to reveal a lone man standing in the rain; night lighting with rain‑slick streets, cinematic style, ambient rain sounds.
 ```
 
 **Terms flash:** (none)
 
-**Timings:** engine 0.16 ms, first token 419 ms, total 440 ms. tokens in 995 / out 199 (cached in 640)
+**Timings:** engine 0.48 ms, first token 596 ms, total 613 ms. tokens in 1074 / out 214 (cached in 1024)
 
 ## 13. music: lofi for studying
 
@@ -329,15 +325,15 @@ wide aerial shot, wide lens -> drone sweeps over neon‑lit Tokyo at night, then
 
 **Picked:** domains `general`, target `music`
 
-**Translated prompt** (142 chars):
+**Translated prompt** (94 chars):
 
 ```text
-lo-fi hip hop, ambient -> modern -> 80 BPM -> analog synths, drum machine, vinyl crackle, rain sounds -> instrumental -> sad, cozy, low energy
+lo-fi hip hop, 80 BPM, rain sounds, dusty drums, vinyl crackle, instrumental, melancholic cozy
 ```
 
 **Terms flash:** (none)
 
-**Timings:** engine 0.10 ms, first token 430 ms, total 430 ms. tokens in 961 / out 286 (cached in 640)
+**Timings:** engine 0.42 ms, first token 436 ms, total 436 ms. tokens in 1093 / out 149 (cached in 1024)
 
 ## 14. writing: cold email (Spanish speech)
 
@@ -347,15 +343,15 @@ lo-fi hip hop, ambient -> modern -> 80 BPM -> analog synths, drum machine, vinyl
 
 **Picked:** domains `general`, target `chat`
 
-**Translated prompt** (317 chars):
+**Translated prompt** (292 chars):
 
 ```text
-Write a concise, professional email to an investor you met at a conference last week, introducing your demo without sounding desperate. Mention the recent meeting, express interest in sharing the demo, and keep the tone courteous and confident. Provide the email body in plain text, a short paragraph (3‑4 sentences).
+Write a short email in Spanish to an investor I met at a conference last week, inviting them to see my demo, with a confident tone that doesn’t sound desperate. Include a brief reminder of where we met and a concise call‑to‑action for scheduling a demo. No fluff, professional but personable.
 ```
 
 **Terms flash:** (none)
 
-**Timings:** engine 1.23 ms, first token 335 ms, total 416 ms. tokens in 972 / out 163 (cached in 640)
+**Timings:** engine 0.54 ms, first token 405 ms, total 447 ms. tokens in 1036 / out 159 (cached in 1024)
 
 ## 15. writing: dictated note to a person
 
@@ -365,14 +361,12 @@ Write a concise, professional email to an investor you met at a conference last 
 
 **Picked:** domains `general`, target `chat`
 
-**Translated prompt** (234 chars):
+**Translated prompt** (84 chars):
 
 ```text
-Send Sam a Slack message stating that the demo has been moved to Thursday at 3 pm and that he should bring the new build.
-
-The request is for a brief, informal notification to a colleague via Slack. No additional formatting is needed.
+Hey Sam, the demo is moved to Thursday at 3, and please bring the new build. Thanks.
 ```
 
 **Terms flash:** (none)
 
-**Timings:** engine 0.18 ms, first token 377 ms, total 393 ms. tokens in 952 / out 155 (cached in 896)
+**Timings:** engine 1.55 ms, first token 421 ms, total 434 ms. tokens in 1016 / out 75 (cached in 896)

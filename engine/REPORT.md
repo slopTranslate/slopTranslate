@@ -37,9 +37,9 @@ Frontmatter: `id`, `kind: domain|target|core`, `name`, `triggers: [..]`, `apps: 
 
 ## Measured
 - Engine: release build, cold (parse every pack + route + assemble) **0.37 ms**, warm full JSON path **0.085 ms**. Debug: 1.4 ms cold / 0.67 ms warm. Test `fast_enough_under_5ms` asserts < 5 ms. In the CLI, the engine shows 0.1-1.5 ms including process cold start.
-- Cerebras gpt-oss-120b, reasoning low, streaming, eval of 15 cases (run before the last pack fixes): median **first token 390 ms, total 455 ms**; worst total 788 ms. Single CLI calls: first token 0.46-0.6 s including the TLS handshake.
+- Cerebras gpt-oss-120b, reasoning low, streaming, final eval of 15 cases with the final packs: **15/15 ok, median first token 405 ms, median total 436 ms**, worst total 613 ms (an earlier run: 390 / 455 ms, worst 788 ms). 3 cases hit a 429 and recovered through the retry; timing restarts per try. Single CLI calls: first token 0.46-0.6 s including the TLS handshake.
 - Provider prompt caching works: 640-1792 of about 1,000-1,950 input tokens reported as cached on repeat (target, domains, mode).
-- Eval output: `/Users/ansorjonjuraev/slopTranslate/evals/results.md` (re-run after the final pack fixes, see the note at the end).
+- Eval output: `/Users/ansorjonjuraev/slopTranslate/evals/results.md` (final packs).
 
 ## Fixed along the way (each has a test or a re-run as evidence)
 - A trigger listed twice scored twice (game request pulled in web-design): the parser now dedupes triggers (tested).
