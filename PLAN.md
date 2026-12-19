@@ -59,7 +59,8 @@ v1 domains: web-design (UI, motion, premium look), game-dev, coding (bugs, featu
 video-gen, music, writing. Targets: coding-agent (Claude Code/Cursor/Codex), chat (ChatGPT/Claude), image, video, music.
 
 ## Locked pipeline (2026-12-20)
-Prompt rule: **a brief, not a spec.** Intent in one clear line + the 1-3 exact expert words that change the outcome + the reference's real traits + what not to touch. Plain readable English. Fixes precise, creative asks a short brief, structure only in Expand.
+Prompt rule: **a brief, not a spec. Name the what, never the how** (we don't see the code: only words, app, window, file name, selection; the agent sees the code and owns the how). Bugs = symptom, never a guessed cause. Vague asks = expert vocabulary as a menu of options the agent picks from; very vague = agent proposes 2-3 directions first.
+ Intent in one clear line + the 1-3 exact expert words that change the outcome + the reference's real traits + what not to touch. Plain readable English. Fixes precise, creative asks a short brief, structure only in Expand.
 1. Hear: speech engine gets vocabulary hints (project identifiers + pack terms).
 2. Understand: request kind (fix / create / question / message / agent) + domain + target.
 3. Remember: last topic + 2-3 prompts per app for ~10 min (follow-ups stay on topic).
