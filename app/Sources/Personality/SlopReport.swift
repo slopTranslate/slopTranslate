@@ -124,7 +124,7 @@ struct SlopReportCard: View {
                     .padding(.top, 12)
                 }
             } else {
-                Text("Hold fn and say something sloppy. It lands here.")
+                Text("Hold \(Settings.shared.hotkey == .fn ? "fn" : "right ⌥") and say something sloppy. It lands here.")
                     .font(Ink.text(14)).foregroundStyle(ink.opacity(0.48))
             }
         }
