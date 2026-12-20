@@ -63,3 +63,55 @@ def transcribe_file(model_dir, wav_path, threads=2):
     for i in range(0, len(audio), RATE // 10):
         ptt.feed(audio[i:i + RATE // 10])
     return ptt.finish()
+
+
+class CloudPushToTalk:
+    """Same interface, but the audio is sent to Groq's Whisper when the key is let go (nothing runs on this PC).
+
+    The vocabulary prompt nudges Whisper towards the names people say to coding and media tools.
+    """
+    URL = "https://api.groq.com/openai/v1/audio/transcriptions"
+    VOCAB = ("Claude Code, Cursor, Codex, Claude, ChatGPT, Midjourney, Suno, Roblox, Luau, subagents, "
+             "repo, git, commit, PR, API, CLI, React, Tailwind, Next.js, TypeScript, Python, Rust.")
+
+    def __init__(self, key, model="whisper-large-v3-turbo", language="en"):
+        self.key, self.model, self.language = key, model, language
+        self.chunks = None
+
+    def begin(self, preroll=None):
+        self.chunks = [] if preroll is None or not len(preroll) else [np.asarray(preroll, dtype=np.float32)]
+
+    def feed(self, samples):
+        if self.chunks is not None:
+            self.chunks.append(np.asarray(samples, dtype=np.float32))
+        return ""
+
+    def cancel(self):
+        self.chunks = None
+
+    def take(self):
+        """Hand over the recorded audio (call on the audio thread), then transcribe() it elsewhere."""
+        audio = np.concatenate(self.chunks) if self.chunks else np.zeros(0, dtype=np.float32)
+        self.chunks = None
+        return audio
+
+    def transcribe(self, audio, timeout=15):
+        import io, json, urllib.request, uuid, wave
+        if len(audio) < RATE * 0.3:
+            return ""
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
+            w.writeframes((np.clip(audio, -1, 1) * 32767).astype(np.int16).tobytes())
+        b = uuid.uuid4().hex
+        fields = {"model": self.model, "response_format": "json", "temperature": "0", "prompt": self.VOCAB}
+        if self.language:
+            fields["language"] = self.language
+        body = b"".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items())
+        body += (f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="a.wav"\r\n'
+                 f"Content-Type: audio/wav\r\n\r\n").encode() + buf.getvalue() + f"\r\n--{b}--\r\n".encode()
+        req = urllib.request.Request(self.URL, data=body, headers={
+            "Authorization": f"Bearer {self.key}", "Content-Type": f"multipart/form-data; boundary={b}",
+            "User-Agent": "slopTranslate-windows"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r).get("text", "").strip()

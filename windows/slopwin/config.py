@@ -12,6 +12,7 @@ APPDATA = Path(os.environ.get("APPDATA", Path.home())) / "slopTranslate"
 SETTINGS = APPDATA / "settings.json"
 LOG = APPDATA / "app.log"
 KEY_FILE = Path.home() / ".config" / "sloptranslate" / "key"
+GROQ_KEY_FILE = Path.home() / ".config" / "sloptranslate" / "groq_key"
 
 DEFAULT_ASR = Path.home() / "Downloads" / "deep echo" / "voice-s2s" / "models" / "asr" / \
     "sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25"
@@ -19,7 +20,12 @@ DEFAULT_ASR = Path.home() / "Downloads" / "deep echo" / "voice-s2s" / "models" /
 DEFAULTS = {
     "mode": "sharpen",            # literal (Unslop) | sharpen (Cracked) | expand (Tryhard)
     "hotkey": "rctrl",            # hold to talk: rctrl | ralt | capslock | f13..f24
+    "asr": "groq",                # groq (cloud Whisper, nothing heavy on this PC) | local (Nemotron on the CPU)
     "asr_dir": str(DEFAULT_ASR),
+    "language": "en",             # Whisper language hint; "" = auto-detect
+    # the AI that writes the prompt: any OpenAI-compatible API. Groq runs the model the packs are tuned on.
+    "base_url": "https://api.groq.com/openai/v1",
+    "model": "openai/gpt-oss-120b",
     "slop_exe": str(ROOT / "engine" / "target" / "release" / "slop.exe"),
     "mic": None,                  # sounddevice input name; None = Windows default
     "mic_always_on": True,        # keeps the mic stream open so the first word is never cut
@@ -39,6 +45,23 @@ def load():
 def save(s):
     APPDATA.mkdir(parents=True, exist_ok=True)
     SETTINGS.write_text(json.dumps(s, indent=2), encoding="utf-8")
+
+
+def groq_key():
+    try:
+        return GROQ_KEY_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def llm_key(s):
+    """Key for the prompt model: the Groq key when the model runs on Groq, else the engine's key file."""
+    if "groq.com" in s.get("base_url", "") and groq_key():
+        return groq_key()
+    try:
+        return KEY_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return os.environ.get("SLOP_API_KEY", "")
 
 
 def has_key():

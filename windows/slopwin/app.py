@@ -6,6 +6,7 @@ mic (sounddevice) -> Nemotron push-to-talk (on this PC) -> `slop.exe` (packs + o
 import collections
 import ctypes
 import json
+import os
 import queue
 import subprocess
 import sys
@@ -18,7 +19,7 @@ import numpy as np
 import sounddevice as sd
 
 from . import config, context, paste
-from .asr import RATE, PushToTalk
+from .asr import RATE, CloudPushToTalk, PushToTalk
 from .hotkey import HoldKey
 from .pill import Pill
 
@@ -51,7 +52,7 @@ class App:
 
     # ---------- start ----------
     def run(self):
-        if not config.has_key() and self.s["mode"] != "raw":
+        if not config.llm_key(self.s) and self.s["mode"] != "raw":
             self.ask_key()
         self.pill.show("note", "slopTranslate: loading speech model…")
         threading.Thread(target=self.load, daemon=True).start()
@@ -61,10 +62,15 @@ class App:
     def load(self):
         t = time.monotonic()
         try:
-            self.ptt = PushToTalk(self.s["asr_dir"], self.s["asr_threads"])
+            if self.s["asr"] == "groq":
+                if not config.groq_key():
+                    raise RuntimeError(f"no Groq key in {config.GROQ_KEY_FILE}")
+                self.ptt = CloudPushToTalk(config.groq_key(), language=self.s["language"] or None)
+            else:
+                self.ptt = PushToTalk(self.s["asr_dir"], self.s["asr_threads"])
         except Exception as e:
             log("asr load failed", repr(e))
-            self.pill.show("note", f"speech model not found: {self.s['asr_dir']}", 8000)
+            self.pill.show("note", f"speech setup failed: {e}", 8000)
             return
         log(f"asr loaded in {time.monotonic() - t:.1f} s")
         threading.Thread(target=self.audio_loop, daemon=True).start()
@@ -127,22 +133,34 @@ class App:
 
     # ---------- after release ----------
     def finish(self):
-        said = self.ptt.finish()
-        if not said:
-            self.pill.show("note", "didn't catch that", 1200)
-            return
         self.busy = True
-        threading.Thread(target=self.translate, args=(said, self.target), daemon=True).start()
+        if isinstance(self.ptt, CloudPushToTalk):
+            audio = self.ptt.take()
+            work = lambda: self.ptt.transcribe(audio)
+        else:
+            said = self.ptt.finish()
+            work = lambda: said
+        threading.Thread(target=self.translate, args=(work, self.target), daemon=True).start()
 
-    def translate(self, said, target):
+    def translate(self, work, target):
         t0 = time.monotonic()
         mode = self.s["mode"]
-        out, info = said, {}
+        info = {}
         try:
+            if isinstance(self.ptt, CloudPushToTalk):
+                self.pill.show("thinking", "hearing you…")
+            said = work()
+            stt_ms = (time.monotonic() - t0) * 1000
+            if not said:
+                self.pill.show("note", "didn't catch that", 1200)
+                return
+            out = said
             if mode != "raw":
                 self.pill.show("thinking")
-                args = [self.s["slop_exe"], "--json", "--no-context", "--mode", mode] + target.slop_args()
-                p = subprocess.run(args, input=said, capture_output=True, text=True, encoding="utf-8",
+                args = [self.s["slop_exe"], "--json", "--no-context", "--mode", mode,
+                        "--base-url", self.s["base_url"], "--model", self.s["model"]] + target.slop_args()
+                env = dict(os.environ, SLOP_API_KEY=config.llm_key(self.s))
+                p = subprocess.run(args, input=said, capture_output=True, text=True, encoding="utf-8", env=env,
                                    timeout=20, creationflags=subprocess.CREATE_NO_WINDOW)
                 if p.returncode == 0:
                     info = json.loads(p.stdout)
@@ -159,18 +177,22 @@ class App:
                 self.pill.show("note", "AI failed, pasted your words: " + info["error"][:80], 3500)
             else:
                 self.pill.show("done", ("  ".join("+ " + t for t in terms[:4])) or f"pasted · {ms / 1000:.1f} s", 1800)
+            info["stt_ms"] = round(stt_ms)
             self.history(said, out, target, info, ms)
         except Exception as e:
             log("translate error", repr(e))
-            paste.paste(said, target.hwnd)
-            self.pill.show("note", "error, pasted your words", 2500)
+            if "said" in locals() and said:
+                paste.paste(said, target.hwnd)
+                self.pill.show("note", "error, pasted your words", 2500)
+            else:
+                self.pill.show("note", f"speech failed: {str(e)[:60]}", 3000)
         finally:
             self.busy = False
 
     def history(self, said, out, target, info, ms):
         row = {"t": time.strftime("%Y-%m-%d %H:%M:%S"), "app": target.exe, "title": target.title[:120], "mode": self.s["mode"],
                "said": said, "prompt": out, "domains": info.get("domains"), "terms": info.get("terms_added"),
-               "first_token_ms": info.get("first_token_ms"), "total_ms": round(ms), "error": info.get("error")}
+               "stt_ms": info.get("stt_ms"), "first_token_ms": info.get("first_token_ms"), "total_ms": round(ms), "error": info.get("error")}
         with open(config.APPDATA / "history.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 

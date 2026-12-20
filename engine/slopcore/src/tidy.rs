@@ -109,6 +109,16 @@ pub fn tidy(input: &TidyInput) -> String {
     let target = input.target.as_deref().unwrap_or("");
     let plus = input.plus.as_deref().unwrap_or("");
     let text = crate::learn::unmark(&input.text.replace("\r\n", "\n"));
+    // Models write non-breaking hyphens and spaces ("hit\u{2011}stop"); they look the same but break search,
+    // terminals and code, so the pasted text uses the plain characters.
+    let text: String = text
+        .chars()
+        .map(|c| match c {
+            '\u{2010}' | '\u{2011}' => '-',
+            '\u{00a0}' | '\u{202f}' | '\u{2007}' => ' ',
+            c => c,
+        })
+        .collect();
     let rs = runs(text.trim());
     let music = target == "music";
     let format = plus == "format" || matches!(target, "image" | "video" | "music");
@@ -202,6 +212,15 @@ fn dedupe_style_line(s: &str) -> String {
     match rest {
         Some(r) => format!("{line}\n{r}"),
         None => line,
+    }
+}
+
+#[cfg(test)]
+mod plain_chars {
+    #[test]
+    fn non_breaking_hyphens_and_spaces_become_plain() {
+        let out = super::tidy(&super::TidyInput { text: "Add hit\u{2011}stop and a\u{00a0}small shake.".into(), target: None, plus: None });
+        assert_eq!(out, "Add hit-stop and a small shake.");
     }
 }
 
