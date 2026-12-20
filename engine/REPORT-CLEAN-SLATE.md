@@ -119,3 +119,30 @@ My read: on fixes and feel asks the new output is as useful to a frontier agent 
 3. Minor cleanup misses: a few outputs keep a lowercase first letter (up14, ho18), and the "linear" reference isn't capitalized (up01). TextCleanup-style capitalization could run after the model.
 4. "Okay, let's go with Inky." makes a model call. It could join the as_said replies ("let's go with" plus a name).
 5. Old fields `anti_slop` and `hedged` are still serialized (always none or empty) for compatibility. Unused intent helpers (types rows, hedges) can be deleted in a follow-up.
+
+## Frontier review (2026-12-20)
+**Rubric** (`evals/frontier-rubric.md`, built from Anthropic's 2026 prompting pages for Opus 5 / 5.5, Claude Code best practices, OpenAI Codex best practices and prompt guidance): meaning kept is a hard gate (no inventions, no flips of question/person/negation, nothing meaningful dropped), then six weighted criteria: goal and done-state 25, tells the agent what it can't see (not what it can) 20, brief not spec 15, right-sized check 10 (no "double-check" boilerplate: Opus 5 over-verifies), voice and register 15, clean and length-fit 15.
+
+**Judge:** gemini-4-neon-high via `agy`, blind, A/B randomized per pair, key kept outside its folder. Run without `--dangerously-skip-permissions`; the brief and batches went inline in the prompt, and it judged from the rubric's source summary. Details and per-case reasons are in `evals/frontier-judgement.md` and `.jsonl`.
+
+| | new | old | tie | both bad |
+|---|---|---|---|---|
+| before fixes, all 93 | 58 | 20 | 13 | 2 |
+| after fixes, all 93 | 60 | 17 | 11 | 5 |
+| after, real presses (37) | 30 | 1 | 5 | 1 |
+| after, requests (56) | 30 | 16 | 6 | 4 |
+
+**Fixes** (each with a unit test in `tests_clean.rs`; `cargo test --release` 34 + 4 pass; app `unit` 91 pass; passthrough routes 53/53):
+1. Bug reports ask for the root cause. Coding-agent fixes where something is broken (`intent::broken_hit`) get "Find the root cause and fix it, then <pack check>". Feel and speed asks don't. Fixes the login loop, modal, CSV and crash cases.
+2. The stack and project root stay out of the model's message. They still pick the domain and rows locally. This is the swarm fix: it can no longer write "for swift and rust" or a project path.
+3. Rows follow what is flat or floaty. A flat click gets press feedback (not grain and shadows), floating after a knockback gets knockback levers (not jump levers), and a flat coin pickup gets pickup juice. These use pack rows with subject tags and `[default]`.
+4. Base prompt: "like" is filler only on its own. In "like the dictation, the speed" the content stays (rp34, verified live).
+5. Guard: three new checks. (a) A person swap: they spoke as I, no first person is left, and a new "you" appears (en/es/de/fr/ru). This is a meaning fallback. (b) A number they said is gone. (c) A named look is missing from an image or video prompt. On the 93 earlier outputs, (a) and (b) fire only on up20 and ho22 and nowhere else. Live, up20 now keeps "Le conocí ... mi demo" and ho20 keeps Apple.
+
+**Latency:** the p90 rise is not guard retries. Retries were 6/93 (old 11/56) and 6/61 in the re-run. The p90 tracks the first call's time to first token: 16 first calls took over 1 s, against 4 in the old run, at the same output lengths. Spikes like rp30 at 11.4 s with no retry point to queueing on the Cerebras free tier under quota pressure. The re-run's p90 is 1.38 s, with a median of 401 ms.
+
+**Unverified / open:**
+- One model sample per case, and both the model and the judge vary. Several r1 ties became r2 losses on polish alone (up04-up07, ho02-ho04).
+- Remaining new-engine losses are mostly cleaning polish. The next fixes, in order: (1) a deterministic tidy after the model (capitalize the first letter, collapse trailing spaces), wired into the CLI and the app. (2) The Line instruction asks for a full sentence that reads as options, not a fragment. (3) The root-cause clause should become "Find the root cause first, then ..." so it doesn't echo "fix it" (ho18).
+- ho06 (Suno drops "about driving at night") is both bad: the music target has no slot for the song's topic.
+- No in-app run with a microphone.

@@ -391,6 +391,26 @@ pub fn check(input: &CheckInput) -> CheckOutput {
         }
     }
 
+    // 3b. Same person: they spoke as "I" and the text now says "you" instead ("le conocí" -> "lo conociste").
+    if !media && person_shift(&said_l, &out_l) {
+        issues.push(format!("{MEANING_ISSUE}: they spoke as \"I\" and the text now says \"you\". Keep their person: what they did stays theirs."));
+    }
+    // 3c. A number they said is gone ("like 8 seconds"). Not a meaning fallback: a self-correction can drop one.
+    if !CORRECTIONS.iter().any(|m| said_l.contains(m)) {
+        let out_words: Vec<String> = out_l.split_whitespace().map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_string()).collect();
+        let kept = numbers(&out_l);
+        if let Some(n) = numbers(&outside_code(said)).into_iter().find(|n| !kept.contains(n) && !spoken_number(n, &out_words)) {
+            issues.push(format!("Keep every number they said: \"{n}\" is gone. Put it back where they said it."));
+        }
+    }
+
+    // 3d. An image or video prompt keeps the reference they named ("kinda blade runner", "like an apple ad").
+    if media && target != "music" {
+        if let Some(r) = crate::refs::named_references(said).into_iter().find(|r| !out_l.contains(&r.to_lowercase())) {
+            issues.push(format!("Keep the reference they named (\"{r}\"): it is the look they want."));
+        }
+    }
+
     // 4. Meta leak: talking about the transcript, the user or the rewrite; preamble; labels; persona.
     if let Some(m) = META.iter().find(|m| out_l.contains(*m) && !said_l.contains(*m)) {
         issues.push(format!("Write the text itself, in their voice (\"I\", \"we\"). Don't talk about it (\"{m}\")."));
@@ -451,6 +471,33 @@ pub fn check(input: &CheckInput) -> CheckOutput {
         ));
     }
     CheckOutput { ok: issues.is_empty(), issues }
+}
+
+/// First- and second-person words in the languages the app hears most.
+const FIRST_PERSON: &[&str] = &[
+    "i", "i'm", "i've", "i'd", "i'll", "me", "my", "mine", "myself", "yo", "mi", "mis", "conmigo", "ich", "mich", "mir", "mein", "meine",
+    "meinen", "meinem", "meiner", "je", "j'ai", "moi", "mon", "ma", "mes", "я", "мне", "меня", "мой", "моя", "моё", "мои", "моего", "моей", "моим",
+];
+const SECOND_PERSON: &[&str] = &[
+    "you", "you're", "you've", "you'd", "you'll", "your", "yours", "yourself", "tú", "tu", "tus", "te", "ti", "contigo", "du", "dich", "dir",
+    "dein", "deine", "deinen", "deinem", "deiner", "toi", "ta", "tes", "ты", "тебе", "тебя", "твой", "твоя", "твоё", "твои", "твоего", "твоей",
+];
+
+fn person_words(l: &str, list: &[&str]) -> Vec<String> {
+    // The pack check clause ("... before you call it done") is ours, not a person shift.
+    let l = l.replace("before you call it done", "");
+    l.split(|c: char| !(c.is_alphanumeric() || c == '\''))
+        .filter(|w| !w.is_empty())
+        .filter(|w| list.contains(w))
+        .map(|w| w.to_string())
+        .collect()
+}
+
+/// They spoke as "I" (or "me", "my"), the text has no first person left, and a "you" appeared that they never said.
+pub fn person_shift(said_l: &str, out_l: &str) -> bool {
+    let said_first = person_words(said_l, FIRST_PERSON);
+    let said_second = person_words(said_l, SECOND_PERSON);
+    !said_first.is_empty() && person_words(out_l, FIRST_PERSON).is_empty() && person_words(out_l, SECOND_PERSON).iter().any(|w| !said_second.contains(w))
 }
 
 /// "123" said as "one two three" or "a hundred and twenty three" counts as said (spoken digits).

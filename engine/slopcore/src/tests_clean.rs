@@ -202,3 +202,97 @@ fn guard_is_six_checks_and_fast() {
     assert!(t.elapsed().as_millis() < 200, "guard took {:?} for 200 checks", t.elapsed());
     assert!(issues("the jump feels super floaty, he just hangs up there forever", "The jump feels super floaty; he just hangs up there forever. Game-feel levers that fit: a faster fall than rise, variable jump height, a landing squash and sound. Playtest it and tell me how it feels before you call it done.", "coding-agent", "sharpen", true, "line").is_empty());
 }
+
+// ---------- Frontier review fixes (evals/frontier-judgement.md) ----------
+
+fn press_ctx(t: &str, ctx: serde_json::Value) -> BuildOutput {
+    let i: BuildInput = serde_json::from_value(serde_json::json!({"transcript": t, "context": ctx, "mode": "sharpen"})).unwrap();
+    build_request(&i).unwrap()
+}
+
+#[test]
+fn bug_reports_ask_for_the_root_cause_and_feel_asks_do_not() {
+    // Login loop (up13), modal regression (ho11), date shift (ho18): the agent fixes the cause, then shows the check.
+    for t in [
+        "the login thing is broken again, it like logs me in and then just sends me straight back to the login page, I think it's the cookie thing maybe? not sure",
+        "the modal doesn't close when you click outside anymore, it used to work, and escape does nothing too",
+        "the game crashes when two enemies die at the same time",
+    ] {
+        let b = press(t, "terminal", "sharpen");
+        let c = b.check.clone().unwrap_or_default();
+        assert!(c.starts_with("Find the root cause and fix it, then "), "{t}: {c}");
+        assert!(b.system.contains(&c));
+    }
+    // A feel ask and a speed ask have no broken thing: no root-cause clause.
+    for t in ["um so the jump feels super floaty, like he just hangs up there forever, fix it", "this is so slow when there's a lot of orders, make it faster"] {
+        let c = press(t, "cursor", "sharpen").check.unwrap_or_default();
+        assert!(!c.contains("root cause"), "{t}: {c}");
+    }
+    assert_eq!(root_cause_check("Playtest it and tell me how it feels before you call it done."), "Find the root cause and fix it, then playtest it and tell me how it feels before you call it done.");
+}
+
+#[test]
+fn stack_and_project_root_stay_out_of_the_model_message() {
+    // Swarm (up25): the model turned the stack into "parallel subagents for swift and rust".
+    let ctx = serde_json::json!({"app_name": "Terminal", "bundle_id": "com.apple.Terminal", "project": {"root": "/Users/x/slopTranslate", "stack_hints": ["swift", "rust"]}});
+    let b = press_ctx("just make the app great, swarm, do subagents, be fast, I want to see what's going on", ctx);
+    assert!(!b.user.to_lowercase().contains("swift") && !b.user.contains("/Users/x"), "{}", b.user);
+    assert!(!b.system.to_lowercase().contains("swift"), "{}", b.system);
+    // The stack still picks the domain and rows locally.
+    let ctx = serde_json::json!({"app_name": "Cursor", "bundle_id": "com.todesktop.230313mzl4w4u92", "project": {"stack_hints": ["godot"]}});
+    assert!(press_ctx("the movement feels kinda stiff", ctx).domains.contains(&"game-dev".to_string()));
+}
+
+#[test]
+fn rows_follow_what_is_flat_or_floaty() {
+    // ho10: a flat click gets press feedback, not visual depth.
+    let b = press("the signup button feels so flat when you click it, no oomph, make it more satisfying", "cursor", "sharpen");
+    assert!(b.system.contains("press response") && !b.system.contains("tinted shadows"), "{}", b.system);
+    assert!(press("the pricing cards on the landing page look flat, make them pop with some depth", "cursor", "sharpen").system.contains("tinted shadows"));
+    // ho12: floating after a knockback gets knockback levers, not jump levers.
+    let b = press("the enemies kinda float when they get knocked back, feels weird", "cursor", "sharpen");
+    assert!(b.system.contains("knockback impulse") && !b.system.contains("a capped fall speed"), "{}", b.system);
+    assert!(press("the jump feels super floaty, like he just hangs up there forever", "cursor", "sharpen").system.contains("a capped fall speed"));
+    // up27: a flat coin pickup gets pickup juice.
+    let godot = serde_json::json!({"app_name": "Cursor", "bundle_id": "com.todesktop.230313mzl4w4u92", "project": {"stack_hints": ["godot"]}});
+    assert!(press_ctx("the coin pickup feels kinda flat, make it satisfying", godot).system.contains("pickup sound"));
+}
+
+#[test]
+fn base_prompt_keeps_content_after_like() {
+    // rp34: "Like the dictation, the speed" was dropped as filler.
+    let b = press("Brother, this shit is working super slow. Like the dictation, I don't know, the speed, what did we change? But it seems so slow.", "terminal", "sharpen");
+    assert!(b.system.contains("keep \"the dictation, the speed\""), "{}", b.system);
+}
+
+#[test]
+fn guard_catches_a_person_swap() {
+    // up20: "le conocí" (I met him) became "lo conociste" (you met him); "mi demo" became "tu demo".
+    let said = "escríbeme un email corto para un inversor, que no suene desesperado, le conocí en una conferencia la semana pasada y quiero enseñarle mi demo";
+    let bad = "Escribe un email breve para un inversor, sin que suene desesperado. Menciona que lo conociste en la conferencia de la semana pasada y que te gustaría presentarle tu demo.";
+    assert!(issues(said, bad, "chat", "sharpen", true, "none").iter().any(|i| i.starts_with(guard::MEANING_ISSUE) && i.contains("\"I\"")));
+    let good = "Escríbeme un email corto para un inversor, que no suene desesperado. Lo conocí en una conferencia la semana pasada y quiero enseñarle mi demo.";
+    assert!(issues(said, good, "chat", "sharpen", true, "none").is_empty(), "{:?}", issues(said, good, "chat", "sharpen", true, "none"));
+    // English: the user's "I" kept, and our own check clause's "you" is not a swap.
+    assert!(!guard::person_shift("i want the animations to look cool", "i want the animations to look cool. check it in the browser before you call it done."));
+    assert!(guard::person_shift("i met him at a conference last week", "you met him at a conference last week."));
+    // Talking to the agent ("can you") is not a swap.
+    assert!(!guard::person_shift("can you start the app", "can you start the app?"));
+}
+
+#[test]
+fn guard_catches_a_lost_number_and_a_dropped_reference() {
+    // ho22: "like 8 seconds" vanished from the video prompt.
+    let said = "a short vertical clip of coffee being poured in slow motion, then it cuts fast to someone smiling at their laptop, for a tiktok ad, like 8 seconds";
+    let bad = "Vertical slow-motion close-up of coffee being poured into a cup, then a fast cut to a person smiling at their laptop, upbeat TikTok ad style.";
+    assert!(issues(said, bad, "video", "sharpen", true, "format").iter().any(|i| i.contains("\"8\"")));
+    assert!(issues(said, &format!("{bad} About 8 seconds."), "video", "sharpen", true, "format").is_empty());
+    // A number said as a word and kept as a word is fine; a self-correction may drop one.
+    assert!(issues("mention we got our first 10 paying users", "Mention we got our first ten paying users.", "chat", "sharpen", true, "none").is_empty());
+    assert!(issues("move it to 3, no wait, 4", "Move it to 4.", "chat", "sharpen", true, "none").iter().all(|i| !i.contains("\"3\"")));
+    // up18 / ho20: the named look stays in an image or video prompt.
+    let said = "like a drone shot flying over tokyo at night, slow, neon everywhere, kinda blade runner, and then it goes down to a guy standing in the rain";
+    let bad = "Aerial flyover of Tokyo at night, slow forward drift over neon-lit streets, then a descending crane move toward a man standing in the rain.";
+    assert!(issues(said, bad, "video", "sharpen", true, "format").iter().any(|i| i.contains("Blade Runner")), "{:?}", issues(said, bad, "video", "sharpen", true, "format"));
+    assert!(issues(said, &format!("{bad} A Blade Runner feel."), "video", "sharpen", true, "format").is_empty());
+}

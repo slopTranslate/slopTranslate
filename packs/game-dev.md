@@ -8,7 +8,8 @@ apps: [com.unity3d.unityeditor5.x, com.unity3d.unityhub, org.godotengine.godot, 
 # Game development
 
 ## Vibe dictionary
-- "floaty" / "hangs in the air" / "jump feels weird" -> faster fall than rise (fall gravity around 2x), variable jump height, a capped fall speed, a quicker rise to the apex
+- "knocked back" / "knockback" / "floaty" / "float" [knocked, knockback, knock, pushed] -> a short, strong knockback impulse, gravity that brings them back down, hit-stop on the hit
+- "floaty" / "hangs in the air" / "jump feels weird" [default] -> faster fall than rise (fall gravity around 2x), variable jump height, a capped fall speed, a quicker rise to the apex
 - "can't make the jump" / "jump doesn't work sometimes" -> coyote time, jump buffering
 - "landing feels meh" / "no weight" -> landing squash, a dust puff, a landing sound
 - "slippery" / "ice skating" -> faster acceleration and deceleration, more control in the air
@@ -19,6 +20,7 @@ apps: [com.unity3d.unityeditor5.x, com.unity3d.unityhub, org.godotengine.godot, 
 - "punchy" / "impactful" / "juicy" [default] -> hit-stop, flash, knockback, sound and a little shake, picked to fit the game
 - "unfair" / "I wasn't even touching him" / "cheap deaths" -> hitboxes and hurtboxes that match what you see, generous player hurtbox, a clear wind-up before enemy attacks
 - "combat is boring" / "button mashing" -> readable enemy tells, risk and reward, a reason to dodge or block
+- "flat" / "satisfying" / "not satisfying" [pickup, pick, coin, coins, collect, collecting, loot, item, items, reward] -> a bright pickup sound, a small pop or scale punch, a little particle burst, the counter ticking up
 - "dash feels weak" -> a burst of speed, a short window of invulnerability, a trail, a whoosh
 - "camera is annoying" / "camera is janky" -> camera smoothing, look-ahead in the direction of travel, a dead zone, no jitter
 - "controls feel bad" / "unresponsive" -> instant input response, input buffering, no input lost during animations

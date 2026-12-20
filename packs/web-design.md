@@ -33,7 +33,8 @@ apps: [figma.com, com.figma.desktop, framer.com, webflow.com]
 - "techy" / "futuristic" -> dark base, mono labels, grid texture, one bright signal color
 - "luxury" / "elegant" -> high-contrast serif, wide-tracked caps, deep neutrals, slow fades
 - "editorial" / "magazine" -> serif display, strong grid, pull quotes, big imagery
-- "flat" / "needs depth" -> layered surfaces, tinted shadows, a light edge highlight, subtle grain
+- "flat" / "no oomph" / "satisfying" [click, clicks, clicked, press, pressed, tap, tapped] -> a quick press response: a slight scale-down that springs back, a color or shadow shift, instant feedback
+- "flat" / "needs depth" [default] -> layered surfaces, tinted shadows, a light edge highlight, subtle grain
 - "font looks generic" / "boring font" -> a distinctive display face paired with a quiet text face
 - "hard to read" / "text too small" -> larger body text, comfortable line length, stronger contrast
 - "hierarchy is flat" / "everything looks the same" -> clear levels of emphasis, muted secondary text, one primary action

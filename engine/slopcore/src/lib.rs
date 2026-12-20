@@ -536,17 +536,8 @@ pub fn user_message(transcript: &str, ctx: &Context, previous: Option<&Recent>) 
     if let Some(u) = nonempty(&ctx.url) {
         lines.push(format!("URL: {}", truncate_chars(u, 300).0));
     }
-    if let Some(p) = &ctx.project {
-        if let Some(r) = nonempty(&p.root) {
-            lines.push(format!("Project: {r}"));
-        }
-        if let Some(h) = &p.stack_hints {
-            let h: Vec<&str> = h.iter().map(|x| x.trim()).filter(|x| !x.is_empty()).collect();
-            if !h.is_empty() {
-                lines.push(format!("Stack: {}", h.join(", ")));
-            }
-        }
-    }
+    // Project root and stack stay local (they pick the domain and rows): the agent reads them from the repo,
+    // and a model that sees them writes them back in ("parallel subagents for swift and rust", a project path).
     if let Some(sel) = nonempty(&ctx.selected_text) {
         let (t, cut) = truncate_chars(sel, SELECTED_TEXT_MAX);
         lines.push(format!("Selected text{}:\n\"\"\"\n{}\n\"\"\"", if cut { " (truncated)" } else { "" }, t));
@@ -658,6 +649,11 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
             domain_check.or_else(|| (kind == ReqKind::Fix).then(|| ps.get("coding").and_then(|p| p.section("check"))).flatten()).map(|c| c.trim().to_string())
         })
         .flatten();
+    // A bug report (something is broken, not a feel ask): the agent fixes the cause, not the symptom we can see.
+    let check = match check {
+        Some(c) if kind == ReqKind::Fix && intent::broken_hit(&transcript.to_lowercase()).is_some() => Some(root_cause_check(&c)),
+        c => c,
+    };
     let plus = match (g.route, mode) {
         (gate::Route::AsSaid, _) | (_, Mode::Literal) | (gate::Route::Clean, _) => Plus::None,
         _ if format => Plus::Format,
@@ -689,6 +685,17 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
         as_said: g.text,
         asks: g.asks,
     })
+}
+
+/// "Find the root cause and fix it, then run the failing case..." from a pack's check clause.
+pub fn root_cause_check(check: &str) -> String {
+    let c = check.trim();
+    let mut cs = c.chars();
+    let rest = match cs.next() {
+        Some(f) => f.to_lowercase().collect::<String>() + cs.as_str(),
+        None => String::new(),
+    };
+    format!("Find the root cause and fix it, then {rest}")
 }
 
 pub fn build_request(input: &BuildInput) -> Result<BuildOutput, String> {
