@@ -13,6 +13,8 @@ final class LegacyTranscriber: Transcriber {
     private var latest = ""
     private var done: CheckedContinuation<String, Never>?
     private var finished = false
+    private var unsure: [Unsure] = []
+    var lastUnsure: [Unsure] { lock.withLock { unsure } }
 
     init(locale: Locale) {
         recognizer = SFSpeechRecognizer(locale: locale) ?? SFSpeechRecognizer(locale: Locale(identifier: "en_US"))
@@ -29,7 +31,9 @@ final class LegacyTranscriber: Transcriber {
             guard let self else { return }
             if let result {
                 let text = result.bestTranscription.formattedString
-                self.lock.withLock { self.latest = text }
+                // Final: each segment's own alternatives and confidence (SFTranscriptionSegment's n-best).
+                let doubts = result.isFinal ? Self.unsure(result.bestTranscription) : nil
+                self.lock.withLock { self.latest = text; if let doubts { self.unsure = doubts } }
                 self.onPartial?(text)
                 if result.isFinal { self.complete() }
             }
@@ -52,6 +56,27 @@ final class LegacyTranscriber: Transcriber {
     }
 
     func cancel() { task?.cancel(); onPartial = nil }
+
+    static func unsure(_ t: SFTranscription) -> [Unsure] {
+        var out: [Unsure] = []
+        for seg in t.segments {
+            let heard = UnsureDiff.words(seg.substring).map(\.text).joined(separator: " ")
+            guard !heard.isEmpty else { continue }
+            var also: [String] = []
+            for alt in seg.alternativeSubstrings {
+                let w = UnsureDiff.words(alt)
+                let a = w.map(\.text).joined(separator: " ")
+                guard !w.isEmpty, w.count <= UnsureDiff.maxWords, w.map(\.key) != UnsureDiff.words(seg.substring).map(\.key),
+                      also.count < UnsureDiff.maxAlso, !also.contains(where: { $0.lowercased() == a.lowercased() }) else { continue }
+                also.append(a)
+            }
+            // Confidence 0 means "not reported" (partial results); only a real low score counts.
+            if !also.isEmpty || (seg.confidence > 0 && Double(seg.confidence) < UnsureDiff.lowConfidence) {
+                out.append(Unsure(heard: heard, also: also))
+            }
+        }
+        return UnsureDiff.limit(out)
+    }
 
     private func complete() {
         let (c, text): (CheckedContinuation<String, Never>?, String) = lock.withLock {

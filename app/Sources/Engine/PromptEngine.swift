@@ -20,9 +20,13 @@ struct AppContext: Codable, Equatable {
     var url: String?
     var selectedText: String?
     var project: Project?
+    /// The personal dictionary (fixes and terms), oldest first. Nil = omitted; the engine picks what matters.
+    var dictionary: [DictionaryTerm]? = nil
+    /// Stretches speech-to-text doubted, with its alternatives. Nil = omitted; the engine uses those in the transcript.
+    var unsure: [Unsure]? = nil
     enum CodingKeys: String, CodingKey {
         case appName = "app_name", bundleID = "bundle_id", windowTitle = "window_title"
-        case url, selectedText = "selected_text", project
+        case url, selectedText = "selected_text", project, dictionary, unsure
     }
 }
 
@@ -98,11 +102,18 @@ protocol PromptEngine {
     func check(said: String, output: String, request: EngineRequest, context: String) -> [String]
     /// Deterministic tidy of the model's text before the paste (sentence starts, spaces; code untouched).
     func tidy(_ text: String, request: EngineRequest) -> String
+    /// Word swaps the user made inside a paste (`pasted` vs the field's value `now`). Empty = nothing learned.
+    func learn(pasted: String, now: String) -> [DictionaryTerm]
+    /// False: this engine can't learn, so the app never reads the field after a paste.
+    var canLearn: Bool { get }
 }
 
 extension PromptEngine {
     /// Engines without a tidy paste the model's text as is.
     func tidy(_ text: String, request: EngineRequest) -> String { text }
+    /// Engines without slop_learn (the Swift fallback) learn nothing.
+    func learn(pasted: String, now: String) -> [DictionaryTerm] { [] }
+    var canLearn: Bool { false }
 }
 
 extension AppContext {

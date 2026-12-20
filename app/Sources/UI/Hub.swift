@@ -32,12 +32,13 @@ enum HubTab: Int, CaseIterable, Identifiable {
 
 /// The groups the Settings tab is split into, so nothing needs a long scroll.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case shortcut, model, privacy, personality, general
+    case shortcut, model, dictionary, privacy, personality, general
     var id: String { rawValue }
     var title: String {
         switch self {
         case .shortcut: "Shortcut"
         case .model: "Model"
+        case .dictionary: "Dictionary"
         case .privacy: "Privacy"
         case .personality: "Personality"
         case .general: "General"

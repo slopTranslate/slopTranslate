@@ -59,8 +59,14 @@ enum PipelineTest {
             return 1
         }
 
+        // Speech-to-text doubts: counts only (the words stay out of logs).
+        let doubts = t.lastUnsure
+        print("unsure         : \(doubts.count) stretch(es), \(doubts.filter { !$0.also.isEmpty }.count) with alternatives")
+        if args.contains("--speech-only") { print("transcript     : \(said)"); return 0 }  // no model call
+
         // 2. Context: flags, or a project root to exercise stack detection.
         var ctx = AppContext(appName: flag("--app"), bundleID: flag("--bundle"), windowTitle: flag("--title"))
+        if !doubts.isEmpty { ctx.unsure = doubts }
         if let dir = flag("--project") {
             let root = ProjectDetector.walkUp(dir) ?? dir
             ctx.project = .init(root: root, stackHints: ProjectDetector.stackHints(root: root))

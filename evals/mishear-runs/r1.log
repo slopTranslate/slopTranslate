@@ -1,0 +1,28 @@
+[1/25] gpt-oss-120b (low) | m01 -> general / coding-agent / fix ... [translate] 1701 / 1701 ms
+[2/25] gpt-oss-120b (low) | m02 -> general / coding-agent / tweak ... [translate] 1407 / 1407 ms
+[3/25] gpt-oss-120b (low) | m03 -> general / coding-agent / tweak ... [clean] 1453 / 1486 ms
+[4/25] gpt-oss-120b (low) | m04 -> general / coding-agent / tweak ... [translate] 344 / 347 ms
+[5/25] gpt-oss-120b (low) | m05 -> general / coding-agent / fix ... [translate] 379 / 391 ms
+[6/25] gpt-oss-120b (low) | m06 -> coding / coding-agent / tweak ... [translate] 549 / 549 ms
+[7/25] gpt-oss-120b (low) | m07 -> general / coding-agent / tweak ... [translate] 452 / 452 ms
+[8/25] gpt-oss-120b (low) | m08 -> writing / chat / message ... [translate] 435 / 457 ms
+[9/25] gpt-oss-120b (low) | m09 -> general / coding-agent / tweak ... [translate] 438 / 438 ms
+[10/25] gpt-oss-120b (low) | m10 -> general / coding-agent / tweak ... [clean] 315 / 315 ms (guard retry 560 ms, fixed)
+[11/25] gpt-oss-120b (low) | m11 -> image-gen / image / build ... [translate] 355 / 364 ms
+[12/25] gpt-oss-120b (low) | m12 -> general / coding-agent / fix ... [clean] 342 / 355 ms
+[13/25] gpt-oss-120b (low) | r01 -> general / coding-agent / question ... [clean] 720 / 720 ms
+[14/25] gpt-oss-120b (low) | r02 -> web-design / coding-agent / question ... [translate] 347 / 347 ms
+[15/25] gpt-oss-120b (low) | r03 -> general / coding-agent / tweak ... [translate] 1595 / 1595 ms
+[16/25] gpt-oss-120b (low) | t01 -> general / chat / question ... [translate] 478 / 478 ms
+[17/25] gpt-oss-120b (low) | t02 -> writing / chat / message ... [translate] 341 / 380 ms
+[18/25] gpt-oss-120b (low) | t03 -> writing / chat / message ... [translate] 386 / 386 ms
+[19/25] gpt-oss-120b (low) | t04 -> coding / coding-agent / tweak ... [translate] 426 / 426 ms
+[20/25] gpt-oss-120b (low) | t05 -> writing / chat / message ... [translate] 441 / 441 ms
+[21/25] gpt-oss-120b (low) | t06 -> image-gen / image / build ... [translate] 392 / 392 ms
+[22/25] gpt-oss-120b (low) | d01 -> general / coding-agent / tweak ... [translate] 1504 / 1504 ms
+[23/25] gpt-oss-120b (low) | d02 -> coding / coding-agent / fix ... [translate] 501 / 505 ms
+[24/25] gpt-oss-120b (low) | d03 -> general / chat / question ... [translate] 354 / 354 ms
+[25/25] gpt-oss-120b (low) | d04 -> writing / chat / message ... [translate] 375 / 376 ms
+[slop] gpt-oss-120b (low): 25 ok, 0 errors | median chars 62 | first 435 ms, total 438 ms, with retry 441 ms (p90 1504) | guard fail first pass 1/25, after retry 0/25
+[slop] wrote ../evals/mishear-runs/r1.jsonl
+[slop] wrote ../evals/mishear-runs/r1.md

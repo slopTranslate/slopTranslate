@@ -63,6 +63,12 @@ pub extern "C" fn slop_score(input_json: *const c_char) -> *mut c_char {
     call(input_json, crate::score_json)
 }
 
+/// Learn from a fix: {"pasted","now"} -> {"fixes":[{"heard","meant"}]} (word swaps that sound alike, else []).
+#[no_mangle]
+pub extern "C" fn slop_learn(input_json: *const c_char) -> *mut c_char {
+    call(input_json, crate::learn_json)
+}
+
 /// Free a string returned by this library. NULL is a no-op.
 #[no_mangle]
 pub extern "C" fn slop_free(ptr: *mut c_char) {

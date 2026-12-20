@@ -19,13 +19,23 @@ final class DictationController {
     private var work: Task<Void, Never>?
     private var raw = false
     private let undo = UndoPaste()
+    /// Learns "taxes" -> "texts" from the user's own fixes to what we pasted (Settings > Dictionary).
+    private let learner: FixLearner
     /// Stack hints and URL seen per app last time (speech hints at key down without waiting for context capture).
     private var lastStack: [String: [String]] = [:]
     private var lastURL: [String: String] = [:]
     /// Who answered the last request: "Cerebras · gpt-oss-120b", "Groq · openai/gpt-oss-120b (failover)". For the pill.
     private(set) var servedBy: String?
 
-    init(pill: PillModel) { self.pill = pill }
+    init(pill: PillModel) {
+        self.pill = pill
+        learner = FixLearner(engine: Engines.make())  // stateless, same engine kind as the pipeline
+        // A small moment: "Learned: texts", only when nothing else is on screen.
+        learner.onLearned = { [weak self] fixes in
+            guard let self, self.phase == .idle, pill.phase == .hidden, let word = fixes.last?.meant else { return }
+            pill.flash("Learned: \(word)", kind: .info)
+        }
+    }
 
     var engineName: String { pipeline.engine.name }
 
@@ -49,7 +59,8 @@ final class DictationController {
         let front = NSWorkspace.shared.frontmostApplication
         let bundle = front?.bundleIdentifier ?? ""
         let hints = VocabHints.make(bundleID: front?.bundleIdentifier, url: lastURL[bundle],
-                                    history: HistoryStore.shared.entries, stack: lastStack[bundle] ?? [])
+                                    history: HistoryStore.shared.entries, stack: lastStack[bundle] ?? [],
+                                    dictionary: DictionaryStore.shared.hintWords)
         t.begin(inputFormat: recorder.inputFormat, hints: hints)
         let micClock = Stopwatch()
         do { try recorder.start(); Log.info("mic started in \(micClock.ms) ms") } catch {
@@ -66,6 +77,8 @@ final class DictationController {
         let app = startApp
         contextTask = Task { await ContextCapture.capture(app) }
         if let first = ModelRouter.chain(settings: settings).first { LLMClient(config: .init(endpoint: first)).prewarm() }
+        // Did they fix the last paste? Looked at after the mic is running, so it never delays the recording.
+        if learner.isWatching { DispatchQueue.main.async { [learner] in learner.hotkeyPressed() } }
     }
 
     func keyUp(raw: Bool) {
@@ -89,6 +102,10 @@ final class DictationController {
             if let now = NSWorkspace.shared.frontmostApplication, now.processIdentifier != self.startApp?.processIdentifier {
                 context = await ContextCapture.capture(now)
             }
+            let words = DictionaryStore.shared.terms
+            if !words.isEmpty { context.dictionary = words }
+            let doubts = t.lastUnsure
+            if !doubts.isEmpty { context.unsure = doubts }
             let pill = self.pill
             let recent = RecentMemory.items(from: HistoryStore.shared.entries, app: context)
             let out = await self.pipeline.run(
@@ -141,6 +158,7 @@ final class DictationController {
         let target = NSWorkspace.shared.frontmostApplication
         switch Inserter.insert(out.text) {
         case .pasted:
+            learner.pasted(out.text)
             // As said: what was pasted already is the user's words, so Fn+Z has nothing to go back to.
             let asSaid = !raw && out.route == "as_said"
             if !raw, !out.fellBack, !asSaid { undo.arm(pasted: out.text, raw: TextCleanup.clean(out.said), app: target) }

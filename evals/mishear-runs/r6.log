@@ -1,0 +1,9 @@
+[1/7] gpt-oss-120b (low) | u01 -> general / coding-agent / tweak ... FAILED: request failed: io: No route to host (os error 65)
+[2/7] gpt-oss-120b (low) | u02 -> general / coding-agent / fix ... [clean] 9553 / 9553 ms
+[3/7] gpt-oss-120b (low) | u04 -> general / coding-agent / tweak ... [clean] 825 / 828 ms (guard retry 349 ms, fixed)
+[4/7] gpt-oss-120b (low) | u05 -> writing / chat / message ... [translate] 1383 / 1388 ms
+[5/7] gpt-oss-120b (low) | u06 -> writing / chat / message ... [translate] 1940 / 1989 ms
+[6/7] gpt-oss-120b (low) | u07 -> general / chat / question ... [translate] 2769 / 2769 ms
+[7/7] gpt-oss-120b (low) | u08 -> general / chat / build ... [translate] 375 / 411 ms
+[slop] gpt-oss-120b (low): 6 ok, 1 errors | median chars 50 | first 1662 ms, total 1688 ms, with retry 1688 ms (p90 9553) | guard fail first pass 1/6, after retry 0/6
+[slop] wrote ../evals/mishear-runs/r6.jsonl

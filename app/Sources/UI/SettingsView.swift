@@ -15,6 +15,9 @@ struct SettingsView: View {
     @State private var keyTick = 0          // bumps after a save so key-dependent rows re-read the key files
     @State private var localModels: [String]? = nil
     @State private var probing = false
+    @ObservedObject private var dictionary = DictionaryStore.shared
+    @State private var newHeard = ""
+    @State private var newMeant = ""
     var previewEditing = false
     /// nil = the standalone all-in-one scroll; a page = one group inside the main window.
     var page: SettingsPage? = nil
@@ -109,10 +112,13 @@ struct SettingsView: View {
             modeSection
         case .model:
             modelSection
+        case .dictionary:
+            dictionaryPage
         case .privacy:
             section("", last: true) {
                 projectFilesRow
                 infoRow("History", "Kept on this Mac only.", path: "~/Library/Application Support/slopTranslate/history.json")
+                infoRow("Dictionary", "Only word pairs, on this Mac.", path: "~/Library/Application Support/slopTranslate/dictionary.json")
                 infoRow("API keys", "Plain files only your user can read.", path: "~/.config/sloptranslate/")
                 infoRow("Speech", "Turned into text by macOS. Only the text goes to your model.", path: nil)
             }
@@ -278,6 +284,85 @@ struct SettingsView: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
+    }
+
+    // MARK: - Dictionary
+
+    private var dictionaryPage: some View {
+        Group {
+            section("") {
+                Text("Words slopTranslate learned from your fixes, and words you added. Only these word pairs are kept, on this Mac.")
+                    .font(Ink.text(13)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Learn from my fixes").font(Ink.text(13)).foregroundStyle(Ink.ink)
+                        Text("When you fix a word it pasted, it remembers it.")
+                            .font(Ink.text(12)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 16)
+                    InkSwitch(isOn: $settings.learnFixes)
+                }
+            }
+            section("") {
+                HStack(spacing: 8) {
+                    InkField(placeholder: "Heard (optional)", text: $newHeard, mono: false, onSubmit: addWord)
+                    Image(systemName: "arrow.right").font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.tertiary)
+                    InkField(placeholder: "Should be", text: $newMeant, mono: false, onSubmit: addWord)
+                    Button("Add", action: addWord)
+                        .buttonStyle(InkButtonStyle(prominent: canAddWord, compact: true))
+                        .disabled(!canAddWord)
+                }
+            }
+            section("", last: true) {
+                if dictionary.entries.isEmpty {
+                    Text("Nothing yet. Fix a word in something it pasted, or add one here.")
+                        .font(Ink.text(13)).foregroundStyle(Ink.tertiary).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(dictionary.entries.reversed().enumerated()), id: \.element.id) { i, e in
+                            dictionaryRow(e).overlay(alignment: .top) {
+                                if i > 0 { Rectangle().fill(Ink.hairline).frame(height: 1) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func dictionaryRow(_ e: DictionaryEntry) -> some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 6) {
+                if !e.heard.isEmpty {
+                    Text(e.heard).foregroundStyle(Ink.secondary)
+                    Text("→").foregroundStyle(Ink.tertiary)
+                }
+                Text(e.meant).foregroundStyle(Ink.ink)
+            }
+            .font(Ink.text(13))
+            .lineLimit(1)
+            .truncationMode(.middle)
+            Spacer(minLength: 8)
+            Text(e.source.rawValue).font(Ink.text(11)).foregroundStyle(Ink.tertiary)
+            Button { withAnimation(Ink.quick) { dictionary.remove(e.id) } } label: {
+                Image(systemName: "xmark").font(.system(size: 10, weight: .medium)).foregroundStyle(Ink.secondary)
+                    .frame(width: 24, height: 24).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Remove")
+            .accessibilityLabel(e.heard.isEmpty ? "Remove \(e.meant)" : "Remove \(e.heard) to \(e.meant)")
+        }
+        .frame(minHeight: 36)
+    }
+
+    private var canAddWord: Bool { !newMeant.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private func addWord() {
+        guard canAddWord else { return }
+        withAnimation(Ink.quick) { _ = dictionary.add(heard: newHeard, meant: newMeant, source: .added) }
+        newHeard = ""
+        newMeant = ""
     }
 
     private var launchRow: some View {

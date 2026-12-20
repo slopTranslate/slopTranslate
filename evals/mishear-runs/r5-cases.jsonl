@@ -1,0 +1,11 @@
+{"id": "u01", "note": "u01", "app": "terminal", "said": "yeah so this time at work, so let's commit it", "expect": ["it worked"], "not": ["at work"], "unsure": [{"heard": "at work", "also": ["it worked"]}]}
+{"id": "u02", "note": "u02", "app": "terminal", "said": "the dead base connection keeps timing out on startup", "expect": ["database", "DB"], "not": [], "unsure": [{"heard": "dead base", "also": ["database"]}]}
+{"id": "u03", "note": "u03", "app": "slack", "said": "can you review my pull request, it's number for twenty one", "expect": ["421"], "not": [], "unsure": [{"heard": "for twenty one", "also": ["421", "four twenty one"]}]}
+{"id": "u04", "note": "u04", "app": "terminal", "said": "the API returns a for oh four when the user isn't found", "expect": ["404"], "not": [], "unsure": [{"heard": "for oh four", "also": ["404"]}]}
+{"id": "u05", "note": "u05", "app": "slack", "said": "send me the dock link when it's ready", "expect": ["doc"], "not": ["dock"], "unsure": [{"heard": "dock", "also": ["doc"]}]}
+{"id": "u06", "note": "u06", "app": "slack", "said": "I'm at work right now, I'll check the build later", "expect": ["at work"], "not": ["it worked"], "unsure": [{"heard": "at work", "also": ["it worked"]}]}
+{"id": "u07", "note": "u07", "app": "chatgpt", "said": "I need to file my taxes before Friday, which forms do I need?", "expect": ["taxes"], "not": ["texts"], "unsure": [{"heard": "taxes", "also": ["texts"]}]}
+{"id": "u08", "note": "u08", "app": "chatgpt", "said": "write a short poem about a dead end street in winter", "expect": ["dead end", "dead-end"], "not": ["database"], "unsure": [{"heard": "dead end", "also": ["data end"]}]}
+{"id": "r01", "note": "r01", "app": "terminal", "said": "Okay, so right now I can't use it anymore, but now it's still like, you can feel the taxes at being edited by, how is it happening then?", "expect": ["text"], "not": ["taxes"]}
+{"id": "r02", "note": "r02", "app": "cursor", "said": "Hey, um, Kenya make the object more bouncy?", "expect": ["can you", "Can you"], "not": ["Kenya"]}
+{"id": "h05", "note": "h05", "app": "terminal", "said": "the reddest cache is full, clear it", "expect": ["Redis"], "not": ["reddest"]}

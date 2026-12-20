@@ -17,6 +17,7 @@ const USAGE: &str = "slop: say it sloppy, get the expert prompt.
 USAGE:
   slop [OPTIONS] [TEXT...]          (reads stdin when TEXT is absent)
   slop eval <cases.jsonl> [--out results.md] [--html page.html] [--models m1,m2:medium] [--mode M] [--delay ms]
+  slop learn <PASTED> <NOW>          word fixes the person made to a paste: {fixes:[{heard, meant}]}
   slop score <TEXT>                  slop score of what was said: {score, fillers, removed_words, spans}
   slop check                         reads JSON lines {said, output, kind, mode} on stdin, prints {ok, issues}
   slop tidy                          reads JSON lines {text, target?, plus?} on stdin, prints {text} (the post-model tidy)
@@ -768,6 +769,11 @@ fn case_context(c: &Value) -> Value {
     if let Some(app) = c["app"].as_str().filter(|a| !a.is_empty()) {
         apply_app(&mut ctx, app);
     }
+    for k in ["dictionary", "unsure"] {
+        if let Some(d) = c.get(k) {
+            ctx[k] = d.clone();
+        }
+    }
     for (k, field) in [("window", "window_title"), ("selected", "selected_text"), ("url", "url")] {
         if let Some(v) = c[k].as_str() {
             ctx[field] = json!(v);
@@ -1141,6 +1147,7 @@ fn main() {
         Some("eval") => run_eval(parse_args(&args[1..])),
         Some("check") => run_check(),
         Some("tidy") => run_tidy(),
+        Some("learn") if args.len() >= 3 => println!("{}", slopcore::learn_json(&json!({"pasted": args[1], "now": args[2]}).to_string())),
         Some("score") => println!("{}", slopcore::score_json(&json!({"said": args[1..].join(" ")}).to_string())),
         _ => run_translate(parse_args(&args)),
     }

@@ -22,7 +22,11 @@ extern "C" {
  *    "context": {                                        (optional, every field optional)
  *      "app_name": "Cursor", "bundle_id": "com.todesktop.230313mzl4w4u92",
  *      "window_title": "...", "url": "https://...", "selected_text": "...",
- *      "project": {"root": "/path", "stack_hints": ["next", "tailwind"]}},
+ *      "project": {"root": "/path", "stack_hints": ["next", "tailwind"]},
+ *      "dictionary": [{"heard": "taxes", "meant": "texts"},   their fixes and terms; only the entries
+ *                     {"heard": "", "meant": "Cerebras"}],    that matter for this transcript are used
+ *      "unsure": [{"heard": "at work", "also": ["it worked"]}]},  stretches speech-to-text doubted,
+ *                                                         with its alternatives (max 6 used)
  *    "kind": "fix",                                      (optional: force fix|tweak|redesign|build|question|message|agent; create = tweak)
  *    "recent": [{"said": "...", "output": "...",         (optional short-term memory: the last 2-3
  *                "domains": ["game-dev"], "kind": "fix",   requests in the same app within ~10 min;
@@ -57,6 +61,12 @@ char *slop_build_request(const char *input_json);
 /* Input:  {"said": "...", "output": "...", "domains": ["game-dev"]}
  * Output: {"terms": ["coyote time", "jump buffering"]}   max 4, most specific first */
 char *slop_terms_added(const char *input_json);
+
+/* Learn from the person's own fix of a paste.
+ * Input:  {"pasted": "what was pasted", "now": "the text field's value now"}
+ * Output: {"fixes": [{"heard": "taxes", "meant": "texts"}]}   word swaps that sound alike, inside the
+ *         paste, at most 3; [] when nothing was fixed, it can't be found, or it was rewritten. */
+char *slop_learn(const char *input_json);
 
 /* Pre-paste guard. Pure, well under 1 ms.
  * Input:  {"said": "...", "output": "...", "kind": "fix", "mode": "sharpen",

@@ -2,12 +2,14 @@ import Foundation
 
 /// Contextual strings for the recognizer, so "coyote time", "hit-stop" and "Tailwind" are heard right.
 /// Built at key down from memory only (no engine call, no file read): microseconds, capped at 100.
-/// Sources, in priority order: brand names, terms this user already learned, the project's stack, then the
+/// Sources, in priority order: brand names, the user's own dictionary (newest first, up to 40), terms this user already learned, the project's stack, then the
 /// vocabulary of the domains this app implies (pack `apps`, plus the domains recent dictations in this app routed to).
 enum VocabHints {
     static let cap = 100
+    /// Dictionary words get at most this many slots, so pack vocabulary still fits.
+    static let dictionaryCap = 40
 
-    static func make(bundleID: String?, url: String? = nil, history: [HistoryEntry], stack: [String] = [],
+    static func make(bundleID: String?, url: String? = nil, history: [HistoryEntry], stack: [String] = [], dictionary: [String] = [],
                      base: [String] = Pipeline.speechHints, vocab: [String: [String]] = PackVocab.terms,
                      apps: [String: [String]] = PackVocab.apps) -> [String] {
         var out: [String] = [], seen = Set<String>()
@@ -17,6 +19,7 @@ enum VocabHints {
             out.append(t)
         }
         base.forEach(add)
+        dictionary.prefix(dictionaryCap).forEach(add)
         HistoryEntry.learnedTerms(history, limit: 25).forEach(add)
         stack.prefix(10).forEach(add)
 

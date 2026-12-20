@@ -12,7 +12,26 @@ final class AnalyzerTranscriber: Transcriber {
     private let locale: Locale
     private let raw: AsyncStream<AVAudioPCMBuffer>
     private let rawIn: AsyncStream<AVAudioPCMBuffer>.Continuation
-    private var work: Task<String, Never>?
+    private var work: Task<(String, [Unsure]), Never>?
+    private(set) var lastUnsure: [Unsure] = []
+
+    /// The progressive preset as is, plus alternatives and per-word confidence (for `lastUnsure`).
+    static func makeModule(locale: Locale) -> SpeechTranscriber {
+        let p = SpeechTranscriber.Preset.progressiveTranscription
+        return SpeechTranscriber(locale: locale, transcriptionOptions: p.transcriptionOptions,
+                                 reportingOptions: p.reportingOptions.union([.alternativeTranscriptions]),
+                                 attributeOptions: p.attributeOptions.union([.transcriptionConfidence]))
+    }
+
+    /// Doubts in one final result: where the alternatives differ, and low-confidence words.
+    static func unsure(in r: SpeechTranscriber.Result) -> [Unsure] {
+        let best = String(r.text.characters)
+        let runs = r.text.runs.map { run in
+            (text: String(r.text[run.range].characters), confidence: run[AttributeScopes.SpeechAttributes.ConfidenceAttribute.self])
+        }
+        return UnsureDiff.stretches(best: best, alternatives: r.alternatives.map { String($0.characters) },
+                                    confidences: UnsureDiff.wordConfidences(best: best, runs: runs))
+    }
 
     init(locale: Locale) {
         self.locale = locale
@@ -22,25 +41,26 @@ final class AnalyzerTranscriber: Transcriber {
     func begin(inputFormat: AVAudioFormat, hints: [String]) {
         let raw = raw, locale = locale
         work = Task.detached(priority: .userInitiated) { [weak self] in
-            let transcriber = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
+            let transcriber = Self.makeModule(locale: locale)
             let context = AnalysisContext()
             if !hints.isEmpty { context.contextualStrings[.general] = hints }
             let analyzer = SpeechAnalyzer(modules: [transcriber], options: Self.options)
             guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber],
-                                                                             considering: inputFormat) else { return "" }
+                                                                             considering: inputFormat) else { return ("", []) }
             let (input, feed) = AsyncStream.makeStream(of: AnalyzerInput.self)
 
             // Collect results: finalized segments accumulate, the volatile tail is replaced as it changes.
-            let results = Task { () -> String in
+            let results = Task { () -> (String, [Unsure]) in
                 var final = "", volatile = ""
+                var unsure: [Unsure] = []
                 do {
                     for try await r in transcriber.results {
                         let text = String(r.text.characters)
-                        if r.isFinal { final += text; volatile = "" } else { volatile = text }
+                        if r.isFinal { final += text; volatile = ""; unsure += Self.unsure(in: r) } else { volatile = text }
                         self?.onPartial?((final + volatile).trimmingCharacters(in: .whitespaces))
                     }
                 } catch { Log.info("transcriber results ended: \(error.localizedDescription)") }
-                return (final + volatile).trimmingCharacters(in: .whitespacesAndNewlines)
+                return ((final + volatile).trimmingCharacters(in: .whitespacesAndNewlines), UnsureDiff.limit(unsure))
             }
             do {
                 try await analyzer.setContext(context)
@@ -49,7 +69,7 @@ final class AnalyzerTranscriber: Transcriber {
             } catch {
                 Log.info("SpeechAnalyzer start failed: \(error.localizedDescription)")
                 results.cancel()
-                return ""
+                return ("", [])
             }
             let converter = BufferConverter(from: inputFormat, to: format)
             for await buffer in raw {
@@ -67,7 +87,9 @@ final class AnalyzerTranscriber: Transcriber {
 
     func finish() async -> String {
         rawIn.finish()
-        return await work?.value ?? ""
+        let (text, unsure) = await work?.value ?? ("", [])
+        lastUnsure = unsure
+        return text
     }
 
     func cancel() {

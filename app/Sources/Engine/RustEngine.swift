@@ -42,6 +42,17 @@ struct RustEngine: PromptEngine {
         return t
     }
 
+    var canLearn: Bool { true }
+
+    func learn(pasted: String, now: String) -> [DictionaryTerm] {
+        struct In: Encodable { let pasted, now: String }
+        struct Out: Decodable { let fixes: [DictionaryTerm]? }
+        guard let body = try? JSONEncoder().encode(In(pasted: pasted, now: now)),
+              let data = try? call(slop_learn, body),
+              let out = try? JSONDecoder().decode(Out.self, from: data) else { return [] }
+        return out.fixes ?? []
+    }
+
     private func call(_ fn: (UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar>?, _ json: Data) throws -> Data {
         let input = String(decoding: json, as: UTF8.self)
         guard let ptr = input.withCString({ fn($0) }) else { throw EngineError(message: "slopcore returned null") }

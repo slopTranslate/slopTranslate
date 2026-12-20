@@ -71,6 +71,18 @@ You keep your hunch, and the agent still goes after the real cause. Everything c
 
 &nbsp;
 
+## It hears what you meant
+
+Dictation mishears. slopTranslate reads the whole sentence and fixes the word that doesn't fit:
+
+> 🎙 *you can feel the **taxes** being edited* → you can feel the **texts** being edited
+>
+> 🎙 ***Kenya** make it more bouncy* → **Can you** make it more bouncy
+
+Fix a word in something it pasted, and it remembers. The next time *"cloud code"* comes out of your mouth, it's **Claude Code**. Your dictionary lives in Settings, where you can add words or delete them.
+
+&nbsp;
+
 ## For streamers
 
 <p align="center"><img src="docs/streamer-overlay.png" alt="Streamer mode: what you said, slop struck through, next to what the AI got" width="620"></p>
@@ -111,7 +123,7 @@ Same line again to update. It needs macOS 26 on Apple silicon. The installer is 
 
 ## Privacy
 
-Your voice becomes text on your Mac, and no audio leaves it. Each prompt is one request to the AI you picked, with your own key. There's no account, no tracking and no server of ours, and it reads none of your files.
+Your voice becomes text on your Mac, and no audio leaves it. Each prompt is one request to the AI you picked, with your own key. There's no account, no tracking and no server of ours, and it reads none of your files. When you fix a word in what it pasted, it keeps that word pair on your Mac and nothing else; you can turn that off in Settings.
 
 &nbsp;
 

@@ -1,0 +1,21 @@
+[1/17] gpt-oss-120b (low) | m08 -> writing / chat / message ... [translate] 428 / 428 ms
+[2/17] gpt-oss-120b (low) | m10 -> general / coding-agent / tweak ... [clean] 350 / 350 ms (guard retry 405 ms, fixed)
+[3/17] gpt-oss-120b (low) | m12 -> general / coding-agent / fix ... [clean] 427 / 427 ms
+[4/17] gpt-oss-120b (low) | r03 -> general / coding-agent / tweak ... [translate] 636 / 636 ms
+[5/17] gpt-oss-120b (low) | r01 -> general / coding-agent / question ... [clean] 317 / 317 ms
+[6/17] gpt-oss-120b (low) | r02 -> web-design / coding-agent / question ... [translate] 803 / 803 ms
+[7/17] gpt-oss-120b (low) | t05 -> writing / chat / message ... [translate] 427 / 427 ms
+[8/17] gpt-oss-120b (low) | d03 -> general / chat / question ... [translate] 406 / 406 ms
+[9/17] gpt-oss-120b (low) | t02 -> writing / chat / message ... [translate] 313 / 679 ms (guard retry 357 ms, fixed)
+[10/17] gpt-oss-120b (low) | h01 -> general / coding-agent / tweak ... [translate] 424 / 428 ms
+[11/17] gpt-oss-120b (low) | h02 -> web-design / coding-agent / tweak ... [translate] 397 / 397 ms
+[12/17] gpt-oss-120b (low) | h03 -> general / coding-agent / tweak ... [translate] 960 / 960 ms
+[13/17] gpt-oss-120b (low) | h04 -> writing / chat / message ... [translate] 310 / 310 ms (guard retry 313 ms, fixed)
+[14/17] gpt-oss-120b (low) | h05 -> general / coding-agent / tweak ... [slop] quota guard: 1 requests left this minute, 128 this hour; pausing 61 s for the minute window
+[translate] 1267 / 1268 ms
+[15/17] gpt-oss-120b (low) | h06 -> web-design / chat / question ... FAILED: request failed: io: No route to host (os error 65)
+[16/17] gpt-oss-120b (low) | h07 -> writing / chat / message ... [translate] 6112 / 6112 ms
+[17/17] gpt-oss-120b (low) | h08 -> general / chat / build ... [translate] 1365 / 1365 ms
+[slop] gpt-oss-120b (low): 16 ok, 1 errors | median chars 52 | first 427 ms, total 428 ms, with retry 630 ms (p90 1365) | guard fail first pass 3/16, after retry 0/16
+[slop] wrote ../evals/mishear-runs/r2.jsonl
+[slop] wrote ../evals/mishear-runs/r2.md

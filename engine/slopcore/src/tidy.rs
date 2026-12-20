@@ -108,7 +108,7 @@ fn spaces(s: &str, at_line_start: bool) -> String {
 pub fn tidy(input: &TidyInput) -> String {
     let target = input.target.as_deref().unwrap_or("");
     let plus = input.plus.as_deref().unwrap_or("");
-    let text = input.text.replace("\r\n", "\n");
+    let text = crate::learn::unmark(&input.text.replace("\r\n", "\n"));
     let rs = runs(text.trim());
     let music = target == "music";
     let format = plus == "format" || matches!(target, "image" | "video" | "music");

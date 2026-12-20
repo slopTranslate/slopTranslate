@@ -1,0 +1,20 @@
+[1/18] gpt-oss-120b (medium) | m08 -> writing / chat / message ... [translate] 483 / 483 ms
+[2/18] gpt-oss-120b (medium) | m10 -> general / coding-agent / tweak ... [clean] 2368 / 2376 ms (guard retry 265 ms, fixed)
+[3/18] gpt-oss-120b (medium) | m12 -> general / coding-agent / fix ... [clean] 32308 / 32308 ms
+[4/18] gpt-oss-120b (medium) | r03 -> general / coding-agent / tweak ... [translate] 377 / 383 ms
+[5/18] gpt-oss-120b (medium) | r01 -> general / coding-agent / question ... [clean] 1189 / 1189 ms
+[6/18] gpt-oss-120b (medium) | r02 -> web-design / coding-agent / question ... [translate] 655 / 655 ms
+[7/18] gpt-oss-120b (medium) | t05 -> writing / chat / message ... [translate] 2150 / 2150 ms
+[8/18] gpt-oss-120b (medium) | t01 -> general / chat / question ... [translate] 605 / 605 ms
+[9/18] gpt-oss-120b (medium) | t02 -> writing / chat / message ... [translate] 648 / 685 ms (guard retry 343 ms, fixed)
+[10/18] gpt-oss-120b (medium) | d03 -> general / chat / question ... [translate] 1291 / 1291 ms
+[11/18] gpt-oss-120b (medium) | h01 -> general / coding-agent / tweak ... [translate] 4994 / 4997 ms
+[12/18] gpt-oss-120b (medium) | h02 -> web-design / coding-agent / tweak ... [translate] 760 / 760 ms
+[13/18] gpt-oss-120b (medium) | h03 -> general / coding-agent / tweak ... [translate] 305 / 308 ms
+[14/18] gpt-oss-120b (medium) | h04 -> writing / chat / message ... [translate] 309 / 309 ms (guard retry 504 ms, fixed)
+[15/18] gpt-oss-120b (medium) | h05 -> general / coding-agent / tweak ... [translate] 549 / 549 ms
+[16/18] gpt-oss-120b (medium) | h06 -> web-design / chat / question ... [clean] 527 / 527 ms
+[17/18] gpt-oss-120b (medium) | h07 -> writing / chat / message ... [translate] 626 / 626 ms
+[18/18] gpt-oss-120b (medium) | h08 -> general / chat / build ... [translate] 440 / 440 ms
+[slop] gpt-oss-120b (medium): 18 ok, 0 errors | median chars 53 | first 637 ms, total 640 ms, with retry 707 ms (p90 4997) | guard fail first pass 3/18, after retry 0/18
+[slop] wrote ../evals/mishear-runs/r3-med.jsonl

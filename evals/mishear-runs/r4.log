@@ -1,0 +1,22 @@
+[1/19] gpt-oss-120b (low) | u01 -> general / coding-agent / tweak ... [translate] 410 / 444 ms
+[2/19] gpt-oss-120b (low) | u02 -> general / coding-agent / fix ... [clean] 387 / 414 ms
+[3/19] gpt-oss-120b (low) | u03 -> writing / chat / message ... [translate] 310 / 311 ms (guard retry 1035 ms, fixed)
+[4/19] gpt-oss-120b (low) | u04 -> general / coding-agent / tweak ... [clean] 350 / 350 ms (guard retry 239 ms, fixed)
+[5/19] gpt-oss-120b (low) | u05 -> writing / chat / message ... [translate] 1149 / 1149 ms
+[6/19] gpt-oss-120b (low) | u06 -> writing / chat / message ... [translate] 312 / 313 ms
+[7/19] gpt-oss-120b (low) | u07 -> general / chat / question ... [translate] 734 / 734 ms
+[8/19] gpt-oss-120b (low) | u08 -> general / chat / build ... [translate] 259 / 259 ms
+[9/19] gpt-oss-120b (low) | r01 -> general / coding-agent / question ... [clean] 412 / 414 ms
+[10/19] gpt-oss-120b (low) | r02 -> web-design / coding-agent / question ... [translate] 384 / 384 ms
+[11/19] gpt-oss-120b (low) | t02 -> writing / chat / message ... [translate] 628 / 628 ms (guard retry 275 ms, fixed)
+[12/19] gpt-oss-120b (low) | d01 -> general / coding-agent / tweak ... [slop] quota guard: 1 requests left this minute, 108 this hour; pausing 61 s for the minute window
+[translate] 310 / 310 ms
+[13/19] gpt-oss-120b (low) | d04 -> writing / chat / message ... [translate] 2124 / 2124 ms
+[14/19] gpt-oss-120b (low) | h01 -> general / coding-agent / tweak ... [translate] 440 / 440 ms
+[15/19] gpt-oss-120b (low) | h02 -> web-design / coding-agent / tweak ... [translate] 2346 / 2346 ms
+[16/19] gpt-oss-120b (low) | h03 -> general / coding-agent / tweak ... [translate] 309 / 312 ms
+[17/19] gpt-oss-120b (low) | h05 -> general / coding-agent / tweak ... [translate] 1261 / 1262 ms
+[18/19] gpt-oss-120b (low) | h06 -> web-design / chat / question ... [clean] 291 / 292 ms
+[19/19] gpt-oss-120b (low) | h07 -> writing / chat / message ... [translate] 261 / 262 ms
+[slop] gpt-oss-120b (low): 19 ok, 0 errors | median chars 50 | first 387 ms, total 414 ms, with retry 440 ms (p90 2124) | guard fail first pass 3/19, after retry 0/19
+[slop] wrote ../evals/mishear-runs/r4.jsonl

@@ -1,0 +1,20 @@
+[1/18] gpt-oss-120b (low) | m08 -> writing / chat / message ... [translate] 359 / 359 ms
+[2/18] gpt-oss-120b (low) | m10 -> general / coding-agent / tweak ... [clean] 501 / 544 ms (guard retry 568 ms, fixed)
+[3/18] gpt-oss-120b (low) | m12 -> general / coding-agent / fix ... [clean] 559 / 559 ms
+[4/18] gpt-oss-120b (low) | r03 -> general / coding-agent / tweak ... [translate] 530 / 530 ms
+[5/18] gpt-oss-120b (low) | r01 -> general / coding-agent / question ... [clean] 1637 / 1637 ms
+[6/18] gpt-oss-120b (low) | r02 -> web-design / coding-agent / question ... [translate] 521 / 521 ms
+[7/18] gpt-oss-120b (low) | t05 -> writing / chat / message ... [translate] 372 / 372 ms
+[8/18] gpt-oss-120b (low) | t01 -> general / chat / question ... [translate] 1346 / 1346 ms
+[9/18] gpt-oss-120b (low) | t02 -> writing / chat / message ... [translate] 346 / 369 ms
+[10/18] gpt-oss-120b (low) | d03 -> general / chat / question ... [translate] 1410 / 1410 ms
+[11/18] gpt-oss-120b (low) | h01 -> general / coding-agent / tweak ... [translate] 1322 / 1322 ms
+[12/18] gpt-oss-120b (low) | h02 -> web-design / coding-agent / tweak ... FAILED: request failed: io: No route to host (os error 65)
+[13/18] gpt-oss-120b (low) | h03 -> general / coding-agent / tweak ... [translate] 351 / 351 ms
+[14/18] gpt-oss-120b (low) | h04 -> writing / chat / message ... [translate] 319 / 319 ms (guard retry 307 ms, fixed)
+[15/18] gpt-oss-120b (low) | h05 -> general / coding-agent / tweak ... [translate] 330 / 330 ms
+[16/18] gpt-oss-120b (low) | h06 -> web-design / chat / question ... [clean] 488 / 488 ms
+[17/18] gpt-oss-120b (low) | h07 -> writing / chat / message ... [translate] 320 / 320 ms
+[18/18] gpt-oss-120b (low) | h08 -> general / chat / build ... [translate] 857 / 857 ms
+[slop] gpt-oss-120b (low): 17 ok, 1 errors | median chars 53 | first 501 ms, total 521 ms, with retry 530 ms (p90 1410) | guard fail first pass 2/17, after retry 0/17
+[slop] wrote ../evals/mishear-runs/r3-low.jsonl

@@ -11,6 +11,8 @@ protocol Transcriber: AnyObject {
     func append(_ buffer: AVAudioPCMBuffer)
     /// Ends input and returns the final transcript.
     func finish() async -> String
+    /// Stretches of the last `finish()` transcript the recognizer doubted (max 6). Words only, never logged.
+    var lastUnsure: [Unsure] { get }
     func cancel()
 }
 
@@ -38,7 +40,7 @@ final class SpeechService: ObservableObject {
             return
         }
         locale = loc
-        let probe = SpeechTranscriber(locale: loc, preset: .progressiveTranscription)
+        let probe = AnalyzerTranscriber.makeModule(locale: loc)  // the same module the sessions use
         do {
             if await AssetInventory.status(forModules: [probe]) != .installed,
                let request = try await AssetInventory.assetInstallationRequest(supporting: [probe]) {

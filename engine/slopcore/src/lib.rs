@@ -5,6 +5,7 @@
 pub mod gate;
 pub mod guard;
 pub mod intent;
+pub mod learn;
 pub mod pack;
 pub mod refs;
 pub mod router;
@@ -36,6 +37,13 @@ pub struct Context {
     pub url: Option<String>,
     pub selected_text: Option<String>,
     pub project: Option<Project>,
+    /// Their dictionary: words speech-to-text got wrong that they fixed, and terms they spell their way.
+    /// Only the entries that matter for the transcript reach the model (`learn::relevant`).
+    #[serde(default)]
+    pub dictionary: Vec<learn::DictFix>,
+    /// Stretches the speech engine wasn't sure of, with what else it heard (from its alternatives).
+    #[serde(default)]
+    pub unsure: Vec<learn::Unsure>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
@@ -543,6 +551,13 @@ pub fn user_message(transcript: &str, ctx: &Context, previous: Option<&Recent>) 
         let (t, cut) = truncate_chars(sel, SELECTED_TEXT_MAX);
         lines.push(format!("Selected text{}:\n\"\"\"\n{}\n\"\"\"", if cut { " (truncated)" } else { "" }, t));
     }
+    if let Some(h) = learn::hint_line(&learn::relevant(&ctx.dictionary, transcript)) {
+        lines.push(h);
+    }
+    let (heard, unsure_note) = learn::mark_unsure(transcript.trim(), &ctx.unsure);
+    if let Some(h) = unsure_note {
+        lines.push(h);
+    }
     let mut u = String::new();
     if !lines.is_empty() {
         u.push_str("<context>\n");
@@ -559,7 +574,7 @@ pub fn user_message(transcript: &str, ctx: &Context, previous: Option<&Recent>) 
         u.push_str("\n</previous>\n\n");
     }
     u.push_str("<transcript>\n");
-    u.push_str(transcript.trim());
+    u.push_str(&heard);
     u.push_str("\n</transcript>");
     u
 }
@@ -574,12 +589,21 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
         Some(m) => Mode::parse(m).ok_or_else(|| format!("unknown mode '{m}' (literal|sharpen|expand)"))?,
     };
     let ctx = input.context.clone().unwrap_or_default();
-    let scores = router::score_domains(ps, transcript, &ctx);
+    // The engine reads what they meant (their dictionary, "Kenya make" = "can you make"); the model gets the
+    // words as heard plus the dictionary hint, and makes the fix in the text itself.
+    let dict = learn::relevant(&ctx.dictionary, transcript);
+    let read = learn::reading_text(transcript, &dict);
+    let scores = router::score_domains(ps, &read, &ctx);
     // Route gate: only what was said counts (a window title naming a game is not an ask).
-    let said_top = router::score_domains(ps, transcript, &Context::default()).first().map(|x| x.1).unwrap_or(0.0);
+    let said_top = router::score_domains(ps, &read, &Context::default()).first().map(|x| x.1).unwrap_or(0.0);
     let forced_kind = input.kind.as_deref().map(|k| !k.trim().is_empty()).unwrap_or(false);
     let mut g = if input.gate.unwrap_or(true) && !forced_kind {
-        gate::route(transcript, said_top)
+        let mut g = gate::route(&read, said_top);
+        // The no-model paste stays their words; only fixed names and brands are swapped in.
+        if g.text.is_some() {
+            g.text = Some(learn::apply_names(&gate::as_said_text(transcript), &dict));
+        }
+        g
     } else {
         gate::Gate { route: gate::Route::Translate, reason: "gate off".into(), text: None, asks: true }
     };
@@ -604,7 +628,7 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
         Some(t) => return Err(format!("unknown target '{t}'")),
         None => router::pick_target(ps, &ctx, &domains),
     };
-    let (mut kind, mut confident) = intent::detect_kind(transcript, &ctx, &domains, &target);
+    let (mut kind, mut confident) = intent::detect_kind(&read, &ctx, &domains, &target);
     if let Some(p) = previous {
         if !confident {
             if let Some(k) = p.kind.as_deref().and_then(ReqKind::parse) {
@@ -782,6 +806,10 @@ pub fn check_json(input: &str) -> String {
 /// Deterministic tidy after the model: {"text","target"?,"plus"?} -> {"text"}.
 pub fn tidy_json(input: &str) -> String {
     tidy::tidy_json(input)
+}
+
+pub fn learn_json(input: &str) -> String {
+    learn::learn_json(input)
 }
 
 pub fn terms_added_json(input: &str) -> String {

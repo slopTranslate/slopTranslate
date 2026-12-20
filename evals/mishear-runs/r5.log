@@ -1,0 +1,13 @@
+[1/11] gpt-oss-120b (low) | u01 -> general / coding-agent / tweak ... [translate] 655 / 655 ms
+[2/11] gpt-oss-120b (low) | u02 -> general / coding-agent / fix ... [clean] 789 / 790 ms
+[3/11] gpt-oss-120b (low) | u03 -> writing / chat / message ... [translate] 1712 / 1712 ms (guard retry 301 ms, fixed)
+[4/11] gpt-oss-120b (low) | u04 -> general / coding-agent / tweak ... FAILED: request failed: io: No route to host (os error 65)
+[5/11] gpt-oss-120b (low) | u05 -> writing / chat / message ... [translate] 271 / 271 ms
+[6/11] gpt-oss-120b (low) | u06 -> writing / chat / message ... [translate] 382 / 382 ms
+[7/11] gpt-oss-120b (low) | u07 -> general / chat / question ... [translate] 279 / 280 ms
+[8/11] gpt-oss-120b (low) | u08 -> general / chat / build ... [translate] 946 / 946 ms
+[9/11] gpt-oss-120b (low) | r01 -> general / coding-agent / question ... [clean] 374 / 374 ms
+[10/11] gpt-oss-120b (low) | r02 -> web-design / coding-agent / question ... [translate] 1319 / 1320 ms
+[11/11] gpt-oss-120b (low) | h05 -> general / coding-agent / tweak ... [translate] 32293 / 32293 ms
+[slop] gpt-oss-120b (low): 10 ok, 1 errors | median chars 50 | first 722 ms, total 722 ms, with retry 722 ms (p90 2013) | guard fail first pass 1/10, after retry 0/10
+[slop] wrote ../evals/mishear-runs/r5.jsonl

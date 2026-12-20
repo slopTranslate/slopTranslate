@@ -26,6 +26,8 @@ final class Settings: ObservableObject {
     @Published var onboarded: Bool { didSet { d.set(onboarded, forKey: "onboarded") } }
     /// Off by default: the app never reads files, so macOS never asks for file access. Opt-in for richer project context.
     @Published var readProjectFiles: Bool { didSet { d.set(readProjectFiles, forKey: "readProjectFiles") } }
+    /// On by default: after a paste, a fixed word ("taxes" -> "texts") goes into the personal dictionary.
+    @Published var learnFixes: Bool { didSet { d.set(learnFixes, forKey: "learnFixes") } }
 
     static let defaultBaseURL = ProviderID.cerebras.defaultBaseURL
     static let defaultModel = ProviderID.cerebras.defaultModel
@@ -75,6 +77,7 @@ final class Settings: ObservableObject {
         failover = d.object(forKey: "failover") as? Bool ?? true
         onboarded = d.bool(forKey: "onboarded")
         readProjectFiles = d.bool(forKey: "readProjectFiles")
+        learnFixes = d.object(forKey: "learnFixes") as? Bool ?? true
         if let p = ProviderID(rawValue: d.string(forKey: "provider") ?? "") {
             provider = p
         } else {

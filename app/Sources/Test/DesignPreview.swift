@@ -9,6 +9,16 @@ enum DesignPreview {
         let dir = URL(fileURLWithPath: outDir, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         PillModel.previewMode = true  // never touch the real one-time flags from a preview run
+        // A throwaway dictionary, so the Dictionary page renders sample rows and never touches the real file.
+        let realDictionary = DictionaryStore.shared
+        defer { DictionaryStore.shared = realDictionary }
+        let sampleDict = DictionaryStore(url: dir.appendingPathComponent("dictionary-preview.json"))
+        sampleDict.clear()
+        sampleDict.add(heard: "", meant: "Cerebras", source: .added)
+        sampleDict.add(heard: "super base", meant: "Supabase", source: .learned)
+        sampleDict.add(heard: "Kenya", meant: "Can you", source: .learned)
+        sampleDict.add(heard: "taxes", meant: "texts", source: .learned)
+        DictionaryStore.shared = sampleDict
         var written: [String] = []
         var failed = 0
         func save(_ name: String, _ data: Data?) {
@@ -269,6 +279,11 @@ enum DesignPreview {
             hub("hub-4\(Character(UnicodeScalar(UInt8(97 + k))))-settings-\(page.rawValue)-dark", .settings, page: page, dark: true, data: hubData())
         }
         hub("hub-4f-settings-personality-locked-light", .settings, page: .personality, dark: false, data: hubData(streamer: false))
+        hub("hub-4g-settings-dictionary-light", .settings, page: .dictionary, dark: false, data: hubData())
+        DictionaryStore.shared = DictionaryStore(url: dir.appendingPathComponent("dictionary-preview-empty.json"))
+        DictionaryStore.shared.clear()
+        hub("hub-4h-settings-dictionary-empty-light", .settings, page: .dictionary, dark: false, data: hubData())
+        DictionaryStore.shared = sampleDict
         hub("hub-1b-home-empty-no-key-light", .home, dark: false, data: hubData(hasModel: false, entries: []))
         hub("hub-1c-home-needs-permissions-dark", .home, dark: true, data: hubData(mic: false, ax: false))
         hub("hub-5b-setup-all-done-light", .setup, dark: false, data: hubData())
