@@ -378,8 +378,8 @@ fn clean_item(item: &str, precise: bool) -> Option<String> {
     Some(r)
 }
 
-/// Upgrade 3: allow one professional addition on tweaks, redesigns and builds.
-const PRO_TOUCH: bool = true;
+/// Upgrade 3: allow one professional addition on tweaks and redesigns. Off: A/B net worse (hero video, hover lift, duplicates) despite two great picks.
+const PRO_TOUCH: bool = false;
 
 /// Upgrade 4: a check the coding agent can actually do, per domain.
 const CHECKS: bool = true;
