@@ -100,7 +100,7 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
 .prem .b1p em { position: relative; font-style: normal; }
 .prem .b1p .acc + em { color: inherit; }
 .prem .b2p { border: 1px solid #333; color: #d8d8d8; }
-.prem .i-p { display: flex; gap: 12px; margin: 30px auto 0; width: 76%; height: 230px; border-radius: 12px 12px 0 0; border: 1px solid #34343d; border-bottom: 0; background: linear-gradient(rgba(22,22,28,.92), rgba(12,12,15,.96)); padding: 12px; box-shadow: 0 -20px 60px -20px rgba(123,108,255,.25); -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.prem .i-p { display: flex; gap: 12px; margin: 30px auto 0; width: 76%; height: 230px; border-radius: 12px 12px 0 0; border: 1px solid #34343d; border-bottom: 0; background: linear-gradient(rgba(22,22,28,.92), rgba(12,12,15,.96)); padding: 12px; box-shadow: 0 -24px 60px -28px rgba(0,0,0,.55); -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
 .prem .ip-side { width: 22%; border-right: 1px solid #23232a; padding-right: 10px; } .prem .ip-main { flex: 1; } .prem .i-p .ln { height: 6px; margin-bottom: 11px; }
 .prem .i-p .ln { background: #23232a; } .prem .i-p .ln.l { background: #2f2f38; }
 
@@ -169,8 +169,8 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
 /* ---------- headline + rail */
 .x-h { position: absolute; left: 0; right: 0; top: 0; text-align: center; margin: 0; padding: 0 24px; font-size: clamp(44px, 6.4vw, 92px); line-height: .98; letter-spacing: -.045em; font-weight: 700; will-change: transform, opacity, filter; }
 .x-h span { color: var(--ink-3); }
-.x-hint { position: absolute; left: 0; right: 0; text-align: center; font: 12.5px/1 var(--mono); color: var(--ink-3); }
-.rail { position: absolute; left: 0; right: 0; top: 60px; height: 26px; align-items: center; display: flex; justify-content: center; gap: 22px; font: 12px/1 var(--mono); color: #5b5b5b; z-index: 3; }
+.x-hint { position: absolute; left: 0; right: 0; text-align: center; font: 12.5px/1 var(--mono); color: #9a9a9a; }
+.rail { position: absolute; left: 0; right: 0; top: 60px; height: 26px; align-items: center; display: flex; justify-content: center; gap: 22px; font: 12px/1 var(--mono); color: #8a8a8a; z-index: 3; }
 .rail button { all: unset; cursor: pointer; padding: 4px 2px; position: relative; color: inherit; }
 .rail button i { font-style: normal; display: inline-block; }
 .rail button.on { color: #f0f0f0; }
