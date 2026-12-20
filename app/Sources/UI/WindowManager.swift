@@ -18,16 +18,30 @@ final class WindowManager {
     func close(_ kind: AppWindow) { windows[kind]?.close() }
 
     private func make(_ kind: AppWindow) -> NSWindow {
-        let (title, view, size): (String, AnyView, NSSize) = switch kind {
-        case .settings: ("Settings", AnyView(SettingsView()), NSSize(width: 460, height: 420))
-        case .history: ("History", AnyView(HistoryView()), NSSize(width: 620, height: 560))
-        case .onboarding: ("Set up slopTranslate", AnyView(OnboardingView { [weak self] in self?.close(.onboarding) }), NSSize(width: 520, height: 470))
+        let (title, view, size, resizable): (String, AnyView, NSSize, Bool) = switch kind {
+        case .settings: ("Settings", AnyView(SettingsView()), NSSize(width: 520, height: 760), false)
+        case .history: ("History", AnyView(HistoryView()), NSSize(width: 620, height: 640), true)
+        case .onboarding: ("Set up slopTranslate",
+                           AnyView(OnboardingView { [weak self] in self?.close(.onboarding) }), NSSize(width: 560, height: 680), false)
         }
-        let w = NSWindow(contentRect: NSRect(origin: .zero, size: size),
-                         styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        return Self.inkWindow(title: title, view: view, size: size, resizable: resizable)
+    }
+
+    /// Ink chrome: content runs under a transparent title bar, no title text, the surface color as the background.
+    static func inkWindow(title: String, view: AnyView, size: NSSize, resizable: Bool) -> NSWindow {
+        var style: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
+        if resizable { style.insert(.resizable) }
+        let w = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: style, backing: .buffered, defer: false)
         w.title = title
+        w.titleVisibility = .hidden
+        w.titlebarAppearsTransparent = true
+        w.isMovableByWindowBackground = true
+        w.backgroundColor = NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 0.039, alpha: 1) : NSColor(white: 0.98, alpha: 1) }
+        w.standardWindowButton(.zoomButton)?.isHidden = !resizable
         w.contentViewController = NSHostingController(rootView: view)
         w.setContentSize(size)
+        if resizable { w.contentMinSize = NSSize(width: 520, height: 420) }
         w.isReleasedWhenClosed = false
         w.center()
         return w

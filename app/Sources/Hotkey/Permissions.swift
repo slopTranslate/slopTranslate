@@ -11,8 +11,8 @@ enum Permission: CaseIterable, Identifiable {
 
     var title: String { self == .microphone ? "Microphone" : "Accessibility" }
     var why: String {
-        self == .microphone ? "Hear you only while you hold the key."
-                            : "Catch the hotkey, read the app you're in, paste the prompt."
+        self == .microphone ? "Hears you only while you hold the key."
+                            : "Catches the key, reads the app you're in, pastes the prompt."
     }
 
     var granted: Bool {
@@ -29,8 +29,10 @@ enum Permission: CaseIterable, Identifiable {
                 AVCaptureDevice.requestAccess(for: .audio) { _ in }
             } else { openSettings() }
         case .accessibility:
-            let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-            if !AXIsProcessTrustedWithOptions(opts) { openSettings() }
+            // No AXIsProcessTrustedWithOptions(prompt: true): its system alert stays on screen after the switch is
+            // turned on. Open the pane directly; onboarding shows the one-line instruction, a draggable app tile
+            // (for when the app isn't listed yet) and polls trust every 0.5 s.
+            openSettings()
         }
     }
 

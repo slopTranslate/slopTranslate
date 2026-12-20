@@ -1,0 +1,292 @@
+import AppKit
+import SwiftUI
+
+/// "Ink": the whole visual language in one place. Pure monochrome; grays exist only as opacities of the ink.
+/// Windows follow the system appearance (black surface + white ink, or inverted); the pill is always black.
+enum Ink {
+    // Surfaces and ink, resolved per appearance.
+    static let surface = dynamic(dark: 0x0A0A0A, light: 0xFAFAFA)
+    static let raised = dynamic(dark: 0x141414, light: 0xFFFFFF)
+    static let ink = dynamic(dark: 0xFFFFFF, light: 0x0A0A0A)
+    static let inverse = dynamic(dark: 0x0A0A0A, light: 0xFFFFFF)
+    static var secondary: Color { ink.opacity(0.64) }
+    static var tertiary: Color { ink.opacity(0.40) }
+    static var hairline: Color { ink.opacity(0.12) }
+    static var wash: Color { ink.opacity(0.05) }
+
+    // The pill never changes with appearance.
+    static let pillBlack = Color(red: 0.039, green: 0.039, blue: 0.039)
+
+    // Type scale (8 pt grid for spacing; sizes chosen for optical rhythm).
+    static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold) }
+    static func text(_ size: CGFloat = 13, _ weight: Font.Weight = .regular) -> Font { .system(size: size, weight: weight) }
+    static func mono(_ size: CGFloat = 12, _ weight: Font.Weight = .regular) -> Font {
+        .system(size: size, weight: weight, design: .monospaced)
+    }
+    /// Tight tracking for display sizes, roughly -2% of the point size.
+    static func tracking(_ size: CGFloat) -> CGFloat { -size * 0.022 }
+
+    // Motion.
+    static let spring = Animation.spring(response: 0.36, dampingFraction: 0.86)
+    static let quick = Animation.spring(response: 0.26, dampingFraction: 0.9)
+
+    private static func dynamic(dark: UInt32, light: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let hex = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                           blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        })
+    }
+}
+
+extension View {
+    /// SF Pro Display heading: semibold, tight tracking.
+    func inkHeading(_ size: CGFloat) -> some View {
+        font(Ink.display(size)).tracking(Ink.tracking(size)).foregroundStyle(Ink.ink)
+    }
+}
+
+// MARK: - Small shared pieces
+
+/// A key drawn as a keycap: SF Mono label, hairline outline, a slightly heavier bottom edge.
+struct Keycap: View {
+    let label: String
+    var size: CGFloat = 11
+    var ink: Color = Ink.ink
+
+    var body: some View {
+        Text(label)
+            .font(Ink.mono(size, .medium))
+            .foregroundStyle(ink)
+            .padding(.horizontal, size * 0.62)
+            .frame(minWidth: size * 2.2, minHeight: size * 2)
+            .background(
+                RoundedRectangle(cornerRadius: size * 0.45, style: .continuous)
+                    .fill(ink.opacity(0.06))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: size * 0.45, style: .continuous)
+                    .strokeBorder(ink.opacity(0.22), lineWidth: 1)
+            )
+            .overlay(alignment: .bottom) {
+                RoundedRectangle(cornerRadius: 1).fill(ink.opacity(0.22))
+                    .frame(height: 1).padding(.horizontal, size * 0.4).offset(y: -1.5)
+            }
+            .fixedSize()
+    }
+}
+
+/// "+ coyote time": SF Mono, 64% ink, hairline outline.
+struct TermChip: View {
+    let term: String
+    var ink: Color = Ink.ink
+
+    var body: some View {
+        Text("+ \(term)")
+            .font(Ink.mono(11))
+            .foregroundStyle(ink.opacity(0.64))
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 9)
+            .frame(height: 22)
+            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(ink.opacity(0.16), lineWidth: 1))
+    }
+}
+
+/// Small uppercase-free mono tag, used for "raw", "fallback", mode names.
+struct MonoTag: View {
+    let text: String
+    var ink: Color = Ink.ink
+    var body: some View {
+        Text(text)
+            .font(Ink.mono(10, .medium))
+            .foregroundStyle(ink.opacity(0.64))
+            .padding(.horizontal, 6)
+            .frame(height: 18)
+            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(ink.opacity(0.08)))
+            .fixedSize()
+    }
+}
+
+/// The brand stroke: a wave that settles into a straight line. Used in the menu bar and in empty states.
+struct SettleWave: Shape {
+    /// 0 = full wave across, 1 = the logo (wave on the left resolving to a line on the right).
+    var settle: CGFloat = 1
+    var animatableData: CGFloat { get { settle } set { settle = newValue } }
+
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let steps = 96
+        for i in 0...steps {
+            let t = CGFloat(i) / CGFloat(steps)
+            // Amplitude fades out along x: full wave at the left, flat from ~60% on.
+            let reach = 1 - settle * 0.42
+            let env = settle == 0 ? 1 : pow(max(0, 1 - t / reach), 0.9)
+            let y = r.midY - sin(t * .pi * 5) * r.height * 0.5 * env
+            let pt = CGPoint(x: r.minX + t * r.width, y: y)
+            i == 0 ? p.move(to: pt) : p.addLine(to: pt)
+        }
+        return p
+    }
+}
+
+/// A check that draws itself in (trim), for permission ticks and "pasted".
+struct DrawnCheck: Shape {
+    var progress: CGFloat = 1
+    var animatableData: CGFloat { get { progress } set { progress = newValue } }
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + r.width * 0.12, y: r.minY + r.height * 0.54))
+        p.addLine(to: CGPoint(x: r.minX + r.width * 0.40, y: r.minY + r.height * 0.80))
+        p.addLine(to: CGPoint(x: r.minX + r.width * 0.90, y: r.minY + r.height * 0.22))
+        return p.trimmedPath(from: 0, to: progress)
+    }
+}
+
+/// Button styles: a solid ink button and a quiet hairline one. No system bezels anywhere.
+struct InkButtonStyle: ButtonStyle {
+    var prominent = true
+    var compact = false
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Ink.text(compact ? 12 : 13, .medium))
+            .foregroundStyle(prominent ? Ink.inverse : Ink.ink)
+            .padding(.horizontal, compact ? 12 : 16)
+            .frame(height: compact ? 28 : 32)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(prominent ? Ink.ink : Color.clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(prominent ? Color.clear : Ink.hairline, lineWidth: 1)
+            )
+            .opacity(enabled ? (configuration.isPressed ? 0.72 : 1) : 0.32)
+            .contentShape(Rectangle())
+    }
+}
+
+/// A text field drawn the Ink way: plain field inside a hairline box. `mono` for technical values.
+struct InkField: View {
+    let placeholder: String
+    @Binding var text: String
+    var mono = true
+    var secure = false
+    var onSubmit: () -> Void = {}
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            // Own placeholder: AppKit's placeholder ignores the ink opacity in some render paths.
+            if text.isEmpty {
+                Text(placeholder).foregroundStyle(Ink.tertiary).lineLimit(1).allowsHitTesting(false)
+            }
+            Group {
+                if secure { SecureField("", text: $text) } else { TextField("", text: $text) }
+            }
+            .textFieldStyle(.plain)
+            .foregroundStyle(Ink.ink)
+            .onSubmit(onSubmit)
+        }
+        .font(mono ? Ink.mono(12) : Ink.text(13))
+        .padding(.horizontal, 10)
+        .frame(height: 32)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.wash))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Ink.hairline, lineWidth: 1))
+    }
+}
+
+/// A two-state switch in ink: hairline track, solid knob.
+struct InkSwitch: View {
+    @Binding var isOn: Bool
+    var body: some View {
+        Button { withAnimation(Ink.quick) { isOn.toggle() } } label: {
+            ZStack(alignment: isOn ? .trailing : .leading) {
+                Capsule().fill(isOn ? Ink.ink : Ink.wash)
+                    .overlay(Capsule().strokeBorder(isOn ? Color.clear : Ink.hairline, lineWidth: 1))
+                Circle().fill(isOn ? Ink.inverse : Ink.secondary)
+                    .frame(width: 14, height: 14).padding(3)
+            }
+            .frame(width: 36, height: 20)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Word layout (word-by-word text)
+
+/// Measures and wraps words with the same fonts SwiftUI uses, so every word can be placed (and animated) on its own.
+enum WordLayout {
+    struct Item { let index: Int; let x: CGFloat; let line: Int }
+    struct Result { var items: [Item]; var lines: Int; var width: CGFloat }
+
+    private static var cache: [String: CGFloat] = [:]
+
+    static func nsFont(mono: Bool, size: CGFloat) -> NSFont {
+        mono ? .monospacedSystemFont(ofSize: size, weight: .regular) : .systemFont(ofSize: size)
+    }
+
+    static func width(_ word: String, mono: Bool, size: CGFloat) -> CGFloat {
+        let key = "\(mono ? "m" : "t")\(size)|\(word)"
+        if let w = cache[key] { return w }
+        let w = ceil((word as NSString).size(withAttributes: [.font: nsFont(mono: mono, size: size)]).width)
+        if cache.count > 4000 { cache.removeAll() }
+        cache[key] = w
+        return w
+    }
+
+    /// "\n" tokens force a line break.
+    static func layout(_ words: [String], mono: Bool, size: CGFloat, width: CGFloat) -> Result {
+        let space = Self.width(" ", mono: mono, size: size)
+        var items: [Item] = [], x: CGFloat = 0, line = 0, maxX: CGFloat = 0, used = false
+        for (i, w) in words.enumerated() {
+            if w == "\n" {
+                items.append(Item(index: i, x: 0, line: line))
+                if used { line += 1; x = 0; used = false }
+                continue
+            }
+            let ww = Self.width(w, mono: mono, size: size)
+            if used, x + ww > width { line += 1; x = 0 }
+            items.append(Item(index: i, x: x, line: line))
+            x += ww + space
+            maxX = max(maxX, x - space)
+            used = true
+        }
+        return Result(items: items, lines: used ? line + 1 : line, width: min(maxX, width))
+    }
+}
+
+// MARK: - Menu bar glyph
+
+enum MenuBarGlyph {
+    /// Template image: a wave on the left that resolves into a straight line. Recording adds a solid dot at the end.
+    static func image(recording: Bool) -> NSImage {
+        let size = NSSize(width: 20, height: 16)
+        let img = NSImage(size: size, flipped: false) { rect in
+            NSColor.black.setStroke()
+            let r = CGRect(x: 1.5, y: 3, width: recording ? 13.5 : 17, height: 10)
+            let path = NSBezierPath()
+            let steps = 64
+            for i in 0...steps {
+                let t = CGFloat(i) / CGFloat(steps)
+                let env = pow(max(0, 1 - t / 0.66), 1.5)
+                let y = r.midY + sin(t * .pi * 3.6) * r.height * 0.5 * env
+                let p = NSPoint(x: r.minX + t * r.width, y: y)
+                i == 0 ? path.move(to: p) : path.line(to: p)
+            }
+            path.lineWidth = 1.6
+            path.lineCapStyle = .round
+            path.lineJoinStyle = .round
+            path.stroke()
+            if recording {
+                NSColor.black.setFill()
+                NSBezierPath(ovalIn: NSRect(x: 15.2, y: rect.midY - 2.4, width: 4.8, height: 4.8)).fill()
+            }
+            return true
+        }
+        img.isTemplate = true
+        img.accessibilityDescription = "slopTranslate"
+        return img
+    }
+}

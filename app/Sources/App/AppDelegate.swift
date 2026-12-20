@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         pill.onVisibilityChange = { [weak self] visible in
             guard let self else { return }
-            visible ? self.panel.present() : self.panel.orderOut(nil)
+            visible ? self.panel.present() : self.panel.dismiss()
             self.statusBar.setRecording(visible && self.pill.phase == .recording)
         }
         statusBar.openWindow = { [weak self] in self?.windows.show($0) }
