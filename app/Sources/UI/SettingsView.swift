@@ -10,6 +10,7 @@ struct SettingsView: View {
     @State private var testing = false
     @State private var globeOK = GlobeKeySetting.isDoNothing
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var streamerOn = Personality.streamerOn
     @State private var editingModel = false
     @State private var keyTick = 0          // bumps after a save so key-dependent rows re-read the key files
     @State private var localModels: [String]? = nil
@@ -198,6 +199,17 @@ struct SettingsView: View {
                         Spacer(minLength: 16)
                         InkSwitch(isOn: $settings.readProjectFiles)
                     }
+                    if Personality.streamerUnlocked {
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Streamer mode").font(Ink.text(13)).foregroundStyle(Ink.ink)
+                                Text("A window OBS can capture: what you said next to what the AI got.")
+                                    .font(Ink.text(12)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 16)
+                            InkSwitch(isOn: $streamerOn)
+                        }
+                    }
                 }
             }
             .padding(.horizontal, 32)
@@ -207,6 +219,7 @@ struct SettingsView: View {
         .scrollIndicators(.never)
         .frame(width: 520, height: 640)
         .background(Ink.surface)
+        .onChange(of: streamerOn) { _, on in on ? StreamerOverlay.shared.show() : StreamerOverlay.shared.hide() }
         .onChange(of: launchAtLogin) { _, on in
             do { on ? try SMAppService.mainApp.register() : try SMAppService.mainApp.unregister() }
             catch { launchAtLogin = !on }

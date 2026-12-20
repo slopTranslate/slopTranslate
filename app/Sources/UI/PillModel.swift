@@ -148,8 +148,18 @@ final class PillModel: ObservableObject {
         if phase != .streaming, !prompt.isEmpty { set(.streaming) }
     }
 
-    func showDone(terms: [String], note: String?) {
+    func showDone(terms: [String], note: String?, final: String? = nil) {
         cancelPending()
+        // A guard retry or a mid-stream failover can paste different text than what streamed in.
+        // Keep the words both agree on, retype the rest, so the pill always shows what was pasted.
+        if let final, final.trimmingCharacters(in: .whitespacesAndNewlines) != previewText.trimmingCharacters(in: .whitespacesAndNewlines) {
+            let new = Self.tokens(final)
+            var keep = 0
+            while keep < prompt.count, keep < new.count, prompt[keep].text == new[keep] { keep += 1 }
+            prompt = Array(prompt.prefix(keep))
+            previewText = final
+            StreamerOverlay.shared.prompt(final)
+        }
         schedule(final: true)
         self.terms = terms
         self.note = note

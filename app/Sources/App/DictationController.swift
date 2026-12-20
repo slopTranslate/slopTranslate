@@ -142,7 +142,7 @@ final class DictationController {
         case .pasted:
             if !raw, !out.fellBack { undo.arm(pasted: out.text, raw: TextCleanup.clean(out.said), app: target) }
             if raw { pill.showDone(terms: [], note: nil) }
-            else { pill.showDone(terms: out.terms, note: out.note) }
+            else { pill.showDone(terms: out.terms, note: out.note, final: out.text) }
         case .copiedOnly:
             pill.flash("Copied. Press ⌘V", kind: .copied)
         case .secureField:
