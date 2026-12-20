@@ -72,6 +72,14 @@ Prompt rule: **a brief, not a spec. Name the what, never the how** (we don't see
 Growth: slop score card, streamer mode (OBS overlay: what they said vs what the AI got), slop-test benchmarks on sloptranslate.com.
 Quality loop: every pack change runs the slop test; founder's eye has the final say.
 
+## Personality (2026-12-20, approved)
+Calm Ink everywhere; personality in a few precise places:
+1. The morph shows the slop: filler words ("uh", "like", "bro", "chat") struck through and dripping away, the rest straightens, the prompt types in, "-7 slop" ticks.
+2. Slop score: "62% slop" in the pill; History stats (fillers this week); a shareable black-and-white Slop Report card.
+3. Easter eggs (rare): talking to "chat" -> "chat can't hear you. I can."; 95%+ slop -> "certified slop. unslopped anyway."; swearing -> "noted. translated politely."; 100th prompt -> "Cracked prompter"; "chat, watch this" -> unlocks Streamer mode (OBS overlay: said vs what the AI got).
+4. Tagline: "You write the slop. We do the rest." (alt, nod to the viral streamer line: "Your job: slop prompts. Our job: the rest."). No streamer names or faces in the product.
+Modes: Unslop / Cracked (default) / Tryhard.
+
 ## Latency budget (after key release)
 speech finalize ~100-200 ms (already streaming) | engine <5 ms | AI first text ~0.4 s, full ~0.6 s | paste ~50 ms -> **~1 s**.
 Routing and context capture happen while the user is still talking.
