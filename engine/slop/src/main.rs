@@ -434,6 +434,7 @@ struct Opts {
     dry_run: bool,
     no_guard: bool,
     html: Option<String>,
+    jsonl: Option<String>,
     models: Option<String>,
     model: Option<String>,
     base: Option<String>,
@@ -473,6 +474,7 @@ fn parse_args(args: &[String]) -> Opts {
             "--dry-run" => o.dry_run = true,
             "--no-guard" => o.no_guard = true,
             "--html" => o.html = Some(val(&mut i, a)),
+            "--jsonl" => o.jsonl = Some(val(&mut i, a)),
             "--models" => o.models = Some(val(&mut i, a)),
             "--" => {
                 o.rest.extend(args[i + 1..].iter().cloned());
@@ -630,6 +632,7 @@ struct Run {
     first_issues: Vec<String>,
     final_issues: Vec<String>,
     terms: Vec<String>,
+    usage: Option<Value>,
 }
 
 fn esc(s: &str) -> String {
@@ -728,11 +731,12 @@ fn run_eval(o: Opts) {
                         retry_ms: t.retry_ms,
                         first_issues: t.first_issues,
                         final_issues: t.final_issues,
+                        usage: t.usage,
                     }
                 }
                 Err(e) => {
                     eprintln!("FAILED: {e}");
-                    Run { text: String::new(), error: Some(e), first_ms: 0.0, total_ms: 0.0, retry_ms: 0.0, first_issues: vec![], final_issues: vec![], terms: vec![] }
+                    Run { text: String::new(), error: Some(e), first_ms: 0.0, total_ms: 0.0, retry_ms: 0.0, first_issues: vec![], final_issues: vec![], terms: vec![], usage: None }
                 }
             };
             row.push(run);
@@ -787,6 +791,28 @@ fn run_eval(o: Opts) {
     }
     let mut eng = engines.clone();
     let med_engine = median(&mut eng);
+
+    // ---- jsonl (first model): one record per case, for A/B tooling ----
+    if let Some(out) = &o.jsonl {
+        let mut lines = String::new();
+        for (i, c) in cases.iter().enumerate() {
+            let req = &reqs[i];
+            let r = &runs[i][0];
+            let rec = json!({
+                "n": i + 1, "note": c["note"], "said": c["said"], "kind": req["kind"], "domains": req["domains"], "target": req["target"],
+                "sys_chars": req["system"].as_str().map(|s| s.chars().count()).unwrap_or(0),
+                "prompt_tokens": r.usage.as_ref().map(|u| u["prompt_tokens"].clone()).unwrap_or(Value::Null),
+                "cached_tokens": r.usage.as_ref().map(|u| u["prompt_tokens_details"]["cached_tokens"].clone()).unwrap_or(Value::Null),
+                "prompt": r.text, "chars": r.text.chars().count(), "error": r.error,
+                "first_ms": r.first_ms, "total_ms": r.total_ms, "retry_ms": r.retry_ms,
+                "first_issues": r.first_issues, "final_issues": r.final_issues,
+            });
+            lines.push_str(&rec.to_string());
+            lines.push('\n');
+        }
+        std::fs::write(out, lines).unwrap_or_else(|e| die(&format!("{out}: {e}")));
+        eprintln!("[slop] wrote {out}");
+    }
 
     // ---- markdown (first model) ----
     if let Some(out) = &o.out {
@@ -915,7 +941,7 @@ fn run_eval(o: Opts) {
         std::fs::write(out, h).unwrap_or_else(|e| die(&format!("{out}: {e}")));
         eprintln!("[slop] wrote {out}");
     }
-    if o.out.is_none() && o.html.is_none() {
+    if o.out.is_none() && o.html.is_none() && o.jsonl.is_none() {
         eprintln!("[slop] no --out or --html given; summary only");
     }
 }

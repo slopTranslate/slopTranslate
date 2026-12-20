@@ -1,0 +1,8 @@
+{"note": "cheap hero, like Linear", "app": "cursor", "stack": ["next", "tailwind"], "window": "Hero.tsx — acme-landing", "said": "ok so the hero section looks kinda cheap honestly, like, make it feel more premium, more like linear or something, and the buttons are kind of all over the place"}
+{"note": "AI slop landing", "app": "cursor", "stack": ["next", "tailwind"], "window": "page.tsx — acme-landing", "said": "make the landing page not look like AI slop, it looks so generic"}
+{"note": "from scratch", "app": "cursor", "stack": ["next", "tailwind"], "said": "build me a landing page for my coffee subscription thing"}
+{"note": "make it pop (2 words)", "app": "cursor", "stack": ["react", "tailwind"], "window": "PricingCard.tsx — saas-app", "said": "make it pop"}
+{"note": "janky scroll", "app": "claude", "stack": ["react", "framer-motion"], "said": "the cards when you scroll they like jump in weird and it feels janky, can you make it smoother, um, not too much though"}
+{"note": "phone broken", "app": "vscode", "said": "on my phone the pricing page is totally broken, like the table goes off the screen and the text is tiny, fix that but don't touch desktop"}
+{"note": "changes mind mid-sentence", "app": "cursor", "stack": ["react", "tailwind"], "window": "Navbar.tsx — portfolio", "said": "make the navbar sticky and blurry, actually no not blurry, just solid black when you scroll down"}
+{"note": "morph, portfolio", "app": "cursor", "stack": ["next", "framer-motion"], "window": "ProjectGrid.tsx — jane-portfolio", "said": "when you click a project i want it to like morph into the page or something, make it feel fancy"}
