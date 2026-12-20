@@ -266,7 +266,7 @@ fn injection_is_number_free_and_code_free_unless_asked() {
 fn request_kinds() {
     let k = |t: &str, ctx: serde_json::Value| build(t, ctx).kind;
     assert_eq!(k("the login is broken again, it sends me back to the login page", serde_json::json!({})), ReqKind::Fix);
-    assert_eq!(k("make the morph animation smoother", serde_json::json!({})), ReqKind::Fix);
+    assert_eq!(k("make the morph animation smoother", serde_json::json!({})), ReqKind::Tweak, "round 2: a feel tweak is not a fix");
     assert_eq!(k("why is this so slow", serde_json::json!({})), ReqKind::Question);
     assert_eq!(k("um so how does the jump buffer work", serde_json::json!({})), ReqKind::Question);
     assert_eq!(k("can you make the hero feel premium", serde_json::json!({})), ReqKind::Tweak);
@@ -541,4 +541,139 @@ fn unconfident_tweak_gets_a_neutral_line_and_writing_is_a_build() {
     assert_eq!(o.kind, ReqKind::Tweak);
     assert!(o.system.contains("a guess") && o.system.contains("there is nothing to keep") && !o.system.contains("that the rest stays as it is"));
     assert_eq!(build("write me a short email to an investor I met last week", serde_json::json!({})).kind, ReqKind::Build);
+}
+
+// ---------- round 2 ----------
+
+fn guard_issues(said: &str, out: &str, kind: &str, mode: &str, target: &str) -> Vec<String> {
+    guard::check(&guard::CheckInput { said: said.into(), output: out.into(), kind: Some(kind.into()), mode: Some(mode.into()), target: Some(target.into()), ..Default::default() }).issues
+}
+
+#[test]
+fn named_references_are_found_case_insensitively() {
+    use refs::named_references as r;
+    assert_eq!(r("make it feel more premium, more like linear or something"), vec!["Linear"]);
+    assert_eq!(r("make the app's UI minimal and clean like Wispr Flow, Swift style"), vec!["Wispr Flow", "Swift"]);
+    assert_eq!(r("drone shot over tokyo at night, kinda blade runner"), vec!["Blade Runner"]);
+    assert_eq!(r("a hotel lobby, wes anderson style, pastel pink"), vec!["Wes Anderson"]);
+    assert_eq!(r("feel like apple's own settings app"), vec!["Apple"]);
+    assert_eq!(r("a celeste-style jump"), vec!["Celeste"]);
+    assert!(r("post it on tiktok for my apple store").is_empty(), "a name outside a reference phrase is not a reference");
+    assert!(r("make it feel like a real game, like actually good").is_empty());
+}
+
+#[test]
+fn reference_is_the_goal_in_the_prompt_and_not_a_hedge() {
+    let b = build("make the hero look premium, more like linear or something", serde_json::json!({"app_name": "Cursor"}));
+    assert!(b.system.contains("Reference: the user named Linear as the goal"), "{}", b.system);
+    assert!(b.system.contains("don't offer alternative directions"));
+    assert!(!b.hedged.iter().any(|h| h == "linear"), "Linear is a reference, not a hedge: {:?}", b.hedged);
+    let m = build("a song kinda like daft punk, french house, robot vocals", serde_json::json!({"url": "https://suno.com/create"}));
+    assert!(m.system.contains("Music tools refuse artist names"), "{}", m.system);
+}
+
+#[test]
+fn guard_keeps_named_references() {
+    let said = "make it feel more premium, more like linear or something";
+    let lost = guard_issues(said, "Make the hero feel premium: dark, dense, precise small type.", "redesign", "sharpen", "coding-agent");
+    assert!(lost.iter().any(|i| i.contains("\"Linear\"")), "{lost:?}");
+    let kept = guard_issues(said, "Make the hero feel premium the way Linear does: dark, dense, precise small type.", "redesign", "sharpen", "coding-agent");
+    assert!(!kept.iter().any(|i| i.contains("Linear")), "{kept:?}");
+    let dirs = guard_issues(said, "Make the hero feel like Linear. Offer two or three directions.", "redesign", "sharpen", "coding-agent");
+    assert!(dirs.iter().any(|i| i.contains("two or three directions")), "{dirs:?}");
+    let music = guard_issues("a song kinda like daft punk", "French house, vocoder vocals, like Daft Punk, upbeat", "build", "sharpen", "music");
+    assert!(music.iter().any(|i| i.contains("refuse artist names")), "{music:?}");
+}
+
+#[test]
+fn spoken_language_and_text_for_a_person() {
+    use refs::{spoken_language as l, text_language as t};
+    assert_eq!(t("escríbeme un email corto para un inversor, que no suene desesperado"), Some("Spanish"));
+    assert_eq!(t("schreib mir eine kurze email an einen möglichen kunden, nicht zu aufdringlich"), Some("German"));
+    assert_eq!(t("напиши короткий пост в телеграм про запуск моего приложения"), Some("Russian"));
+    assert_eq!(t("écris une réponse à un client qui est fâché parce que sa commande est en retard"), Some("French"));
+    assert_eq!(t("menga investorga qisqa xat yozib ber, demo haqida"), Some("Uzbek"));
+    assert_eq!(l("write me a short email to an investor I met at a conference"), None);
+    assert_eq!(t("arregla el bug del login que no funciona para nada"), None, "Spanish, but not text for a person");
+}
+
+#[test]
+fn non_english_writing_is_a_build_and_asks_for_the_language() {
+    let b = build("escríbeme un email corto para un inversor, que no suene desesperado, le conocí en una conferencia", serde_json::json!({"app_name": "ChatGPT"}));
+    assert_eq!(b.kind, ReqKind::Build, "{:?}", b.kind);
+    assert!(b.domains.iter().any(|d| d == "writing"), "{:?}", b.domains);
+    assert!(b.system.contains("ask for it in Spanish"), "{}", b.system);
+    for (t, k) in [("напиши короткий пост в телеграм про запуск", ReqKind::Build), ("schreib mir eine kurze email an einen kunden", ReqKind::Build), ("écris une réponse à un client fâché", ReqKind::Build)] {
+        assert_eq!(build(t, serde_json::json!({"app_name": "ChatGPT"})).kind, k, "{t}");
+    }
+    let g = guard_issues("escríbeme un email corto para un inversor, que no suene desesperado", "Write a short email to an investor I met last week.", "build", "sharpen", "chat");
+    assert!(g.iter().any(|i| i.contains("in Spanish")), "{g:?}");
+    let ok = guard_issues("escríbeme un email corto para un inversor, que no suene desesperado", "Write a short email in Spanish to an investor I met last week.", "build", "sharpen", "chat");
+    assert!(!ok.iter().any(|i| i.contains("Spanish")), "{ok:?}");
+}
+
+#[test]
+fn one_check_line_per_prompt() {
+    assert_eq!(guard::check_lines("Fix it. Show how you verified the fix. Run the failing case or the tests and show me the result before you call it done."), 2);
+    let g = guard_issues("the login is broken", "Find the root cause and fix it, and show how you verified the fix. Run the tests and show me the result before you call it done.", "fix", "sharpen", "coding-agent");
+    assert!(g.iter().any(|i| i.contains("exactly one check")), "{g:?}");
+    let one = guard_issues("the login is broken", "Find the root cause and fix it. Run the tests and show me the result before you call it done.", "fix", "sharpen", "coding-agent");
+    assert!(!one.iter().any(|i| i.contains("check line")), "{one:?}");
+    let b = build("the login thing is broken again, it sends me back to the login page", serde_json::json!({"bundle_id": "com.apple.Terminal"}));
+    assert!(b.system.contains("It is the only check line"));
+    assert!(!b.system.contains("show how it checked"), "no second check instruction in the packs");
+}
+
+#[test]
+fn expand_mode_is_prose_without_labels() {
+    let b = build_request_with(&ps(), &serde_json::from_value(serde_json::json!({"transcript": "the camera lags behind and snaps", "mode": "expand", "context": {"app_name": "Zed"}})).unwrap()).unwrap();
+    assert!(b.system.contains("plain prose paragraphs") && !b.system.contains("spell out acceptance criteria"), "{}", b.system);
+    let out = "Make the camera follow smoothly.\n\nAcceptance criteria:\n- no snapping\n\nEdge cases: wall corners.\n**Verification:** playtest it.";
+    let g = guard_issues("the camera lags behind and snaps", out, "tweak", "expand", "coding-agent");
+    assert!(g.iter().any(|i| i.contains("Acceptance criteria:") && i.contains("Edge cases:")), "{g:?}");
+    let bullets = guard_issues("the camera lags", "Make the camera smooth.\n- no snapping\n- look ahead", "tweak", "expand", "coding-agent");
+    assert!(bullets.iter().any(|i| i.contains("bullet list")), "{bullets:?}");
+    let prose = guard_issues("the camera lags", "Make the camera follow smoothly with a little look-ahead.\n\nIt is done when running right shows what's coming.", "tweak", "expand", "coding-agent");
+    assert!(prose.is_empty(), "{prose:?}");
+    let email = guard::check(&guard::CheckInput { said: "hey tell sam the demo moved".into(), output: "Subject: Demo moved\n\nHey Sam, the demo moved.".into(), kind: Some("message".into()), ..Default::default() });
+    assert!(email.issues.iter().all(|i| !i.contains("labelled")), "{:?}", email.issues);
+}
+
+#[test]
+fn feel_tweaks_are_not_bugs_unless_something_is_broken() {
+    let k = |t: &str| build(t, serde_json::json!({"app_name": "Cursor"})).kind;
+    assert_eq!(k("the cards when you scroll they jump in weird and it feels janky, make it smoother"), ReqKind::Tweak);
+    assert_eq!(k("um so the jump feels super floaty, like he just hangs up there forever, fix it"), ReqKind::Tweak);
+    assert_eq!(k("make the morph animation smoother"), ReqKind::Tweak);
+    assert_eq!(k("the signup button feels so flat when you click it, no oomph"), ReqKind::Tweak);
+    assert_eq!(k("the modal doesn't close when you click outside anymore"), ReqKind::Fix);
+    let mixed = build("when I hit the enemies there's no oomph, and sometimes I die and I wasn't even touching him", serde_json::json!({"app_name": "Cursor", "project": {"stack_hints": ["godot"]}}));
+    assert_eq!(mixed.kind, ReqKind::Fix);
+    assert!(mixed.system.contains("Only the broken part (\"wasn't even touching\")") && mixed.system.contains("\"no oomph\""), "{}", mixed.system);
+}
+
+#[test]
+fn types_rows_are_sent_only_when_the_type_matches() {
+    let sub = build("build me a landing page for my coffee subscription thing", serde_json::json!({"app_name": "Cursor"}));
+    assert!(sub.system.contains("what a professional knows this type needs") && sub.system.contains("pausing, skipping and cancelling"), "{}", sub.system);
+    let plain = build("build me a landing page for my design studio", serde_json::json!({"app_name": "Cursor"}));
+    assert!(plain.system.contains("outcome-first headline") && !plain.system.contains("pausing"), "{}", plain.system);
+    let none = build("make the navbar sticky and solid black on scroll", serde_json::json!({"app_name": "Cursor"}));
+    assert!(!none.system.contains("this type needs"));
+    let fix = build("the pricing page is broken on my phone, the table goes off the screen", serde_json::json!({"app_name": "Cursor"}));
+    assert!(!fix.system.contains("this type needs"), "a fix gets no type menu");
+    let mail = build("write a cold email to an investor I met, short, mention the demo", serde_json::json!({"app_name": "ChatGPT"}));
+    assert!(mail.system.contains("one reason to reply"), "{}", mail.system);
+    let ps = ps();
+    assert!(ps.get("web-design").unwrap().types.len() >= 7 && ps.get("writing").unwrap().types.len() >= 6);
+}
+
+#[test]
+fn writing_builds_get_no_open_look_avoid_list_and_messages_get_no_type_menu() {
+    let b = build("write a short post announcing my app launch", serde_json::json!({"app_name": "ChatGPT"}));
+    assert_eq!(b.kind, ReqKind::Build);
+    assert_eq!(b.anti_slop, AntiSlop::None, "{:?}", b.anti_slop);
+    let m = build("write a follow up to that investor who didn't reply", serde_json::json!({"url": "https://mail.google.com/mail/u/0/"}));
+    assert_eq!(m.kind, ReqKind::Message);
+    assert!(!m.system.contains("this type needs"), "a message is the text itself: no type menu");
 }

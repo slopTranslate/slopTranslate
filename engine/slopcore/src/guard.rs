@@ -22,6 +22,9 @@ pub struct CheckInput {
     /// File names do not: a file named only in the window title is rarely the right file, so it must not appear.
     #[serde(default)]
     pub context: Option<String>,
+    /// coding-agent | chat | image | video | music (optional; music may not name artists).
+    #[serde(default)]
+    pub target: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -295,6 +298,64 @@ pub fn impl_tokens(s: &str) -> Vec<String> {
     out
 }
 
+/// Round 2 guard checks: references kept, language asked for, one check line, no labelled sections.
+pub const GUARD3: bool = true;
+
+/// Phrases that make a sentence a check line.
+const CHECK_MARKERS: &[&str] = &[
+    "before you call it done", "show me how you checked", "show how you checked", "show how you verified", "show me how you verified",
+    "show me the result", "how you checked it", "how you verified", "run the failing case", "run the tests", "playtest", "phone and desktop width",
+    "in play mode", "light and dark mode", "confirm the fix", "verify the fix", "verify that the fix", "prove the fix",
+];
+
+fn sentences(s: &str) -> Vec<String> {
+    let mut v = Vec::new();
+    let mut cur = String::new();
+    let cs: Vec<char> = s.chars().collect();
+    for (i, c) in cs.iter().enumerate() {
+        cur.push(*c);
+        let end = matches!(c, '.' | '!' | '?') && cs.get(i + 1).map(|n| n.is_whitespace()).unwrap_or(true) || *c == '\n';
+        if end {
+            if !cur.trim().is_empty() {
+                v.push(cur.trim().to_string());
+            }
+            cur.clear();
+        }
+    }
+    if !cur.trim().is_empty() {
+        v.push(cur.trim().to_string());
+    }
+    v
+}
+
+/// How many sentences are check lines.
+pub fn check_lines(out: &str) -> usize {
+    sentences(&out.to_lowercase()).iter().filter(|s| CHECK_MARKERS.iter().any(|m| s.contains(m))).count()
+}
+
+/// Labels at line starts ("Acceptance criteria:", "Edge cases:", "**Verification:**"), headings and bullet items.
+pub fn line_labels(out: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    for line in outside_code(out).lines() {
+        let t = line.trim();
+        if t.starts_with('#') {
+            found.push(t.chars().take(30).collect());
+            continue;
+        }
+        let l = t.trim_start_matches(['-', '*', '•', ' ']).trim_start_matches("**");
+        if let Some((label, rest)) = l.split_once(':') {
+            let label = label.trim().trim_end_matches("**").trim();
+            let words = label.split_whitespace().count();
+            let first_up = label.chars().next().map(|c| c.is_uppercase()).unwrap_or(false);
+            let rest_ok = rest.is_empty() || rest.starts_with(' ') || rest.starts_with("**");
+            if first_up && (1..=4).contains(&words) && label.chars().count() <= 32 && rest_ok && !label.contains('`') {
+                found.push(format!("{label}:"));
+            }
+        }
+    }
+    found
+}
+
 pub fn check(input: &CheckInput) -> CheckOutput {
     let said = input.said.trim();
     let out = input.output.trim();
@@ -444,6 +505,46 @@ pub fn check(input: &CheckInput) -> CheckOutput {
     }
     if out.starts_with("```") || (out.len() > 2 && out.starts_with('"') && out.ends_with('"') && !said.trim_start().starts_with('"')) {
         issues.push("Don't wrap the whole prompt in quotes or a code fence.".into());
+    }
+
+    // round 2: named references, language, one check, prose
+    if GUARD3 && mode != "literal" {
+        let target = input.target.as_deref().unwrap_or("").to_ascii_lowercase();
+        let named = crate::refs::named_references(said);
+        if target == "music" {
+            if let Some(n) = named.iter().find(|n| crate::refs::mentions(out, n)) {
+                issues.push(format!("Music tools refuse artist names: describe the sound of {n} instead of naming it."));
+            }
+        } else if kind != "message" {
+            let lost: Vec<&String> = named.iter().filter(|n| !crate::refs::mentions(out, n)).collect();
+            if !lost.is_empty() {
+                issues.push(format!(
+                    "Keep the reference the user named: write {} by name and say what it means for this subject.",
+                    lost.iter().map(|n| format!("\"{n}\"")).collect::<Vec<_>>().join(" and ")
+                ));
+            }
+            if !named.is_empty() {
+                if let Some(p) = ["two or three directions", "2-3 directions", "three directions", "a few directions", "alternative directions", "two or three options", "different directions"].iter().find(|p| out_l.contains(*p)) {
+                    issues.push(format!("Drop \"{p}\": the user named the look, so build that one."));
+                }
+            }
+        }
+        if let Some(lang) = crate::refs::text_language(said) {
+            if kind != "message" && !crate::refs::language_names(lang).iter().any(|n| out_l.contains(n)) {
+                issues.push(format!("The user spoke {lang}: ask for the text in {lang}."));
+            }
+        }
+        if check_lines(out) > 1 {
+            issues.push("Use exactly one check line at the end: merge or drop the other \"show how you checked\" sentence.".into());
+        }
+        if kind != "message" && target != "music" && !issues.iter().any(|i| i.starts_with("Drop the section label")) {
+            let labels = line_labels(out);
+            if !labels.is_empty() {
+                issues.push(format!("Drop the labelled sections ({}); write plain prose paragraphs.", labels.into_iter().take(4).collect::<Vec<_>>().join(", ")));
+            } else if mode == "expand" && out.lines().filter(|l| { let t = l.trim_start(); t.starts_with("- ") || t.starts_with("* ") || t.starts_with("• ") }).count() >= 2 {
+                issues.push("Write it as prose paragraphs, not a bullet list.".into());
+            }
+        }
     }
 
     // 5. length fits the ask

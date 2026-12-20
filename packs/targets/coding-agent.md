@@ -9,7 +9,7 @@ apps_if_coding: [com.anthropic.claudefordesktop, com.openai.chat, com.openai.cod
 
 ## Prompt skeleton
 The agent works in the repo and sees the code. You don't. Write to it in plain sentences, in the user's voice.
-For a fix: the symptom or goal in expert words, the evidence the user gave (error text in backticks), what to leave alone, and ask it to find the root cause and show how it checked. For a feel or look: the want in plain words, the options that fit as a menu, what stays. End with one check it can really do: the one named in the last lines when there is one.
+For a fix: the symptom or goal in expert words, the evidence the user gave (error text in backticks), what to leave alone, and ask it to find the root cause. For a feel or look: the want in plain words, the options that fit as a menu, what stays. End with one check it can really do: the one named in the last lines when there is one.
 A short ask stays one to three sentences.
 
 ## Anti-slop

@@ -5,6 +5,7 @@
 pub mod guard;
 pub mod intent;
 pub mod pack;
+pub mod refs;
 pub mod router;
 pub mod score;
 
@@ -57,6 +58,7 @@ impl Mode {
         match self {
             Mode::Literal => "Mode: literal. Clean up only: fix grammar and punctuation, remove filler words, false starts and repeats, keep only the final version of self-corrections. Keep the user's own words, order and structure. Do not add expert terms, headings, bullets, requirements or an assumption line. Output the cleaned request.",
             Mode::Sharpen => "Mode: sharpen (default). Use the vocabulary as a menu where it fits this subject, follow the kind's shape, keep it as short as the request allows, and add no scope.",
+            Mode::Expand if PROSE_EXPAND => "Mode: expand. Everything in sharpen, but longer and more thorough: say what done looks like, the edge cases that matter here and how to check the result, all strictly inside the scope the user stated. Write it as two to four plain prose paragraphs, like a senior colleague briefing another: no headings, no labels like \"Acceptance criteria:\" or \"Edge cases:\", no bullet lists. Still no new features and no invented values. Mark anything you inferred in a plain sentence.",
             Mode::Expand => "Mode: expand. Everything in sharpen, plus: spell out acceptance criteria, the relevant edge cases and how to verify the result, all strictly inside the scope the user stated. Still no new features. Mark anything you inferred in the assumption line.",
         }
     }
@@ -102,11 +104,17 @@ pub struct PromptOpts {
     pub hedged: Vec<String>,
     /// What was said (plus the previous request on a follow-up): dictionary rows and the example are matched against it.
     pub said: String,
+    /// Named references the user gave as the goal ("Linear", "Blade Runner").
+    pub references: Vec<String>,
+    /// The user spoke another language and wants text for a person: ask for it in this language.
+    pub language: Option<&'static str>,
+    /// A fix that also carries a feel tweak: root cause only for the broken part.
+    pub feel_mixed: bool,
 }
 
 impl Default for PromptOpts {
     fn default() -> Self {
-        PromptOpts { kind: ReqKind::Tweak, kind_confident: false, precision: false, anti_slop: AntiSlop::None, hedged: vec![], said: String::new() }
+        PromptOpts { kind: ReqKind::Tweak, kind_confident: false, precision: false, anti_slop: AntiSlop::None, hedged: vec![], said: String::new(), references: vec![], language: None, feel_mixed: false }
     }
 }
 
@@ -247,6 +255,24 @@ pub fn system_prompt(ps: &PackSet, target: &str, domains: &[String], mode: Mode,
         }
         s.push('\n');
     }
+    if TYPES && mode != Mode::Literal && !matches!(o.kind, ReqKind::Fix | ReqKind::Question | ReqKind::Agent | ReqKind::Message) {
+        for p in &dpacks {
+            let rows = matched_types(p, subject, &said_l);
+            if rows.is_empty() {
+                continue;
+            }
+            s.push_str(&format!(
+                "## {}: what a professional knows this type needs ({}; a menu in plain words, never a section list; invent no facts, prices or quotes)\n",
+                p.name,
+                if o.kind == ReqKind::Build { "it's new, so name the two to four that matter most for this one in a sentence" } else { "name only the ones that touch what the user asked to change" }
+            ));
+            for r in rows {
+                s.push_str(&r);
+                s.push('\n');
+            }
+            s.push('\n');
+        }
+    }
     for p in &dpacks {
         if o.anti_slop != AntiSlop::None {
             if let Some(x) = p.section("anti-slop") {
@@ -263,12 +289,19 @@ pub fn system_prompt(ps: &PackSet, target: &str, domains: &[String], mode: Mode,
             }
         }
     }
+    let (feel_w, broken_w) = intent::feel_broken_words(&o.said);
+    let mixed_line = format!(
+        "Two parts. The feel part ({}) is not broken: say the feel wanted and the fitting options, and never ask for its root cause. Only the broken part ({}) gets \"find the root cause and fix it\". Keep them in separate sentences. What to leave alone, one check.",
+        feel_w.iter().map(|w| format!("\"{w}\"")).collect::<Vec<_>>().join(", "),
+        broken_w.iter().map(|w| format!("\"{w}\"")).collect::<Vec<_>>().join(", ")
+    );
     if mode != Mode::Literal {
         s.push_str(&format!(
             "Kind: {}{}. {}\n",
             if intent::KINDS { o.kind.as_str() } else if matches!(o.kind, ReqKind::Tweak | ReqKind::Redesign | ReqKind::Build) { "create" } else { o.kind.as_str() },
             if o.kind_confident { " (detected; if the transcript is clearly another kind, use that kind's shape)" } else { " (a guess; judge the kind yourself)" },
             match o.kind {
+                ReqKind::Fix if o.feel_mixed => mixed_line.as_str(),
                 ReqKind::Fix => "Be precise: the symptom or goal, what to leave alone, one check. Ask for the root cause only when something is broken; a feel tweak gets the feel wanted and the fitting options instead.",
                 ReqKind::Tweak | ReqKind::Redesign | ReqKind::Build if !intent::KINDS => "A brief of one to four sentences. Name what stays only when the thing already exists.",
                 ReqKind::Tweak if !o.kind_confident => "Use the create shape. If it changes something that exists, say the change and that the rest stays; if it's something new, there is nothing to keep. No root-cause talk unless something is broken.",
@@ -286,7 +319,20 @@ pub fn system_prompt(ps: &PackSet, target: &str, domains: &[String], mode: Mode,
         if CHECKS && target == "coding-agent" && matches!(o.kind, ReqKind::Fix | ReqKind::Tweak | ReqKind::Redesign | ReqKind::Build) {
             // The routed domain with the best score names the check (domains arrive ranked).
             if let Some(c) = domains.iter().filter_map(|d| ps.get(d)).filter(|p| p.kind == Kind::Domain).find_map(|p| p.section("check")) {
-                s.push_str(&format!("Check: end with this one check, in your own words: {}\n", c.trim()));
+                s.push_str(&format!("Check: end with this one check, in your own words: {} It is the only check line: no second \"show how you checked\" or \"verify\" sentence.\n", c.trim()));
+            }
+        }
+        if REFERENCES && !o.references.is_empty() {
+            let names = o.references.join(" and ");
+            if target == "music" {
+                s.push_str(&format!("Reference: the user named {names} as the sound they want. That sound is the goal. Music tools refuse artist names, so don't write the name: describe that sound concretely (genre, era, instruments, vocal treatment, production).\n"));
+            } else {
+                s.push_str(&format!("Reference: the user named {names} as the goal, not an example. Keep the name, capitalized, in a natural phrase (\"feel like {first}\", \"in the spirit of {first}\"), and say in a few concrete words what it means for this subject, using the vocabulary row for it when there is one. The reference pins the look, so don't offer alternative directions.\n", first = o.references[0]));
+            }
+        }
+        if LANGUAGE {
+            if let Some(l) = o.language {
+                s.push_str(&format!("Language: the user spoke {l} and the result is text a person will read, so ask for it in {l} (say \"in {l}\"). Write the prompt itself in English unless you are writing the message itself, which is then in {l}.\n"));
             }
         }
         if !o.hedged.is_empty() {
@@ -387,6 +433,12 @@ const CHECKS: bool = true;
 /// Send one example picked by word overlap (volatile) instead of the first two (static).
 const EXAMPLE_PICK: bool = false;
 
+/// Round 2 switches (fix 1 references, fix 2 language, fix 4 prose expand, types rows).
+pub const REFERENCES: bool = true;
+pub const LANGUAGE: bool = true;
+const PROSE_EXPAND: bool = true;
+const TYPES: bool = true;
+
 /// Words that don't make a vague phrase specific ("looks cheap" is about "cheap").
 const VAGUE_STOP: &[&str] = &[
     "a", "an", "the", "it", "its", "it's", "is", "are", "to", "of", "on", "in", "at", "for", "and", "or", "too", "so", "very", "like", "make",
@@ -449,6 +501,26 @@ pub fn row_matches(e: &pack::DictEntry, said_l: &str, said_stems: &std::collecti
 pub fn matched_rows(p: &pack::Pack, subject: &str, said_l: &str, precise: bool) -> Vec<String> {
     let st = stems(said_l);
     applicable_rows(p, subject).into_iter().filter(|e| row_matches(e, said_l, &st)).filter_map(|e| render_row(e, precise)).collect()
+}
+
+/// Types rows (landing page, cold email) that match what was said or the window, best fit first: at most two.
+pub fn matched_types(p: &pack::Pack, subject: &str, said_l: &str) -> Vec<String> {
+    let hay = format!("{said_l}\n{subject}");
+    let st = stems(&hay);
+    let applicable: Vec<&pack::DictEntry> = {
+        let matches = |e: &pack::DictEntry| e.subjects.iter().any(|k| k != "default" && router::contains_word(subject, k));
+        let shares = |a: &pack::DictEntry, b: &pack::DictEntry| a.vague.iter().any(|v| b.vague.contains(v));
+        p.types
+            .iter()
+            .filter(|e| e.subjects.is_empty() || matches(e) || (e.subjects.iter().any(|k| k == "default") && !p.types.iter().any(|o| !std::ptr::eq(o, *e) && !o.subjects.is_empty() && shares(o, e) && matches(o))))
+            .collect()
+    };
+    applicable
+        .into_iter()
+        .filter(|e| e.vague.iter().any(|v| router::contains_word(&hay, v)) || row_matches(e, &hay, &st))
+        .take(2)
+        .filter_map(|e| render_row(e, false))
+        .collect()
 }
 
 /// The example whose "Said" line shares the most content words with what was said (first on a tie).
@@ -630,13 +702,22 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
         confident = true;
     }
     let precision = intent::wants_precision(transcript);
-    let anti_slop = intent::anti_slop_tier(transcript, kind, input.anti_slop_open_builds.unwrap_or(true));
+    let mut anti_slop = intent::anti_slop_tier(transcript, kind, input.anti_slop_open_builds.unwrap_or(true));
+    // "The look is left open" means nothing for an email or a post: writing builds get no avoid list unless asked.
+    if anti_slop == AntiSlop::OpenBuild && target == "chat" && domains.iter().all(|d| d == "writing" || d == "general") {
+        anti_slop = AntiSlop::None;
+    }
     let mut said = transcript.to_string();
     if let Some(p) = previous {
         said.push('\n');
         said.push_str(&p.said);
     }
-    let opts = PromptOpts { kind, kind_confident: confident, precision, anti_slop, hedged: intent::hedged_words(transcript), said };
+    let references = if REFERENCES { refs::named_references(transcript) } else { vec![] };
+    // A named reference is the goal, not a hedge: "like linear or something" keeps Linear.
+    let hedged: Vec<String> = intent::hedged_words(transcript).into_iter().filter(|h| !references.iter().any(|r| refs::mentions(r, h) || refs::mentions(h, r))).collect();
+    let language = if LANGUAGE { refs::text_language(transcript) } else { None };
+    let feel_mixed = kind == ReqKind::Fix && intent::feel_and_broken(transcript);
+    let opts = PromptOpts { kind, kind_confident: confident, precision, anti_slop, hedged, said, references, language, feel_mixed };
     Ok(BuildOutput {
         system: system_prompt(ps, &target, &domains, mode, &opts, &{
             let mut subj = subject_text(transcript, &ctx);

@@ -23,9 +23,9 @@ struct RustEngine: PromptEngine {
     }
 
     func check(said: String, output: String, request: EngineRequest, context: String) -> [String] {
-        struct In: Encodable { let said, output: String; let kind, mode: String?; let precision: Bool?; let context: String }
+        struct In: Encodable { let said, output: String; let kind, mode: String?; let precision: Bool?; let context: String; let target: String? }
         struct Out: Decodable { let ok: Bool?; let issues: [String]?; let error: String? }
-        let input = In(said: said, output: output, kind: request.kind, mode: request.mode, precision: request.precision, context: context)
+        let input = In(said: said, output: output, kind: request.kind, mode: request.mode, precision: request.precision, context: context, target: request.target)
         guard let body = try? JSONEncoder().encode(input), let data = try? call(slop_check, body),
               let out = try? JSONDecoder().decode(Out.self, from: data) else { return [] }
         if let e = out.error { Log.error("guard: \(e)"); return [] }  // a broken guard never blocks a paste

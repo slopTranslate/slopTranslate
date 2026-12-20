@@ -64,6 +64,8 @@ pub struct Pack {
     /// (lowercased heading, content) for each `## ` section.
     pub sections: Vec<(String, String)>,
     pub dict: Vec<DictEntry>,
+    /// `## Types` rows: what a professional knows a type of thing needs (landing page, cold email), sent only when it matches.
+    pub types: Vec<DictEntry>,
     pub examples: Vec<String>,
     pub source: String,
 }
@@ -291,11 +293,15 @@ pub fn parse_pack(text: &str, source: &str) -> Result<Pack, String> {
         body: body.trim().to_string(),
         sections,
         dict: Vec::new(),
+        types: Vec::new(),
         examples: Vec::new(),
         source: source.to_string(),
     };
     if let Some(d) = pack.section("vibe dictionary") {
         pack.dict = d.lines().filter_map(parse_dict_line).collect();
+    }
+    if let Some(d) = pack.section("types") {
+        pack.types = d.lines().filter_map(parse_dict_line).collect();
     }
     if let Some(ex) = pack.section("examples") {
         let mut items: Vec<String> = Vec::new();

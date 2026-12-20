@@ -115,6 +115,8 @@ const FIX_WORDS: &[&str] = &[
     "faster", "lag", "laggy", "lags", "freezes", "frozen", "stuck", "loop", "loops", "undefined", "null", "exception", "white screen",
     "blank screen", "fix", "glitch", "glitchy", "flicker", "flickers", "flickering", "leak", "timeout", "misaligned", "overflow",
     "off the screen", "cut off", "keeps", "again", "regression", "404", "500", "sends me back", "doesn't", "can't", "cannot", "reset", "resets",
+    "does nothing", "wasn't even touching", "not even touching", "shifted", "used to work", "flaky", "no funciona", "funktioniert nicht",
+    "не работает", "ne marche pas", "ne fonctionne pas", "ishlamayapti",
 ];
 
 const SOFT_FIX_WORDS: &[&str] = &[
@@ -127,7 +129,59 @@ const BUILD_PHRASES: &[&str] = &[
     "design an", "start a", "new landing page", "new page", "new app", "new site", "new website", "new screen", "new game", "a landing page",
     "a website for", "a site for", "an app for", "a page for", "generate a", "generate an", "set up a", "write me", "write a", "write an",
     "draft a", "draft an", "draft me",
+    // other languages: write me / make me
+    "escríbeme", "escribe", "escribe un", "escribe una", "redacta", "redáctame", "hazme", "haz un", "haz una", "schreib", "schreibe",
+    "schreib mir", "verfasse", "erstelle", "напиши", "написать", "составь", "сделай", "создай", "écris", "écrivez", "écris-moi", "rédige",
+    "fais-moi", "crée", "yoz", "yozib ber", "yozing", "yozib", "tuzib ber",
 ];
+
+/// Round 2, fix 5: feel words. With no real breakage they are a tweak (the feel wanted), never a bug hunt.
+const FEEL: bool = true;
+
+/// How it feels, not whether it works.
+const FEEL_WORDS: &[&str] = &[
+    "smoother", "smooth", "janky", "jank", "floaty", "floats", "float", "jumpy", "jump in weird", "stutters", "stutter", "choppy", "oomph",
+    "no oomph", "flat", "feels flat", "satisfying", "not satisfying", "feels weird", "feels off", "feel weird", "stiff", "meh", "weak",
+    "too fast", "too slow", "snappier", "snappy", "tighter", "heavier", "lighter", "sluggish", "mushy", "lags behind", "snaps", "clunky",
+    "feels like anything", "doesn't feel", "does not feel", "feel like anything", "annoying", "responsive", "punchier", "juicy", "juice",
+];
+
+/// Something actually broken: it doesn't work, errors, crashes, gives a wrong result, or contradicts what's visible.
+const BROKEN: &[&str] = &[
+    "broken", "bug", "bugs", "error", "errors", "crash", "crashes", "crashing", "exception", "undefined", "null", "white screen", "blank screen",
+    "404", "500", "not working", "doesn't work", "does not work", "stopped working", "fails", "failing", "failed", "nothing happens",
+    "does nothing", "doesn't close", "doesn't open", "doesn't load", "doesn't save", "won't close", "won't open", "won't load", "won't save",
+    "won't start", "wrong", "shifted", "wasn't even touching", "not even touching", "wasn't touching", "freezes", "frozen", "stuck",
+    "sends me back", "logs me out", "used to work", "flaky", "goes through", "falls through", "off the screen", "goes off", "cut off",
+    "overflow", "missing", "disappears", "duplicate", "twice", "infinite", "loop", "loops", "no funciona", "funktioniert nicht", "kaputt",
+    "не работает", "сломал", "ошибка", "ne marche pas", "ne fonctionne pas", "ishlamayapti", "xato",
+];
+
+/// The feel words and the broken words that were said (for the mixed fix line).
+pub fn feel_broken_words(t: &str) -> (Vec<&'static str>, Vec<&'static str>) {
+    let c = core_text(t);
+    let pick = |ws: &[&'static str]| {
+        let mut v: Vec<&'static str> = ws.iter().copied().filter(|w| any_word(&c, &[w])).collect();
+        // drop a word inside a longer one that was also said ("oomph" in "no oomph")
+        let all = v.clone();
+        v.retain(|w| !all.iter().any(|o| o != w && o.contains(w)));
+        v.truncate(3);
+        v
+    };
+    (pick(FEEL_WORDS), pick(BROKEN))
+}
+
+/// Feel words and nothing broken.
+pub fn feel_only(t: &str) -> bool {
+    let c = core_text(t);
+    FEEL && any_word(&c, FEEL_WORDS) && !any_word(&c, BROKEN)
+}
+
+/// Feel words alongside something broken (the combat case): the root cause is only for the broken part.
+pub fn feel_and_broken(t: &str) -> bool {
+    let c = core_text(t);
+    FEEL && any_word(&c, FEEL_WORDS) && any_word(&c, BROKEN)
+}
 
 /// Upgrade 2: split create into tweak, redesign and build. Off = the old single create kind.
 pub const KINDS: bool = true;
@@ -232,6 +286,13 @@ pub fn detect_kind(t: &str, ctx: &Context, domains: &[String], target: &str) -> 
     }
     if any_word(&c, REDESIGN_WORDS) && !any_word(&c, HARD_BUG_WORDS) {
         return (ReqKind::Redesign, true);
+    }
+    // A feel tweak ("janky", "no oomph", "floaty", "fix it" included) is a change, not a bug hunt.
+    if feel_only(t) {
+        return (ReqKind::Tweak, true);
+    }
+    if feel_and_broken(t) {
+        return (ReqKind::Fix, true);
     }
     // Hard symptoms are fixes. Soft feel words ("smoother", "floaty") are fixes only when no look is being asked for.
     if any_word(&c, FIX_WORDS) {

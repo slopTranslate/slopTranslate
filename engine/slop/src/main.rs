@@ -345,7 +345,7 @@ struct Translated {
 }
 
 fn guard(said: &str, output: &str, req: &Value, context: &str) -> Vec<String> {
-    let inp = json!({"said": said, "output": output, "kind": req["kind"], "mode": req["mode"], "precision": req["precision"], "context": context});
+    let inp = json!({"said": said, "output": output, "kind": req["kind"], "mode": req["mode"], "precision": req["precision"], "context": context, "target": req["target"]});
     let v: Value = serde_json::from_str(&slopcore::check_json(&inp.to_string())).unwrap_or(Value::Null);
     v["issues"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
 }

@@ -26,7 +26,7 @@ apps: []
 - "make sure it works" / "test it" -> run it and show how you checked
 
 ## Prompt skeleton
-For a bug: what happens, what should happen, and when, as the user told it. Error text verbatim in backticks. Ask the agent to find the root cause, fix it, and show how it checked. No guessed causes, no prescribed fix. For a feature: the behavior in plain words and what stays untouched. Reference code only if the user said it or selected it.
+For a bug: what happens, what should happen, and when, as the user told it. Error text verbatim in backticks. Ask the agent to find the root cause and fix it. No guessed causes, no prescribed fix. For a feature: the behavior in plain words and what stays untouched. Reference code only if the user said it or selected it.
 
 ## Check
 Run the failing case or the tests and show me the result before you call it done.

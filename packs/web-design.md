@@ -49,6 +49,16 @@ apps: [figma.com, com.figma.desktop, framer.com, webflow.com]
 - "hover feels dead" / "buttons feel dead" -> tactile hover and press states, matching keyboard focus
 - "loading feels slow" -> skeletons in the final layout, optimistic updates, no layout jump when data lands
 
+## Types
+- "landing page" / "homepage" / "home page" [subscription, subscriptions, subscribe, box, monthly, membership, delivered] -> how it works in a few steps, the plans and how often it ships, what's in the box, real reviews, an FAQ on pausing, skipping and cancelling, one clear start button
+- "landing page" / "homepage" / "home page" [default] -> outcome-first headline, the real product shown, proof the user actually has, how it works, one call to action repeated at the end
+- "pricing page" / "pricing" / "plans" -> plans that differ at a glance, one recommended plan, a monthly or yearly switch, what's included in plain words, an FAQ on billing and cancelling
+- "dashboard" / "admin" / "analytics" -> the one or two numbers that matter on top, the rest a click deeper, a clear time range, empty and loading states, tables that scan
+- "portfolio" -> the work first and large, a few strong projects over many, short case studies with the problem and the result, an easy way to get in touch
+- "docs" / "documentation" / "docs site" -> a quickstart that works in minutes, sidebar navigation, search, copyable code examples, an API reference
+- "product page" / "e-commerce" / "ecommerce" / "online store" / "shop page" -> big real photos, price and the buy button above the fold, the details people ask before buying like size, materials, shipping and returns, reviews
+- "signup" / "sign up" / "onboarding" / "register" -> as few fields as possible, one step at a time with progress shown, value before asking for more, a way to skip, a clear done moment
+
 ## Prompt skeleton
 A short brief in plain sentences. Say what the thing is and the feel the user is after. Offer the options that fit this subject as a menu and let the agent choose. When the thing already exists, name what stays, such as its content or layout. For a vague or wide-open look, ask for two or three directions before building.
 
