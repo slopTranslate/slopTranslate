@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en" data-motion="x">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>slopTranslate: you write the slop, we do the rest</title>
+<meta name="description" content="A free, open-source Mac app. Hold Fn, say a sloppy request, let go. An expert prompt is pasted into Claude Code, Cursor, ChatGPT, Midjourney, Suno or whatever app you're in.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:title" content="slopTranslate">
+<meta property="og:description" content="You write the slop. We do the rest. Hold Fn, talk, let go: an expert prompt lands in the app you're in.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sloptranslate.com/">
+<meta property="og:image" content="https://sloptranslate.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="vendor/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="x.css">
+<script>document.documentElement.classList.add("js");if(matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("rm")</script>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="mark" href="#top" aria-label="slopTranslate home">
+      <svg aria-hidden="true" class="wordmark" width="142" height="20" viewBox="0 0 141.9 20"><defs><clipPath id="trurrentColor"><rect x="42.4" y="0" width="141.9077568134172" height="20"/></clipPath></defs><defs><clipPath id="tBlackslop42_3270440251572351_200"><path d="M-3978.8 9.4 L4021.2 9.4 L4021.2 -3990.6 L-3978.8 -3990.6Z"/></clipPath><clipPath id="bBlackslop42_3270440251572351_200"><path d="M-3978.8 10.6 L4021.2 10.6 L4021.2 4010.6 L-3978.8 4010.6Z"/></clipPath></defs><g fill="currentColor"><g clip-path="url(#bBlackslop42_3270440251572351_200)"><path transform="translate(-0.38 15.62) scale(0.01048)" d="M584 27C900 27 1108 -129 1108 -353C1108 -511 1004 -602 782 -639L556 -677C493 -688 458 -712 458 -745C458 -784 501 -813 578 -813C655 -813 714 -766 716 -705H1080C1074 -934 881 -1077 562 -1077C246 -1077 60 -941 60 -723C60 -552 174 -443 386 -409L584 -377C664 -364 702 -341 702 -307C702 -266 657 -239 578 -239C492 -239 439 -282 430 -345H36C57 -122 270 27 584 27ZM1590 -1490H1190V0H1590ZM2258 24C2602 24 2834 -190 2834 -528C2834 -865 2602 -1080 2258 -1080C1915 -1080 1682 -865 1682 -528C1682 -189 1915 24 2258 24ZM2258 -288C2163 -288 2086 -369 2086 -528C2086 -687 2163 -768 2258 -768C2353 -768 2430 -687 2430 -528C2430 -369 2353 -288 2258 -288ZM2926 418H3326V-156H3330C3378 -40 3478 24 3618 24C3895 24 4074 -194 4074 -530C4074 -853 3887 -1080 3622 -1080C3485 -1080 3389 -1027 3327 -924H3322V-1056H2926ZM3499 -290C3390 -290 3312 -384 3312 -530C3312 -675 3390 -768 3499 -768C3608 -768 3670 -675 3670 -530C3670 -384 3608 -290 3499 -290Z"/></g><g transform="translate(0.00 0.00)"><g clip-path="url(#tBlackslop42_3270440251572351_200)"><path transform="translate(-0.38 15.62) scale(0.01048)" d="M584 27C900 27 1108 -129 1108 -353C1108 -511 1004 -602 782 -639L556 -677C493 -688 458 -712 458 -745C458 -784 501 -813 578 -813C655 -813 714 -766 716 -705H1080C1074 -934 881 -1077 562 -1077C246 -1077 60 -941 60 -723C60 -552 174 -443 386 -409L584 -377C664 -364 702 -341 702 -307C702 -266 657 -239 578 -239C492 -239 439 -282 430 -345H36C57 -122 270 27 584 27ZM1590 -1490H1190V0H1590ZM2258 24C2602 24 2834 -190 2834 -528C2834 -865 2602 -1080 2258 -1080C1915 -1080 1682 -865 1682 -528C1682 -189 1915 24 2258 24ZM2258 -288C2163 -288 2086 -369 2086 -528C2086 -687 2163 -768 2258 -768C2353 -768 2430 -687 2430 -528C2430 -369 2353 -288 2258 -288ZM2926 418H3326V-156H3330C3378 -40 3478 24 3618 24C3895 24 4074 -194 4074 -530C4074 -853 3887 -1080 3622 -1080C3485 -1080 3389 -1027 3327 -924H3322V-1056H2926ZM3499 -290C3390 -290 3312 -384 3312 -530C3312 -675 3390 -768 3499 -768C3608 -768 3670 -675 3670 -530C3670 -384 3608 -290 3499 -290Z"/></g></g></g><g fill="currentColor" clip-path="url(#trurrentColor)"><path transform="translate(-0.38 15.62) scale(0.01048)" d="M584 27C900 27 1108 -129 1108 -353C1108 -511 1004 -602 782 -639L556 -677C493 -688 458 -712 458 -745C458 -784 501 -813 578 -813C655 -813 714 -766 716 -705H1080C1074 -934 881 -1077 562 -1077C246 -1077 60 -941 60 -723C60 -552 174 -443 386 -409L584 -377C664 -364 702 -341 702 -307C702 -266 657 -239 578 -239C492 -239 439 -282 430 -345H36C57 -122 270 27 584 27ZM1610 -1490H1210V0H1610ZM2298 24C2642 24 2874 -190 2874 -528C2874 -865 2642 -1080 2298 -1080C1955 -1080 1722 -865 1722 -528C1722 -189 1955 24 2298 24ZM2298 -288C2203 -288 2126 -369 2126 -528C2126 -687 2203 -768 2298 -768C2393 -768 2470 -687 2470 -528C2470 -369 2393 -288 2298 -288ZM2986 418H3386V-156H3390C3438 -40 3538 24 3678 24C3955 24 4134 -194 4134 -530C4134 -853 3947 -1080 3682 -1080C3545 -1080 3449 -1027 3387 -924H3382V-1056H2986ZM3559 -290C3450 -290 3372 -384 3372 -530C3372 -675 3450 -768 3559 -768C3668 -768 3730 -675 3730 -530C3730 -384 3668 -290 3559 -290ZM4200 -1138H4624V0H5040V-1138H5464V-1490H4200ZM5570 0H5970V-506C5970 -647 6049 -736 6174 -736H6320V-1056H6220C6075 -1056 5998 -1006 5960 -864H5958V-1056H5570ZM6726 19C6861 19 6960 -22 7030 -148H7034V0H7424V-706C7424 -946 7250 -1080 6924 -1080C6600 -1080 6427 -946 6410 -706H6776C6783 -768 6829 -802 6908 -802C6981 -802 7028 -772 7028 -726V-722C7028 -664 6958 -642 6772 -630C6544 -615 6366 -528 6366 -292C6366 -82 6514 19 6726 19ZM6856 -230C6788 -230 6740 -262 6740 -316C6740 -370 6790 -406 6872 -420C6946 -433 6992 -444 7032 -458V-374C7032 -280 6942 -230 6856 -230ZM7976 -560C7976 -682 8029 -742 8123 -742C8217 -742 8270 -682 8270 -576V0H8670V-666C8670 -920 8549 -1080 8314 -1080C8148 -1080 8041 -1001 7971 -880V-1056H7576V0H7976ZM9320 27C9636 27 9844 -129 9844 -353C9844 -511 9740 -602 9518 -639L9292 -677C9229 -688 9194 -712 9194 -745C9194 -784 9237 -813 9314 -813C9391 -813 9450 -766 9452 -705H9816C9810 -934 9617 -1077 9298 -1077C8982 -1077 8796 -941 8796 -723C8796 -552 8910 -443 9122 -409L9320 -377C9400 -364 9438 -341 9438 -307C9438 -266 9393 -239 9314 -239C9228 -239 9175 -282 9166 -345H8772C8793 -122 9006 27 9320 27ZM10346 -1490H9946V0H10346ZM10822 19C10957 19 11056 -22 11126 -148H11130V0H11520V-706C11520 -946 11346 -1080 11020 -1080C10696 -1080 10523 -946 10506 -706H10872C10879 -768 10925 -802 11004 -802C11077 -802 11124 -772 11124 -726V-722C11124 -664 11054 -642 10868 -630C10640 -615 10462 -528 10462 -292C10462 -82 10610 19 10822 19ZM10952 -230C10884 -230 10836 -262 10836 -316C10836 -370 10886 -406 10968 -420C11042 -433 11088 -444 11128 -458V-374C11128 -280 11038 -230 10952 -230ZM12402 -1056H12184V-1344H11784V-1056H11606V-752H11784V-316C11784 -96 11905 0 12182 0H12402V-304H12276C12203 -304 12184 -323 12184 -386V-752H12402ZM13029 24C13307 24 13531 -129 13570 -345H13216C13194 -288 13130 -254 13045 -254C12929 -254 12859 -320 12856 -432H13574V-539C13574 -856 13345 -1080 13021 -1080C12697 -1080 12468 -851 12468 -528C12468 -205 12700 24 13029 24ZM12859 -656C12873 -743 12935 -794 13032 -794C13129 -794 13191 -743 13205 -656Z"/></g></svg>
+    </a>
+    <nav>
+      <a class="hide-sm" href="#how">How it works</a>
+      <a class="hide-sm" href="#numbers">Numbers</a>
+      <a class="hide-sm" href="https://github.com/slopTranslate/slopTranslate">GitHub</a>
+      <a class="btn sm solid" href="https://github.com/slopTranslate/slopTranslate/releases/latest">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<div class="wrap hero x-static">
+  <h1>You write the slop. <span>We do the rest.</span></h1>
+  <p class="lede">Hold <b>Fn</b> and say what you want, however it comes out. Let go, and an expert prompt is pasted into the app you're in: Claude Code, Cursor, ChatGPT, Midjourney, Suno, anything with a text box.</p>
+  <div class="ctas">
+    <a class="btn solid" href="https://github.com/slopTranslate/slopTranslate/releases/latest">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Download for Mac
+    </a>
+    <a class="btn" href="https://github.com/slopTranslate/slopTranslate">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5a10.5 10.5 0 0 0-3.32 20.46c.53.1.72-.23.72-.5v-1.85c-2.92.64-3.54-1.24-3.54-1.24-.48-1.22-1.17-1.54-1.17-1.54-.95-.65.07-.64.07-.64 1.06.07 1.61 1.09 1.61 1.09.94 1.6 2.46 1.14 3.06.87.1-.68.37-1.14.66-1.4-2.33-.27-4.78-1.17-4.78-5.18 0-1.15.41-2.08 1.08-2.82-.11-.27-.47-1.33.1-2.78 0 0 .88-.28 2.89 1.08a10 10 0 0 1 5.26 0c2-1.36 2.88-1.08 2.88-1.08.58 1.45.22 2.51.11 2.78.67.74 1.08 1.67 1.08 2.82 0 4.02-2.46 4.9-4.8 5.16.38.33.71.97.71 1.96v2.9c0 .28.19.61.73.5A10.5 10.5 0 0 0 12 1.5z"/></svg>
+      Source on GitHub
+    </a>
+  </div>
+  <p class="fine">Free and MIT licensed. macOS 26 on Apple silicon. You bring an AI key.</p>
+
+    <figure class="x-fallback">
+    <p class="ctx">Cursor &middot; eval case 1</p>
+    <p class="said-line">&ldquo;<s>ok so</s> the hero section looks <s>kinda</s> cheap <s>honestly, like,</s> make it feel more premium, more like linear <s>or something</s>, and the buttons are <s>kind of</s> all over the place&rdquo;</p>
+    <p class="res">Redesign the hero section to feel premium and in the spirit of Linear, using restraint, generous whitespace, considered typography, and a single accent color. Align the buttons into a clear hierarchy with one primary and one secondary style, shared size, and grid‑aligned placement. Keep the existing content and functionality unchanged. Check it in the browser at phone and desktop width before you call it done.</p>
+    <p class="src">gpt-oss-120b &middot; 797 ms</p>
+  </figure>
+</div>
+<section class="story" id="story" aria-label="Story: a sloppy spoken request becomes an expert prompt, lands in the app, and the app's result transforms"></section>
+
+<section id="how">
+  <div class="wrap">
+    <p class="kicker">How it works</p>
+    <h2>Works like a <span style="white-space:nowrap">walkie-talkie.</span></h2>
+    <p class="sub">You talk the way you think. It hands your tool the request an expert would have typed.</p>
+    <div class="steps">
+      <div class="step">
+        <span class="key">fn</span>
+        <h3>Hold Fn and talk</h3>
+        <p>Your words show up as you say them. Speech is turned into text on your Mac by Apple's on-device model.</p>
+      </div>
+      <div class="step">
+        <span class="key">fn</span>
+        <h3>Let go</h3>
+        <p>The filler drops out and your words get sharpened into the terms people in that field use. It keeps what you asked for and adds nothing you didn't.</p>
+      </div>
+      <div class="step">
+        <span class="key">&#8984;V</span>
+        <h3>It lands where you are</h3>
+        <p>Pasted into the text box you were in, then your clipboard is put back. Hold Ctrl as well to paste just your words, and press Esc to cancel.</p>
+      </div>
+    </div>
+
+    <div class="targets" aria-label="What it writes in each kind of app">
+      <div><b>Claude Code, Cursor, Codex</b>A brief for a coding agent: what's wrong, what it should feel like, what to leave alone.</div>
+      <div><b>ChatGPT, Claude</b>A clear question with the context it needs.</div>
+      <div><b>Midjourney, Flux, Ideogram</b>An image prompt in the order those models read.</div>
+      <div><b>Veo in Flow, Kling, Runway</b>Shot language: camera move, light, what happens.</div>
+      <div><b>Suno, Udio</b>A style line, the way those tools expect it.</div>
+      <div><b>Slack, Mail, Messages</b>The message itself, cleaned up and ready to send.</div>
+    </div>
+
+    <div class="variety">
+      <p class="kicker">It reads the room</p>
+      <p class="said-line">&ldquo;make it look premium and smooth, <s>like</s> morph <s>or something</s>&rdquo;</p>
+      <div class="trio">
+        <article>
+          <div class="ctx">Cursor &middot; Ledger, fintech dashboard</div>
+          <p>Make the fintech dashboard feel premium and fluid. Use a calm, dense visual style with precise alignment, a quiet neutral palette plus one brand accent, and smooth motion such as <mark>a row expanding into detail</mark>, <mark>charts tweening between ranges</mark>, or <mark>numbers counting up on change</mark>. Choose the option that best fits the existing layout and data. Verify the result with a screenshot before marking it done.</p>
+        </article>
+        <article>
+          <div class="ctx">Cursor &middot; Starfall, game landing page</div>
+          <p>Make the Starfall game landing page feel premium and smooth. Aim for a <mark>cinematic key-art look</mark> with dramatic lighting, bold display type, and a clean, minimal layout, combined with fluid motion such as <mark>scroll-scrubbed scenes</mark>, subtle parallax depth, or a gentle fade-and-rise reveal. Keep the existing content and layout unchanged. Choose the option(s) that best match this feel and show a screenshot or play-test before marking it complete.</p>
+        </article>
+        <article>
+          <div class="ctx">Cursor &middot; portfolio site</div>
+          <p>Make the home page of my portfolio feel premium and fluid. Aim for <mark>editorial typography</mark> with generous whitespace and confident, restrained motion, or smooth page transitions such as a <mark>shared-element morph</mark> or a scroll-linked reveal. Keep the existing layout and content unchanged. Choose the option that best fits and show a screenshot before finalizing.</p>
+        </article>
+      </div>
+      <p class="sub" style="margin-top:20px;font-size:15px">Same sentence, three projects. The window title tells it what you're working on, so each one gets its own set of options. gpt-oss-120b, eval cases 20 to 22.</p>
+    </div>
+  </div>
+</section>
+
+<section id="modes">
+  <div class="wrap">
+    <p class="kicker">Modes</p>
+    <h2>Pick how much help you want.</h2>
+    <p class="sub">Switch any time in Settings. Cracked is the default.</p>
+    <div class="modes">
+      <div class="mode">
+        <h3>Unslop</h3>
+        <p class="tag">Cleans up your words. Nothing added.</p>
+        <p class="said"><s>uh</s> the checkout test is flaky it <s>like</s> passes and then fails, <s>no wait</s>, it fails only on CI, figure out why</p>
+        <p class="res">The checkout test is flaky; it passes locally but fails on CI. Figure out why.</p>
+        <p class="src">eval case 9, 2026-12-19 run</p>
+      </div>
+      <div class="mode on">
+        <h3>Cracked</h3>
+        <p class="tag">Says it like an expert. The default.</p>
+        <p class="said"><s>um</s> so the jump feels super floaty, <s>like</s> he just hangs up there forever, and the landing is <s>kind of</s> meh, fix it</p>
+        <p class="res">The jump feels floaty and the player hangs at the top too long, and the landing feels meh. Make the jump feel snappier and weightier and give the landing more impact, using the game-feel options that fit: a faster fall than rise, variable jump height, a landing squash or dust puff, and a satisfying landing sound. Keep the rest of the platformer mechanics unchanged and play-test the result before marking it done.</p>
+        <p class="src">eval case 3, 2026-12-20 run</p>
+      </div>
+      <div class="mode">
+        <h3>Tryhard</h3>
+        <p class="tag">The full detailed version.</p>
+        <p class="res" style="color:var(--ink-2)">For the big jobs: the goal, the context it can see, the edges, and what done looks like, laid out for an agent that's about to work for an hour. Longer and slower to write, so it's opt-in.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="areas">
+  <div class="wrap">
+    <p class="kicker">Works in every area</p>
+    <h2>It knows the words you don't.</h2>
+    <p class="sub">Ten built-in packs, each a markdown file of how experts in that field talk. Every example below is a real output from the eval. Struck words are the filler the engine found.</p>
+    <div class="areas">
+      <article class="card">
+        <header><h3>Coding</h3><span class="where">Terminal</span></header>
+        <p class="said">the login thing is broken again, it <s>like</s> logs me in and then just sends me straight back to the login page, I think it's the cookie thing maybe? not sure</p>
+        <p class="res">After I log in, the app redirects me straight back to the login page. Find the root cause and fix it so I stay logged in, and show me how you verified the fix.</p>
+        <p class="src">Your guess at the cause stays out. The agent can see the code; you can't. &middot; 525 ms</p>
+      </article>
+      <article class="card">
+        <header><h3>Web design</h3><span class="where">Claude</span></header>
+        <p class="said">the cards when you scroll they like jump in weird and it feels janky, can you make it smoother, <s>um</s>, not too much though</p>
+        <p class="res">The cards jump in awkwardly when scrolling. Make the reveal feel smooth and calm, without adding excessive motion. Keep the existing layout and content unchanged. Find the root cause of the jank and show how you verified the fix.</p>
+        <p class="src">gpt-oss-120b &middot; 537 ms</p>
+      </article>
+      <article class="card">
+        <header><h3>Native UI</h3><span class="where">Terminal</span></header>
+        <p class="said">make the app's UI minimal and clean like Wispr Flow, Swift style, clear, intuitive, conveys value</p>
+        <p class="res">Make the app's UI minimal and clean, matching the Wispr Flow feel with Swift-style conventions. Use native macOS controls, a tiny floating element that appears only while working, and ensure the primary action is obvious and the first screen immediately shows the app's value. Keep the existing screens and behavior, and verify the result with screenshots in both light and dark mode.</p>
+        <p class="src">gpt-oss-120b &middot; 398 ms</p>
+      </article>
+      <article class="card">
+        <header><h3>Game dev</h3><span class="where">Cursor &middot; Godot</span></header>
+        <p class="said">the coin pickup feels <s>kinda</s> flat, make it satisfying</p>
+        <p class="res">The coin pickup feels flat and unremarkable. Make it satisfying by adding one or more of these game-feel tools: a brief pop-scale animation with easing, a satisfying chime or coin jingle, a burst of spark particles, and a subtle camera shake or screen flash. Keep the existing scoring and inventory logic unchanged and play-test the result before marking it done.</p>
+        <p class="src">gpt-oss-120b &middot; 473 ms</p>
+      </article>
+      <article class="card">
+        <header><h3>Roblox</h3><span class="where">Roblox Studio</span></header>
+        <p class="said"><s>yo chat</s> <s>look at this</s>, the sword is <s>so bad</s> <s>bro</s>, <s>like</s> when I hit the guy nothing happens, make it feel like a real game, <s>like actually</s> good, <s>it's so bad</s></p>
+        <p class="res">My sword hits feel like nothing happens when I hit someone. Make combat feel impactful, like a real game, using the game-feel tools that fit: hit-stop, a hit flash on the target, knockback, a punchy hit sound, a clear swing, and a small camera shake. Keep everything else about the sword as it is. Test it in Play mode.</p>
+        <p class="src">qwen-3.8-27b, the optional quality model &middot; 791 ms &middot; slop score 44</p>
+      </article>
+      <article class="card">
+        <header><h3>Image</h3><span class="where">Midjourney</span></header>
+        <p class="said">a cozy coffee shop like at night, rainy outside, <s>kinda</s> moody, warm lights, for my desktop wallpaper</p>
+        <p class="res">A cozy coffee shop at night, rain streaming down the windows, warm interior lights casting soft glows, moody low-key atmosphere, wide view with the shop framed off-center for a desktop wallpaper --ar 16:9</p>
+        <p class="src">"Desktop wallpaper" became --ar 16:9 &middot; 394 ms</p>
+      </article>
+      <article class="card">
+        <header><h3>Video</h3><span class="where">Veo in Flow</span></header>
+        <p class="said"><s>like</s> a drone shot flying over tokyo at night, slow, neon everywhere, <s>kinda</s> blade runner, and then it goes down to a guy standing in the rain</p>
+        <p class="res">Aerial flyover of Tokyo at night, slow forward drift over neon-lit skyscrapers and rain-slick streets, then a descending crane move down to a lone man standing in the rain, wet street reflections and a moody, cyber-punk glow.</p>
+        <p class="src">gpt-oss-120b &middot; 315 ms</p>
+      </article>
+      <article class="card">
+        <header><h3>Music</h3><span class="where">Suno</span></header>
+        <p class="said">make a chill lofi beat for studying, <s>kinda</s> sad but cozy, rain sounds maybe, no vocals</p>
+        <p class="res">lo-fi hip hop, melancholic, soft piano and warm keys, rain ambience, instrumental, laid-back</p>
+        <p class="src">Written as a Suno style line &middot; 404 ms</p>
+      </article>
+      <article class="card">
+        <header><h3>Writing</h3><span class="where">Slack</span></header>
+        <p class="said">hey <s>um</s> tell Sam that the demo is moved to Thursday at 3, and he should bring the new build, thanks</p>
+        <p class="res">Hey Sam, the demo is moved to Thursday at 3, and please bring the new build. Thanks.</p>
+        <p class="src">In a chat app you get the message itself &middot; 2026-12-19 run &middot; 434 ms</p>
+      </article>
+      <article class="card">
+        <header><h3>Agents</h3><span class="where">Terminal</span></header>
+        <p class="said">just make the app great, swarm, do subagents, your job is to execute the code, my job is to write slop prompts, be fast, I want to see what's going on</p>
+        <p class="res">Make the app great, working fast and on your own. Start with a brief three-line plan of the biggest wins, then run independent parts in parallel subagents. Execute the needed code without checking in, and post a one-line update when each subagent starts and finishes so I can see what's happening.</p>
+        <p class="src">gpt-oss-120b &middot; 711 ms</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="numbers">
+  <div class="wrap">
+    <p class="kicker">Numbers</p>
+    <h2>What we measured, and on how many.</h2>
+    <p class="sub">Every number here comes from the eval files in the repo, and <code>slop eval</code> re-runs them. Times are model time over the network from a Mac in December 2026. They leave out speech and the paste.</p>
+
+    <div class="stats">
+      <div class="stat">
+        <h3>Median prompt length</h3>
+        <div class="big"><span class="was">407</span>227<small>chars</small></div>
+        <p>Same 12 sloppy requests, first packs against today's. Shorter because it now writes a brief and leaves the how to your agent.</p>
+        <div class="src">gpt-oss-120b low &middot; n = 12 &middot; Dec 19 vs Dec 20</div>
+      </div>
+      <div class="stat">
+        <h3>Prompts that failed the check</h3>
+        <div class="big"><span class="was">8/12</span>0/22</div>
+        <p>A check runs before every paste. It catches invented numbers, made-up code names, headings and padding. Invented numbers alone went from 6 of 12 to 0 of 22. A later 4-case rerun caught 2 slips in voice; the retry fixed both.</p>
+        <div class="src">gpt-oss-120b low, first pass &middot; n = 12 then 22</div>
+      </div>
+      <div class="stat">
+        <h3>Median time to the full prompt</h3>
+        <div class="big">465<small>ms</small></div>
+        <p>First text after 453 ms. 90% of prompts were done in 577 ms or less, counting the one retry when the check fails.</p>
+        <div class="src">Cerebras gpt-oss-120b low &middot; n = 22</div>
+      </div>
+    </div>
+
+    <div class="bake">
+      <h3>Four models, same 22 requests</h3>
+      <p>Each prompt goes through the check, with one retry. Failures are counted on the first pass. After the retry, every model got all 22 through.</p>
+      <table>
+        <thead><tr><th>model</th><th>median total</th><th>p90 incl. retry</th><th>median length</th><th>failed check, 1st pass</th></tr></thead>
+        <tbody>
+          <tr><td>gpt-oss-120b, low <span class="default">default</span></td><td><div class="bar"><i style="width:44px"></i><span class="num mono">465 ms</span></div></td><td class="num">577 ms</td><td class="num">313 chars</td><td class="num">0/22</td></tr>
+          <tr><td>gpt-oss-120b, medium</td><td><div class="bar dim"><i style="width:60px"></i><span class="num mono">631 ms</span></div></td><td class="num">856 ms</td><td class="num">286 chars</td><td class="num">0/22</td></tr>
+          <tr><td>qwen-3.8-27b</td><td><div class="bar dim"><i style="width:100px"></i><span class="num mono">1,050 ms</span></div></td><td class="num">2,004 ms</td><td class="num">338 chars</td><td class="num">2/22</td></tr>
+          <tr><td>inkling-2-small</td><td><div class="bar dim"><i style="width:89px"></i><span class="num mono">933 ms</span></div></td><td class="num">2,019 ms</td><td class="num">411 chars</td><td class="num">9/22</td></tr>
+        </tbody>
+      </table>
+      <p class="notyet">We kept gpt-oss-120b on low as the default because it stays under a second. qwen-3.8-27b reads closest to how a person would write the brief, so it's there if you'd trade half a second for it. The engine itself routes and builds each request in under half a millisecond (0.37 ms cold, 0.085 ms warm).</p>
+      <p class="notyet">Not measured yet: a blind judge comparing what the raw request and the translated one actually build. That's next, and it will land here with the files to re-run it.</p>
+    </div>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap">
+    <p class="kicker">Privacy</p>
+    <h2>Your voice stays on your Mac.</h2>
+    <p class="sub">There's no server of ours anywhere in this. The app talks to one place: the AI provider you picked.</p>
+    <div class="priv">
+      <div><h3>Speech is on-device</h3><p>Apple's speech model turns your voice into text on the Mac. No audio is uploaded.</p></div>
+      <div><h3>One call, your key</h3><p>Each prompt is one request from your Mac to your provider, with your own key. It carries the words you said plus the app name, window title and any text you selected.</p></div>
+      <div><h3>No analytics</h3><p>No account, no tracking, no usage pings. This website has none either.</p></div>
+      <div><h3>No file access</h3><p>It doesn't read your files. Reading a project's settings files for better context is a switch in Settings, off until you turn it on.</p></div>
+      <div><h3>Password fields are skipped</h3><p>If the focused field is a secure text field, nothing gets pasted.</p></div>
+      <div><h3>Clipboard managers skip it</h3><p>The pasted text is marked transient, and your old clipboard comes back right after.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="open">
+  <div class="wrap oss">
+    <div>
+      <p class="kicker">Open source</p>
+      <h2>MIT. Read every line.</h2>
+      <p>The app is Swift. The engine that routes your words and builds the request is Rust. What it knows lives in plain markdown packs, one per field, and anyone can write one.</p>
+      <p>To change what it knows, drop a pack in <code>~/.config/sloptranslate/packs/</code>. A pack with the same id as a built-in one replaces it.</p>
+      <p style="margin-top:26px"><a class="btn" href="https://github.com/slopTranslate/slopTranslate">github.com/slopTranslate</a></p>
+    </div>
+    <pre class="pack" aria-label="An excerpt from the Roblox pack"><span class="c">packs/roblox.md, trimmed</span>
+
+<b>## Vibe dictionary</b>
+- "sword feels bad" / "make it feel like a real game"
+  -> hit-stop, a hit flash on the target, knockback,
+     a punchy hit sound, a swing that reads clearly,
+     a small camera shake
+- "data doesn't save" / "coins reset"
+  -> progress that saves reliably on leave and on
+     shutdown, and loads back
+- "exploiters" / "people are cheating"
+  -> the server decides damage, currency and
+     rewards, never trusting the client</pre>
+  </div>
+</section>
+
+<section class="get" id="download">
+  <div class="wrap">
+    <h2>Go say something sloppy.</h2>
+    <p class="sub">Free, no account. You need macOS 26 on Apple silicon and a key from an AI provider. Cerebras is the default; Groq, OpenRouter, OpenAI and local servers work too.</p>
+    <div class="ctas">
+      <a class="btn solid" href="https://github.com/slopTranslate/slopTranslate/releases/latest">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Download for Mac
+      </a>
+      <a class="btn" href="https://github.com/slopTranslate/slopTranslate">Build from source</a>
+    </div>
+    <p class="anyway">The build isn't notarized by Apple yet, so the first launch gets blocked. Open <b>System Settings &rsaquo; Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>. You only do this once.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>slopTranslate. Open source, MIT. Nothing for sale.</span>
+    <nav>
+      <a href="https://github.com/slopTranslate/slopTranslate">GitHub</a>
+      <a href="https://github.com/slopTranslate/slopTranslate/releases/latest">Releases</a>
+      <a href="https://github.com/slopTranslate/slopTranslate/issues">Issues</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="x.js" defer></script>
+</body>
+</html>

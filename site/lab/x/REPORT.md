@@ -1,0 +1,46 @@
+# Option X, "One shot": report
+
+Open `site/lab/x/index.html` straight from disk. Videos: `site/lab/x-desktop.mp4` (1440×900, 31.7 s) and `site/lab/x-phone.mp4` (390×844 @2x, 32.3 s).
+`build-x.py` regenerates `index.html` from the live `site/index.html`: same page, with the hero swapped for the story. `x.js` builds the stage.
+
+## The story, beat by beat (timeline seconds at 1x, total 47.3; scroll maps to T)
+One black pill is the shared element. It is a single clip-path shape, keyframed through every state: dot, capsule, caption panel, prompt card, the app's input, and back.
+
+1. **Scene (0 to 1.9).** A Mac desktop (grain, menubar) and a "Cursor" window whose preview holds a cheap white landing page: Times, a crooked bevelled button, a tiny offset "Learn more", an X-box screenshot. The camera starts pushed in (scale 1.08, low). The headline drifts up and blurs out as the camera settles.
+2. **Fn held (1.0 to 5.8).** The pill grows from a dot into a capsule (back-ease), then into a caption panel. The fn keycap is lit. The live waveform runs on a smoothed voice envelope, with each word kicking it. Case 1's said line appears word by word at 0.14 s/word (blur-to-sharp rise).
+3. **Release (5.8 to 8.0).** The strikes draw. Each filler becomes an SVG goo blob (blur plus alpha-threshold matrix, with stdDeviation animated). Three head, neck and tail drip strands per filler fall with gravity (`y ∝ v^2.4`), fuse, then pinch off below the pill. The gaps close with FLIP: the survivors move from the measured "with filler" layout to a hidden "without filler" clone.
+4. **Morph (8.0 to 10.8).** The pill expands into a large card. Each survivor that matches a prompt word flies on an arc, with scale, blur and a crossfade at landing, into its place in the real prompt. The rest of the prompt materialises in reading order. "restraint", "generous whitespace", "considered typography" and "single accent color" get a glint sweep and an underline draw. A mono tag counts up to **797 ms** (case 1 `total_ms` 796.9).
+5. **Paste (11.2 to 12.8).** The card shrinks into the chat input, the pill dissolves into it, and the message posts. "Thinking" plays with a shimmer, while a light band passes over the preview.
+6. **Payoff (12.8 to 15.4).** A dark wash opens from the agent side. Element by element, each cheap element FLIP-morphs into its premium twin (same content): the type re-sets (Times to Inter Display, tight tracking), the buttons snap (back-ease) into primary and secondary on a 12-column grid that flashes on, the whitespace opens, the product frame rises, and one violet accent fills the primary button and glows. That violet is the only colour on scene 1.
+7. **Next use cases (15.4 to 43.4), about 3 beats each.** The pill detaches from the input and drops to a capsule. The next app is revealed through an **iris centred on the moving pill**, while the window frame morphs shape, the old pane dims and shrinks, and the title swaps.
+   - Roblox Studio (case 23): a floaty swing that does nothing, then the prompt, then wind-up, a strike, a **hit-stop freeze**, a white hit flash, sparks, a ring, knockback and a camera shake.
+   - Midjourney (case 16): the codex-generated cafe image resolves out of noise (noise fade, blur and desaturate to sharp).
+   - Suno (case 19): 64 music bars rise left to right in warm colour, with style tags from the prompt and a playhead.
+   - Slack (case 21): the message posts, then "Sam is typing…".
+8. **End (43.4 to 47.3).** The pill travels to centre and becomes the frame of the "slop" logo (cloned from the nav wordmark, clip reveal). Then the headline rises word by word, then the lede, then the CTAs open out of a capsule clip.
+
+Below the story: the full original page. h2s rise word by word with blur, blocks open out of a pill-shaped clip-path, struck words draw their strike (`::after`, WAAPI pseudoElement) and sag, and the table bars grow.
+
+## Techniques
+- `render(T)` is a pure function of T: reversible, and the scrubbing is eased (an exponential follow on scroll). Autoplay starts after 2.2 s idle in view by gently scrolling the page, and stops on any wheel, touch, key or pointer input. `?noauto` and `?nosmooth` are for tests.
+- The rail (01 to 05) is clickable for chapter jumps. A CSS `view-timeline` hairline progress bar shows where `animation-timeline` is supported. The story itself uses a rAF loop that runs only while it is in view.
+- Only transform, opacity, filter and clip-path are animated. Style writes are cached, so unchanged values are never written.
+- All content is verbatim from `evals/round2-runs/final-up.jsonl` (cases 1, 23, 16, 19, 21), including `‑`, `–ar 16:9` and `’`. The tokenizer asserts that it re-joins to the exact said line.
+- No-JS: the original static hero plus a case-1 said/prompt figure. Reduced motion: the stage snaps to the end states with a fade.
+- Font: Inter variable (OFL), vendored at `vendor/InterVariable.woff2` (344 KB, taken from a local copy). There is no CDN and no JS library.
+- The cafe image is `assets/cafe.jpg`, from `codex exec` with its built-in image tool (subscription), first try.
+
+## What I checked
+- Stills via `tools/shoot.mjs` (seeks T): about 60 frames across both sizes. Contact sheets from 12 stills per final video, plus full-size checks of the payoff, the drips, the card, the iris morph and the end frame.
+- Recorder `tools/record-x.mjs` (record.mjs with a speed profile): desktop 53.9 fps average, 7 gaps over 50 ms. Phone 55.1 fps, 6 gaps. Zero JS errors. That fps is the headless screencast rate, not a real-device measurement.
+- No-JS (scripts disabled) and reduced motion (emulated): both screenshotted and both render.
+- Self-critique, round 1. Weakest: the payoff's lower half (the glow pooled under a hard-edged frame) and the clipped chat bubble. Fixed with a masked product frame and the glow behind it. Also fixed: words lagging the pill, a too-short hit-stop, and slow entrances.
+- Self-critique, round 2. Weakest: a blank dark beat in the payoff (the wash arrived before the premium elements). Fixed by syncing them. The faint ghost text behind the end frame was fixed with a deeper dim.
+
+## Not verified / open
+- Only headless Chrome has been tested. Safari's SVG goo filter on HTML and real-device 60 fps are unverified.
+- The dark wash enters as a hard-edged black disc for about 0.4 s. It could be feathered with a second soft layer.
+- On phones the lower half of the screen is empty between captions in the later scenes.
+- Fast scrolling past the page sections catches the entrances mid-way (visible in the videos).
+- There's no fresh-eyes reviewer pass yet.
+- Next step: have the founder watch both MP4s, then a fresh reviewer compares them against WOW-BRIEF.md.
