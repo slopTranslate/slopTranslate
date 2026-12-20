@@ -42,8 +42,8 @@ ifeq ($(origin SIGN_ID),undefined)
   endif
 endif
 
-.PHONY: all filecheck run test unit preview clean sign identity
-all: filecheck $(APP)/Contents/Info.plist $(BIN) sign
+.PHONY: all resources filecheck run test unit preview clean sign identity
+all: filecheck $(APP)/Contents/Info.plist resources $(BIN) sign
 
 filecheck:
 	@./scripts/check-no-protected-files.sh
@@ -66,6 +66,12 @@ $(UNIT_BIN): $(SOURCES) $(VOCAB) $(TESTS) $(ENGINE_DEP) Makefile
 
 unit: filecheck $(UNIT_BIN)
 	@$(UNIT_BIN)
+
+# Brand art (see ../brand): app icon and the menu bar template glyphs.
+RESOURCES := Support/AppIcon.icns Support/menubar.png Support/menubar@2x.png Support/menubar-rec.png Support/menubar-rec@2x.png
+resources: $(RESOURCES)
+	@mkdir -p $(APP)/Contents/Resources
+	@cp $(RESOURCES) $(APP)/Contents/Resources/
 
 $(APP)/Contents/Info.plist: Support/Info.plist
 	@mkdir -p $(dir $@)

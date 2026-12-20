@@ -145,8 +145,13 @@ struct HubView: View {
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                SettleWave().stroke(Ink.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-                    .frame(width: 20, height: 7)
+                if let mark = MenuBarGlyph.mark {
+                    Image(nsImage: mark).resizable().renderingMode(.template).foregroundStyle(Ink.ink)
+                        .frame(width: 30, height: 15)
+                } else {
+                    SettleWave().stroke(Ink.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                        .frame(width: 20, height: 7)
+                }
                 Text("slopTranslate").font(Ink.text(13, .semibold)).foregroundStyle(Ink.ink)
             }
             .padding(.horizontal, 22)
@@ -530,23 +535,15 @@ private struct SetupPane: View {
 
 // MARK: - App icon
 
-/// The Dock icon while the main window is open (the app ships without an .icns): the brand wave on black.
+/// The Dock icon while the main window is open: the bundle's AppIcon.icns (../brand), the word "slop" cut through.
 @MainActor
 enum AppIcon {
-    static var view: some View { ZStack {
-        RoundedRectangle(cornerRadius: 186, style: .continuous)
-            .fill(Color(white: 0.039))
-            .overlay(RoundedRectangle(cornerRadius: 186, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 4))
-            .frame(width: 824, height: 824)
-        SettleWave().stroke(Color.white, style: StrokeStyle(lineWidth: 40, lineCap: .round, lineJoin: .round))
-            .frame(width: 520, height: 168)
-    }
-    .frame(width: 1024, height: 1024) }
+    static let image: NSImage? = Bundle.main.image(forResource: "AppIcon")
 
-    static let image: NSImage? = {
-        let r = ImageRenderer(content: view)
-        r.scale = 0.5
-        guard let cg = r.cgImage else { return nil }
-        return NSImage(cgImage: cg, size: NSSize(width: 512, height: 512))
-    }()
+    static var view: some View {
+        Group {
+            if let img = image { Image(nsImage: img).resizable().interpolation(.high) } else { Color.black }
+        }
+        .frame(width: 1024, height: 1024)
+    }
 }

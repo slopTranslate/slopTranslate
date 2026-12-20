@@ -3,7 +3,7 @@ import AppKit
 /// Menu bar icon + menu: open the main window, mode, stats, copy last result, each tab of the main window, Quit.
 @MainActor
 final class StatusBarController: NSObject, NSMenuDelegate {
-    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let settings = Settings.shared
     var openWindow: ((AppWindow) -> Void)?
     var statusLine: () -> String? = { nil }

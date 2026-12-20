@@ -252,9 +252,28 @@ enum WordLayout {
 // MARK: - Menu bar glyph
 
 enum MenuBarGlyph {
+    /// The logo glyph from the bundle (../brand/menubar*.svg): the word "slop" cut through, 36 x 18 pt.
+    /// Recording shows it as a solid plate with the word knocked out. Falls back to the drawn wave.
+    static func image(recording: Bool) -> NSImage {
+        if let img = Bundle.main.image(forResource: recording ? "menubar-rec" : "menubar") {
+            img.size = NSSize(width: 36, height: 18)
+            img.isTemplate = true
+            img.accessibilityDescription = recording ? "slopTranslate, listening" : "slopTranslate"
+            return img
+        }
+        return drawn(recording: recording)
+    }
+
+    /// The brand mark tinted for SwiftUI (sidebar header).
+    static var mark: NSImage? {
+        guard let img = Bundle.main.image(forResource: "menubar") else { return nil }
+        img.isTemplate = true
+        return img
+    }
+
     /// Template image: a wave on the left that resolves into a straight line, filling a 16 x 11 pt box with a
     /// 1.75 pt stroke so it holds its own next to system icons. Recording shortens the line and adds a solid dot.
-    static func image(recording: Bool) -> NSImage {
+    static func drawn(recording: Bool) -> NSImage {
         let size = NSSize(width: 18, height: 16)
         let img = NSImage(size: size, flipped: false) { rect in
             NSColor.black.setStroke()
