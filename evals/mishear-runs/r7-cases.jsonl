@@ -1,0 +1,8 @@
+{"id": "m03", "note": "m03", "app": "terminal", "said": "the cash isn't clearing after I deploy, so users still see the old site", "expect": ["cache"], "not": []}
+{"id": "r01", "note": "r01", "app": "terminal", "said": "Okay, so right now I can't use it anymore, but now it's still like, you can feel the taxes at being edited by, how is it happening then?", "expect": ["text"], "not": ["taxes"]}
+{"id": "r02", "note": "r02", "app": "cursor", "said": "Hey, um, Kenya make the object more bouncy?", "expect": ["can you", "Can you"], "not": ["Kenya"]}
+{"id": "t01", "note": "t01", "app": "chatgpt", "said": "I need to file my taxes before Friday, which forms do I need?", "expect": ["taxes"], "not": ["texts"]}
+{"id": "t02", "note": "t02", "app": "slack", "said": "we're opening an office in Kenya next month, draft a short announcement for the team", "expect": ["Kenya"], "not": ["can you"]}
+{"id": "h01", "note": "h01", "app": "terminal", "said": "the off token expires too fast, make it last a week", "expect": ["auth"], "not": ["off token"]}
+{"id": "h02", "note": "h02", "app": "cursor", "said": "the knave bar overlaps the hero on mobile", "expect": ["nav"], "not": ["knave"]}
+{"id": "h05", "note": "h05", "app": "terminal", "said": "the reddest cache is full, clear it", "expect": ["Redis"], "not": ["reddest"]}

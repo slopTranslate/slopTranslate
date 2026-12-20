@@ -409,12 +409,8 @@ pub fn apply_names(text: &str, dict: &[DictFix]) -> String {
     out
 }
 
-/// Verbs that follow a misheard "can you" ("Kenya make it bounce").
-const ASK_VERBS: &[&str] = &["make", "fix", "add", "change", "build", "write", "check", "run", "help", "do", "show", "tell",
-    "give", "put", "move", "remove", "update", "create", "try", "send", "explain", "set", "turn", "clean", "look", "find"];
-
 /// The transcript as they meant it, for the engine's own reading (routing, request kind, domain): their
-/// fixes applied, and "Kenya" before a verb read as "can you". The model still gets the words as heard.
+/// own fixes applied. The model still gets the words as heard.
 pub fn reading_text(t: &str, dict: &[DictFix]) -> String {
     let w: Vec<&str> = words(t);
     let mut out: Vec<String> = Vec::new();
@@ -429,11 +425,6 @@ pub fn reading_text(t: &str, dict: &[DictFix]) -> String {
                 i += hw.len();
                 continue 'outer;
             }
-        }
-        if norm(w[i]) == "kenya" && w[i].chars().last().is_some_and(char::is_alphanumeric) && w.get(i + 1).is_some_and(|n| ASK_VERBS.contains(&norm(n).as_str())) {
-            out.push(if w[i].starts_with('K') { "Can you".into() } else { "can you".into() });
-            i += 1;
-            continue;
         }
         out.push(w[i].to_string());
         i += 1;
@@ -528,9 +519,7 @@ mod tests {
     #[test]
     fn reading_text_is_what_they_meant() {
         let dict = vec![fx("taxes", "texts")];
-        assert_eq!(reading_text("Hey, um, Kenya make the object more bouncy?", &[]), "Hey, um, Can you make the object more bouncy?");
         assert_eq!(reading_text("an office in Kenya next month", &[]), "an office in Kenya next month");
-        assert_eq!(reading_text("we love Kenya. make it pop", &[]), "we love Kenya. make it pop");
         assert_eq!(reading_text("the taxes, they jump", &dict), "the texts, they jump");
     }
 

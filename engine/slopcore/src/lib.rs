@@ -589,7 +589,7 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
         Some(m) => Mode::parse(m).ok_or_else(|| format!("unknown mode '{m}' (literal|sharpen|expand)"))?,
     };
     let ctx = input.context.clone().unwrap_or_default();
-    // The engine reads what they meant (their dictionary, "Kenya make" = "can you make"); the model gets the
+    // The engine reads what they meant (their own fixes applied); the model gets the
     // words as heard plus the dictionary hint, and makes the fix in the text itself.
     let dict = learn::relevant(&ctx.dictionary, transcript);
     let read = learn::reading_text(transcript, &dict);

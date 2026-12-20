@@ -1,0 +1,10 @@
+[1/8] gpt-oss-120b (low) | m03 -> general / coding-agent / tweak ... [clean] 579 / 579 ms
+[2/8] gpt-oss-120b (low) | r01 -> general / coding-agent / question ... [clean] 654 / 654 ms
+[3/8] gpt-oss-120b (low) | r02 -> web-design / coding-agent / question ... [clean (local fallback)] 372 / 372 ms (guard retry 1479 ms, still failing)
+[4/8] gpt-oss-120b (low) | t01 -> general / chat / question ... [translate] 1385 / 1385 ms
+[5/8] gpt-oss-120b (low) | t02 -> writing / chat / message ... [translate] 876 / 892 ms (guard retry 209 ms, fixed)
+[6/8] gpt-oss-120b (low) | h01 -> general / coding-agent / tweak ... [translate] 396 / 396 ms
+[7/8] gpt-oss-120b (low) | h02 -> web-design / coding-agent / tweak ... [translate] 323 / 323 ms
+[8/8] gpt-oss-120b (low) | h05 -> general / coding-agent / tweak ... [translate] 335 / 335 ms
+[slop] gpt-oss-120b (low): 8 ok, 0 errors | median chars 58 | first 488 ms, total 488 ms, with retry 616 ms (p90 1851) | guard fail first pass 2/8, after retry 1/8
+[slop] wrote ../evals/mishear-runs/r7.jsonl
