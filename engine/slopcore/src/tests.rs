@@ -677,3 +677,72 @@ fn writing_builds_get_no_open_look_avoid_list_and_messages_get_no_type_menu() {
     assert_eq!(m.kind, ReqKind::Message);
     assert!(!m.system.contains("this type needs"), "a message is the text itself: no type menu");
 }
+
+// Fix pass after the round 2 blind review: the four regressions (up16, ho1/up32, up3, up15).
+
+#[test]
+fn image_parameters_need_two_hyphens_not_a_dash() {
+    let up16 = "A cozy coffee shop interior at night with rain on the windows, composed for a wide desktop wallpaper \u{2013}ar 16:9";
+    let i = guard_issues("a cozy coffee shop at night for my desktop wallpaper", up16, "build", "sharpen", "image");
+    assert!(i.iter().any(|x| x.contains("two plain hyphens") && x.contains("\"--ar\"")), "{i:?}");
+    let em = guard_issues("a cat", "A cat on a windowsill \u{2014}v 6 \u{2014}style raw", "build", "sharpen", "video");
+    assert!(em.iter().any(|x| x.contains("\"--v\"") && x.contains("\"--style\"")), "{em:?}");
+    // two hyphens pass; prose dashes ("cafe\u{2014}no people", "rain \u{2014} soft light") pass; coding targets are untouched
+    for ok in ["A cozy cafe at night --ar 16:9 --v 6", "A quiet cafe\u{2014}no people, just rain", "Rain on glass \u{2014} soft light, a still street"] {
+        assert!(!guard_issues("a cafe", ok, "build", "sharpen", "image").iter().any(|x| x.contains("hyphens")), "{ok}");
+    }
+    assert!(!guard_issues("a cafe", "Rain \u{2013}ar 16:9", "build", "sharpen", "coding-agent").iter().any(|x| x.contains("hyphens")));
+}
+
+#[test]
+fn keep_lines_name_content_and_function_not_the_stack() {
+    let ho1 = "Make the pricing page feel clean and in the spirit of Stripe. Keep all existing content, layout, and Tailwind classes unchanged.";
+    let i = guard_issues("make the pricing page feel more like stripe", ho1, "redesign", "sharpen", "coding-agent");
+    assert!(i.iter().any(|x| x.contains("\"tailwind\"") && x.contains("what this page shows or does")), "{i:?}");
+    let up32 = "Make the Starfall landing page feel premium. Keep the existing content, layout, and Tailwind styling unchanged.";
+    assert!(guard_issues("make it look premium and smooth", up32, "tweak", "sharpen", "coding-agent").iter().any(|x| x.contains("how it's built")));
+    assert!(guard_issues("restyle the cards", "Restyle the cards. Leave the components and props as they are.", "tweak", "sharpen", "coding-agent").iter().any(|x| x.contains("how it's built")));
+    // content and function keeps pass; the user's own words pass; literal mode keeps the user's words
+    assert!(guard_issues("redesign the hero", "Redesign the hero. Keep the existing styling.", "redesign", "sharpen", "coding-agent").iter().any(|x| x.contains("how it's built")));
+    // a scope fence on a small tweak passes ("keep all other styles", "existing styling" on a button tweak)
+    assert!(!guard_issues("make the navbar sticky", "Make the navbar sticky. Keep all other styles and content unchanged.", "tweak", "sharpen", "coding-agent").iter().any(|x| x.contains("how it's built")));
+    assert!(!guard_issues("redesign the hero", "Redesign the hero. Keep all other styling as it is.", "redesign", "sharpen", "coding-agent").iter().any(|x| x.contains("how it's built")));
+    let fine = "Make the hero feel premium. Keep the existing copy, links and sign-up working.";
+    assert!(!guard_issues("make the hero premium", fine, "redesign", "sharpen", "coding-agent").iter().any(|x| x.contains("how it's built")));
+    let said = "redesign the navbar but keep the tailwind classes";
+    assert!(!guard_issues(said, "Redesign the navbar and keep the Tailwind classes.", "redesign", "sharpen", "coding-agent").iter().any(|x| x.contains("how it's built")));
+    assert!(!guard_issues("restyle it keep the css", "Restyle it, keep the CSS.", "tweak", "literal", "coding-agent").iter().any(|x| x.contains("how it's built")));
+}
+
+#[test]
+fn picking_from_options_is_the_users_voice() {
+    let up3 = "Create a landing page for my coffee subscription. Offer two to three visual directions\u{2014}clean minimalist or warm handcrafted\u{2014}and let you pick the best fit.";
+    let i = guard_issues("build me a landing page for my coffee subscription thing", up3, "build", "sharpen", "coding-agent");
+    assert!(i.iter().any(|x| x.contains("\"let you pick\"") && x.contains("so I can pick")), "{i:?}");
+    for leak in ["Show me three directions and you can pick one.", "Sketch two options for you to choose from.", "Give me a few variants, you can choose the strongest."] {
+        assert!(guard_issues("make a logo", leak, "build", "sharpen", "coding-agent").iter().any(|x| x.contains("Fix the voice")), "{leak}");
+    }
+    // the user's own voice passes, and so does handing a real choice to the tool
+    for ok in ["Show me two or three directions and let me pick.", "Offer three options so I can pick one.", "Add caching; you can pick the library."] {
+        assert!(!guard_issues("make a logo", ok, "build", "sharpen", "coding-agent").iter().any(|x| x.contains("Fix the voice")), "{ok}");
+    }
+}
+
+#[test]
+fn literal_mode_keeps_the_corrected_part_word_for_word() {
+    let said = "uh the checkout test is flaky it like passes and then fails, no wait, it fails only on CI, figure out why";
+    let lost = guard_issues(said, "The checkout test is flaky; it passes and then fails on CI. Figure out why.", "fix", "literal", "coding-agent");
+    assert!(lost.iter().any(|x| x.contains("correction word for word") && x.contains("\"only\"")), "{lost:?}");
+    let kept = guard_issues(said, "The checkout test is flaky; it fails only on CI. Figure out why.", "fix", "literal", "coding-agent");
+    assert!(!kept.iter().any(|x| x.contains("correction")), "{kept:?}");
+    // "not" survives as a contraction; words before the correction don't count; sharpen mode is untouched
+    let s2 = "make the header blue, actually do not make it blue, make it green";
+    assert!(!guard_issues(s2, "Don't make the header blue; make it green.", "tweak", "literal", "coding-agent").iter().any(|x| x.contains("correction")));
+    assert!(guard_issues(s2, "Make the header green.", "tweak", "literal", "coding-agent").iter().any(|x| x.contains("\"not\"")));
+    assert!(!guard_issues("it only fails sometimes, actually it fails on CI", "It fails on CI.", "fix", "literal", "coding-agent").iter().any(|x| x.contains("correction")));
+    assert!(!guard_issues(said, "Find why the checkout test fails on CI.", "fix", "sharpen", "coding-agent").iter().any(|x| x.contains("correction")));
+    let mut li = input(said, serde_json::json!({}));
+    li.mode = Some("literal".into());
+    let sys = crate::build_request_with(&ps(), &li).unwrap().system;
+    assert!(sys.contains("final version word for word"), "the literal instruction asks for the correction verbatim");
+}

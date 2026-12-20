@@ -186,6 +186,102 @@ const META: &[&str] = &[
     "let you choose", "ask for a screenshot", "the assistant should", "ask the assistant", "pro touch",
 ];
 
+/// "you can pick" is fine on its own ("you can pick the library"); after an offer of options it means the user picks.
+const PICK_AFTER_OFFER: &[&str] = &["you can pick", "you can choose", "for you to choose", "for you to pick"];
+const OFFER_WORDS: &[&str] = &["options", "directions", "variants", "versions", "alternatives", "choices", "concepts", "mockups", "takes"];
+
+fn pick_after_offer(out_l: &str) -> Option<&'static str> {
+    for sent in outside_code(out_l).split(['.', '!', '?', '\n', ';']) {
+        if let Some(p) = PICK_AFTER_OFFER.iter().find(|p| crate::router::contains_word(sent, p)) {
+            let at = sent.find(*p).unwrap_or(0);
+            if OFFER_WORDS.iter().any(|o| crate::router::contains_word(&sent[..at], o)) {
+                return Some(p);
+            }
+        }
+    }
+    None
+}
+
+/// Midjourney-style parameter names. The tool only parses two plain hyphens ("--ar"), never a dash ("\u{2013}ar").
+const MJ_PARAMS: &[&str] = &["ar", "aspect", "v", "niji", "style", "s", "stylize", "chaos", "c", "q", "quality", "no", "weird", "w", "seed", "tile", "sref", "cref"];
+
+/// "\u{2013}ar" / "\u{2014}v" where a parameter belongs: dash after a space (or at the start), the name, then a space, digit or end.
+pub fn dashed_params(out: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let cs: Vec<char> = out.chars().collect();
+    for i in 0..cs.len() {
+        if !matches!(cs[i], '\u{2013}' | '\u{2014}') || (i > 0 && !cs[i - 1].is_whitespace()) {
+            continue;
+        }
+        let name: String = cs[i + 1..].iter().take_while(|c| c.is_ascii_alphabetic()).collect();
+        let after = cs.get(i + 1 + name.len()).copied();
+        if MJ_PARAMS.contains(&name.to_ascii_lowercase().as_str()) && after.map(|c| c.is_whitespace() || c.is_ascii_digit()).unwrap_or(true) {
+            found.push(format!("{}{}", cs[i], name));
+        }
+    }
+    found.dedup();
+    found
+}
+
+/// Stack words: naming them in a keep line freezes the how and blocks the change.
+const STACK_WORDS: &[&str] = &["tailwind", "css", "classes", "class names", "styles", "styling", "stylesheet", "components", "markup", "props", "hooks"];
+
+/// "keep the Tailwind classes unchanged": a keep line that names the implementation, which the user didn't say.
+fn keeps_impl(out_l: &str, said_l: &str, redesign: bool) -> Option<(String, &'static str)> {
+    for sent in outside_code(out_l).split(['.', '!', '?', '\n', ';']) {
+        let has_keep = ["keep", "keeping", "leave", "leaving", "preserve", "preserving", "don't change", "do not change", "don't touch"]
+            .iter()
+            .any(|k| crate::router::contains_word(sent, k));
+        if !has_keep {
+            continue;
+        }
+        // "styles"/"styling" alone is often a scope fence ("keep all other styling as it is"): only a redesign can't keep it
+        let soft_ok = redesign && !crate::router::contains_word(sent, "other");
+        if let Some(w) = STACK_WORDS
+            .iter()
+            .filter(|w| soft_ok || !matches!(**w, "styles" | "styling"))
+            .find(|w| crate::router::contains_word(sent, w) && !crate::router::contains_word(said_l, w))
+        {
+            return Some((sent.trim().chars().take(80).collect(), w));
+        }
+    }
+    None
+}
+
+/// Spoken self-corrections. In literal mode the words after the last one are the user's final version.
+const CORRECTIONS: &[&str] = &["no wait", "wait no", "actually", "i mean", "scratch that", "or rather", "sorry"];
+/// Words that flip the meaning when dropped from a correction.
+const CORRECTION_KEEP: &[&str] = &["only", "never", "always", "not"];
+
+/// (clause, word): a meaning word from the corrected part that the output lost.
+fn lost_correction(said_l: &str, out_l: &str) -> Option<(String, &'static str)> {
+    let mut last: Option<usize> = None;
+    for m in CORRECTIONS {
+        let mut start = 0;
+        while let Some(i) = said_l[start..].find(m) {
+            let a = start + i;
+            if said_l[..a].chars().next_back().map(|c| !c.is_alphanumeric()).unwrap_or(true)
+                && said_l[a + m.len()..].chars().next().map(|c| !c.is_alphanumeric()).unwrap_or(true)
+            {
+                last = Some(last.map_or(a + m.len(), |l: usize| l.max(a + m.len())));
+            }
+            start = a + m.len();
+        }
+    }
+    let tail = &said_l[last?..];
+    for w in CORRECTION_KEEP {
+        if !crate::router::contains_word(tail, w) {
+            continue;
+        }
+        let kept = crate::router::contains_word(out_l, w) || (*w == "not" && out_l.contains("n't"));
+        if !kept {
+            let clause = tail.split([',', '.', ';']).find(|c| crate::router::contains_word(c, w)).unwrap_or(tail).trim();
+            return Some((clause.chars().take(80).collect(), w));
+        }
+    }
+    None
+}
+
 /// Root-cause and debugging talk: only for things that are broken.
 const ROOT_CAUSE: &[&str] = &["root cause", "find why", "identify why", "figure out why", "find out why", "investigate why", "diagnose", "what's causing", "what is causing"];
 
@@ -492,7 +588,41 @@ pub fn check(input: &CheckInput) -> CheckOutput {
     if kind != "message" {
         let old: &[&str] = &["let the agent", "the agent should", "ask the agent", "ask you to", "let you pick", "let you choose", "let the tool", "the tool should", "ask the tool", "ask for a screenshot"];
         if let Some(p) = META.iter().filter(|p| GUARD2 || old.contains(p)).find(|p| crate::router::contains_word(&out_l, p)) {
-            issues.push(format!("Fix the voice (\"{p}\"): talk to the tool as \"you\" in the user's voice, and don't write instructions about the prompt."));
+            if p.starts_with("let you") {
+                issues.push(format!("Fix the voice (\"{p}\"): the user is the one who picks, so write \"so I can pick\" (the user is \"I\", the tool is \"you\")."));
+            } else {
+                issues.push(format!("Fix the voice (\"{p}\"): talk to the tool as \"you\" and write the user as \"I\" or \"me\", and don't write instructions about the prompt."));
+            }
+        } else if let Some(p) = pick_after_offer(&out_l) {
+            issues.push(format!("Fix the voice (\"{p}\"): the user picks from the options, so write \"so I can pick\" (the user is \"I\", the tool is \"you\")."));
+        }
+    }
+
+    // keep content and function, never the stack: "keep the Tailwind classes unchanged" blocks the change
+    if kind != "message" && mode != "literal" {
+        if let Some((sent, w)) = keeps_impl(&out_l, &said.to_lowercase(), kind == "redesign") {
+            issues.push(format!(
+                "Drop \"{sent}\": \"{w}\" is how it's built, and freezing it blocks the change asked for. Change the look freely; if something must stay, name it by what this page shows or does, never by how it's built."
+            ));
+        }
+    }
+
+    // image and video tools parse parameters only with two plain hyphens
+    if matches!(input.target.as_deref().unwrap_or("").to_ascii_lowercase().as_str(), "image" | "video") {
+        let d = dashed_params(out);
+        if !d.is_empty() {
+            issues.push(format!(
+                "Write the parameter{} with two plain hyphens ({}): the tool ignores a parameter after a dash.",
+                if d.len() > 1 { "s" } else { "" },
+                d.iter().map(|x| format!("\"--{}\" not \"{x}\"", x.chars().skip(1).collect::<String>())).collect::<Vec<_>>().join(", ")
+            ));
+        }
+    }
+
+    // literal mode: the user's final version after "no wait" / "actually" survives word for word
+    if mode == "literal" {
+        if let Some((clause, w)) = lost_correction(&said.to_lowercase(), &out_l) {
+            issues.push(format!("Keep the user's correction word for word: they said \"{clause}\", so keep \"{w}\"."));
         }
     }
 
