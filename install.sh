@@ -11,6 +11,7 @@
 #   SLOP_VERSION=0.1.0  install a specific release instead of the latest
 #   SLOP_NO_OPEN=1      install but don't open the app
 #   SLOP_REPO=owner/x   download from a fork
+#   SLOP_URL=url        download the zip from anywhere else (a mirror, or a local test server)
 set -eu
 
 REPO="${SLOP_REPO:-slopTranslate/slopTranslate}"
@@ -36,7 +37,9 @@ else
 fi
 mkdir -p "$DIR" || fail "can't create $DIR"
 
-if [ -n "${SLOP_VERSION:-}" ]; then
+if [ -n "${SLOP_URL:-}" ]; then
+  URL="$SLOP_URL"
+elif [ -n "${SLOP_VERSION:-}" ]; then
   URL="https://github.com/$REPO/releases/download/v${SLOP_VERSION#v}/slopTranslate.zip"
 else
   URL="https://github.com/$REPO/releases/latest/download/slopTranslate.zip"
