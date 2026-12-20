@@ -11,30 +11,41 @@ struct SettingsView: View {
     @State private var globeOK = GlobeKeySetting.isDoNothing
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var editingModel = false
-    @State private var hasKey = KeyStore.load() != nil
+    @State private var keyTick = 0          // bumps after a save so key-dependent rows re-read the key files
+    @State private var localModels: [String]? = nil
+    @State private var probing = false
     var previewEditing = false
 
-    /// The provider as a name: "Cerebras" for api.cerebras.ai, otherwise the host.
-    private var provider: String {
-        let host = URL(string: settings.baseURL)?.host ?? settings.baseURL
-        for (needle, name) in [("cerebras", "Cerebras"), ("openai", "OpenAI"), ("groq", "Groq"), ("openrouter", "OpenRouter"),
-                               ("together", "Together"), ("fireworks", "Fireworks"), ("localhost", "Local"), ("127.0.0.1", "Local")]
-        where host.contains(needle) { return name }
-        return host
-    }
+    private var provider: String { settings.provider.name }
+    private var hasKey: Bool { _ = keyTick; return settings.provider.isLocal || KeyStore.hasKey(settings.provider) }
 
     /// "Connected" once a test (or onboarding's key check) passed for this exact base URL + model.
     private var status: String {
         guard hasKey else { return "No API key" }
+        if settings.model.isEmpty { return "No model" }
         return UserDefaults.standard.string(forKey: "ui.verifiedModel") == "\(settings.baseURL)|\(settings.model)"
-            ? "Connected" : "Key saved"
+            ? "Connected" : (settings.provider.isLocal ? "Local" : "Key saved")
+    }
+
+    /// The other providers a request falls back to, in order (only those with a key or a local model).
+    private var failoverNames: [String] {
+        _ = keyTick
+        return ModelRouter.chain(settings: settings).map(\.provider).filter { $0 != settings.provider }.map(\.name)
+    }
+
+    private func urlBinding(_ p: ProviderID) -> Binding<String> {
+        Binding(get: { settings.baseURL(p) }, set: { settings.setBaseURL($0, for: p) })
+    }
+    private func modelBinding(_ p: ProviderID) -> Binding<String> {
+        Binding(get: { settings.hasCustomModel(p) || p.defaultModel.isEmpty ? settings.model(p) : "" },
+                set: { settings.setModel($0, for: p) })
     }
 
     private var modelRow: some View {
         HStack(spacing: 0) {
             Text(provider).foregroundStyle(Ink.ink)
             Text("  ·  ").foregroundStyle(Ink.tertiary)
-            Text(settings.model).font(Ink.mono(12)).foregroundStyle(Ink.secondary)
+            Text(settings.model.isEmpty ? "no model" : settings.model).font(Ink.mono(12)).foregroundStyle(Ink.secondary)
             Text("  ·  ").foregroundStyle(Ink.tertiary)
             Circle().fill(status == "No API key" ? Color.clear : Ink.ink)
                 .overlay(Circle().strokeBorder(Ink.secondary, lineWidth: status == "No API key" ? 1 : 0))
@@ -85,16 +96,48 @@ struct SettingsView: View {
                     modelRow
                     if editingModel {
                         VStack(alignment: .leading, spacing: 10) {
-                            labeled("API key") {
-                                HStack(spacing: 8) {
-                                    InkField(placeholder: "Paste a key to replace it", text: $key, secure: true, onSubmit: saveKey)
-                                    Button("Save", action: saveKey)
-                                        .buttonStyle(InkButtonStyle(prominent: !key.isEmpty, compact: true))
-                                        .disabled(key.isEmpty)
+                            labeled("Provider") {
+                                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
+                                    ForEach(ProviderID.allCases) { p in providerTile(p) }
                                 }
                             }
-                            labeled("Base URL") { InkField(placeholder: Settings.defaultBaseURL, text: $settings.baseURL) }
-                            labeled("Model") { InkField(placeholder: Settings.defaultModel, text: $settings.model) }
+                            if settings.provider == .cerebras {
+                                labeled("Tier") {
+                                    HStack(spacing: 6) { ForEach(CerebrasTier.allCases) { tierTile($0) } }
+                                }
+                            }
+                            if !settings.provider.isLocal {
+                                labeled("API key") {
+                                    HStack(spacing: 8) {
+                                        InkField(placeholder: hasKey ? "Paste a key to replace it" : "Paste your \(provider) key",
+                                                 text: $key, secure: true, onSubmit: saveKey)
+                                        Button("Save", action: saveKey)
+                                            .buttonStyle(InkButtonStyle(prominent: !key.isEmpty, compact: true))
+                                            .disabled(key.isEmpty)
+                                    }
+                                }
+                            }
+                            labeled("Base URL") {
+                                InkField(placeholder: settings.provider.defaultBaseURL.isEmpty ? "https://…/v1" : settings.provider.defaultBaseURL,
+                                         text: urlBinding(settings.provider))
+                            }
+                            labeled("Model") {
+                                HStack(spacing: 8) {
+                                    InkField(placeholder: settings.provider == .cerebras ? settings.cerebrasTier.model : settings.provider.modelPlaceholder,
+                                             text: modelBinding(settings.provider))
+                                    if settings.provider.isLocal {
+                                        Button(probing ? "Looking…" : "Find", action: probeLocal)
+                                            .buttonStyle(InkButtonStyle(prominent: false, compact: true))
+                                            .disabled(probing)
+                                    }
+                                }
+                            }
+                            if settings.provider.isLocal, let models = localModels {
+                                Text(models.isEmpty ? "\(provider) isn't running at \(settings.baseURL)."
+                                                    : "Running · \(models.prefix(4).joined(separator: ", "))\(models.count > 4 ? " …" : "")")
+                                    .font(Ink.text(12)).foregroundStyle(Ink.secondary).lineLimit(2)
+                                    .padding(.leading, 76)
+                            }
                             HStack(spacing: 12) {
                                 Color.clear.frame(width: 64, height: 1)
                                 Button(testing ? "Testing…" : "Test connection", action: test)
@@ -102,17 +145,33 @@ struct SettingsView: View {
                                     .disabled(testing)
                                 Text(testResult).font(Ink.text(13)).foregroundStyle(Ink.secondary).lineLimit(2)
                                 Spacer(minLength: 0)
-                                if settings.baseURL != Settings.defaultBaseURL || settings.model != Settings.defaultModel {
+                                if settings.provider != .cerebras || settings.baseURL != Settings.defaultBaseURL || settings.hasCustomModel(.cerebras) {
                                     Button("Reset to Cerebras") {
-                                        settings.baseURL = Settings.defaultBaseURL
-                                        settings.model = Settings.defaultModel
+                                        settings.setBaseURL("", for: .cerebras)
+                                        settings.setModel("", for: .cerebras)
+                                        settings.provider = .cerebras
+                                        testResult = ""
                                     }
                                     .buttonStyle(.plain).font(Ink.text(13)).foregroundStyle(Ink.secondary)
                                 }
                             }
-                            (Text("Key stored in ") + Text("~/.config/sloptranslate/key").font(Ink.mono(12)))
-                                .font(Ink.text(13)).foregroundStyle(Ink.tertiary)
-                                .padding(.leading, 76)
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("Fail over when busy").font(Ink.text(13)).foregroundStyle(Ink.ink)
+                                    Text(failoverNames.isEmpty
+                                         ? "Add a second key (Groq is free) and a rate limit never costs you a prompt."
+                                         : "On a rate limit or outage, tries \(failoverNames.joined(separator: ", ")).")
+                                        .font(Ink.text(12)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: 16)
+                                InkSwitch(isOn: $settings.failover)
+                            }
+                            .padding(.leading, 76)
+                            if !settings.provider.isLocal {
+                                Text("Key stored in \(Text(keyPath).font(Ink.mono(12)))")
+                                    .font(Ink.text(13)).foregroundStyle(Ink.tertiary)
+                                    .padding(.leading, 76)
+                            }
                         }
                         .transition(.opacity.combined(with: .move(edge: .top)))
                     }
@@ -188,18 +247,81 @@ struct SettingsView: View {
         .buttonStyle(.plain)
     }
 
+    private var keyPath: String {
+        settings.provider == .cerebras ? "~/.config/sloptranslate/key" : "~/.config/sloptranslate/keys/\(settings.provider.rawValue)"
+    }
+
+    /// Same tile language as the hotkey tiles: hairline card, wash + ink border when picked.
+    private func choiceTile(title: String, detail: String, on: Bool, dot: Bool? = nil, action: @escaping () -> Void) -> some View {
+        Button { withAnimation(Ink.quick) { action() } } label: {
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 5) {
+                    Text(title).font(Ink.text(12, .medium)).foregroundStyle(Ink.ink).lineLimit(1)
+                    if let dot {
+                        Circle().fill(dot ? Ink.ink : Color.clear)
+                            .overlay(Circle().strokeBorder(Ink.tertiary, lineWidth: dot ? 0 : 1))
+                            .frame(width: 5, height: 5)
+                    }
+                }
+                Text(detail).font(Ink.text(10)).foregroundStyle(Ink.tertiary).lineLimit(1)
+            }
+            .padding(.horizontal, 9)
+            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(on ? Ink.wash : .clear))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(on ? Ink.ink.opacity(0.8) : Ink.hairline, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func providerTile(_ p: ProviderID) -> some View {
+        _ = keyTick
+        let ready = p.isLocal ? nil : Optional(KeyStore.hasKey(p))  // filled dot = key saved
+        return choiceTile(title: p.name, detail: p.blurb, on: settings.provider == p, dot: ready) {
+            settings.provider = p
+            testResult = ""
+            localModels = nil
+            if p.isLocal { probeLocal() }
+        }
+    }
+
+    private func tierTile(_ t: CerebrasTier) -> some View {
+        choiceTile(title: t.title, detail: t.blurb, on: settings.cerebrasTier == t && !settings.hasCustomModel(.cerebras)) {
+            settings.setModel("", for: .cerebras)
+            settings.cerebrasTier = t
+        }
+    }
+
+    /// Local servers: list their models, and fill the model name when it's empty.
+    private func probeLocal() {
+        let p = settings.provider
+        probing = true
+        Task {
+            let models = await LLMClient(config: .init(endpoint: settings.endpoint(p))).listModels()
+            localModels = models ?? []
+            if settings.model(p).isEmpty, let first = models?.first { settings.setModel(first, for: p) }
+            probing = false
+        }
+    }
+
     private func saveKey() {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        if KeyStore.save(trimmed) { hasKey = true; testResult = "Key saved" } else { testResult = "Couldn't save the key" }
+        testResult = KeyStore.save(trimmed, for: settings.provider) ? "Key saved" : "Couldn't save the key"
+        keyTick += 1
         key = ""
     }
 
     private func test() {
-        guard let apiKey = KeyStore.load() else { testResult = "No key saved"; return }
+        let ep = settings.endpoint(settings.provider)
+        guard ModelRouter.isUsable(ep) else {
+            testResult = ep.model.isEmpty ? "Name a model first" : (ep.baseURL.isEmpty ? "Add a base URL" : "No key saved")
+            return
+        }
         testing = true
         testResult = ""
-        let client = LLMClient(config: .init(baseURL: settings.baseURL, model: settings.model, apiKey: apiKey))
+        let client = LLMClient(config: .init(endpoint: ep, firstTokenTimeout: 8))
         Task {
             do {
                 let r = try await client.stream(system: "Reply with one word.", user: "Say ok.", maxTokens: 16) { _ in }

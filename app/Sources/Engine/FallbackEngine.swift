@@ -52,6 +52,9 @@ struct FallbackEngine: PromptEngine {
         return Self.vocabulary.filter { o.contains($0) && !s.contains($0) }.prefix(4).map { $0 }
     }
 
+    /// No guard in the Swift fallback: the Rust engine owns those rules.
+    func check(said: String, output: String, request: EngineRequest, context: String) -> [String] { [] }
+
     private func system(mode: Mode, domains: [String], target: String) -> String {
         let job: String
         switch mode {

@@ -4,13 +4,20 @@ import Carbon.HIToolbox
 /// Push-to-talk via a CGEventTap. Hold Fn (or Right Option) to talk; add Ctrl for raw dictation; Esc cancels.
 /// Fn events are swallowed so the system emoji picker / input-source switch never fires during dictation;
 /// a quick tap (< minHold) is re-posted so the user's normal Fn tap behaviour keeps working.
+/// Fn+Z (while an undo is armed) swaps the last pasted prompt back to the user's own words.
 final class HotkeyMonitor {
-    enum Event { case down, up(raw: Bool), cancel, tap }
+    enum Event { case down, up(raw: Bool), cancel, tap, undo }
 
     var onEvent: ((Event) -> Void)?
     /// True while the controller is recording or processing, so Esc can cancel it.
     var isBusy: () -> Bool = { false }
     var choice: HotkeyChoice = .fn
+    /// True for ~10 s after a paste: Fn+Z then means "back to my words" instead of cancelling.
+    var canUndo: () -> Bool = { false }
+    /// Every other key the user types (disarms the undo, so Cmd+Z can only ever take back our own paste).
+    var onOtherKey: (() -> Void)?
+    /// The key that types "z" in the current layout, looked up once at start.
+    private var undoKey = kVK_ANSI_Z
 
     private var tap: CFMachPort?
     private var held = false
@@ -27,6 +34,7 @@ final class HotkeyMonitor {
     func start() -> Bool {
         if tap != nil { return true }
         guard AXIsProcessTrusted() else { return false }
+        undoKey = UndoPaste.keyCode(for: "z") ?? kVK_ANSI_Z
         let mask = (1 << CGEventType.flagsChanged.rawValue) | (1 << CGEventType.keyDown.rawValue)
         let me = Unmanaged.passUnretained(self).toOpaque()
         let callback: CGEventTapCallBack = { _, type, event, info in
@@ -62,6 +70,12 @@ final class HotkeyMonitor {
                 onEvent?(.cancel)
                 return nil
             }
+            if held, code == undoKey, canUndo() {
+                held = false
+                onEvent?(.undo)
+                return nil
+            }
+            if !held { onOtherKey?() }
             if held {  // Fn+arrow, Option+letter...: the user meant a shortcut, not dictation
                 held = false
                 onEvent?(.cancel)

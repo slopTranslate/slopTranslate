@@ -1,7 +1,8 @@
 import Foundation
 
-/// transcript + context -> engine request -> streamed rewrite. Shared by the live app and `--pipeline-test`.
-/// Never throws: any AI failure degrades to the cleaned transcript with a note for the pill.
+/// transcript + context -> engine request -> streamed rewrite -> pre-paste guard (one retry) -> text to paste.
+/// Shared by the live app, `--pipeline-test` and the offline unit checks.
+/// Never throws and never returns a partial answer: any AI failure degrades to the cleaned transcript with a note.
 struct Pipeline {
     struct Output {
         var said: String
@@ -11,51 +12,127 @@ struct Pipeline {
         var fellBack = false
         var note: String?
         var engineMs = 0, firstTokenMs = -1, llmMs = 0
+        /// "Cerebras · gpt-oss-120b", "+ (failover)" when another provider answered. Nil when nothing did.
+        var servedBy: String?
+        /// Guard: issues on the first answer, whether the one retry ran, issues left on what is pasted.
+        var guardFirst: [String] = []
+        var retried = false
+        var retryMs = 0
+        var guardFinal: [String] = []
+        var skipped: [String] = []
     }
 
     let engine: PromptEngine
 
+    /// Always-on recognizer hints (brand names in their real spelling). `VocabHints` adds pack and history terms.
     static let speechHints = [
         "Claude Code", "Cursor", "Codex", "ChatGPT", "Tailwind", "Next.js", "React", "SwiftUI", "TypeScript",
         "Supabase", "Vercel", "Unity", "Godot", "Celeste", "Midjourney", "Suno", "API", "CLI", "UI", "UX",
     ]
 
-    func run(said: String, mode: Mode, context: AppContext, raw: Bool, apiKey: String?,
-             baseURL: String, model: String, onDelta: @escaping (String) -> Void) async -> Output {
+    static let cutOffIssue = "Your answer was cut off. Write the complete prompt, shorter."
+
+    func run(said: String, mode: Mode, context: AppContext, raw: Bool, recent: [RecentItem] = [],
+             router: ModelRouter, onDelta: @escaping (String) -> Void) async -> Output {
         let cleaned = TextCleanup.clean(said)
         var out = Output(said: said, text: cleaned)
         if raw { return out }
 
         let clock = Stopwatch()
         do {
-            out.request = try engine.buildRequest(EngineInput(transcript: said, mode: mode, context: context))
+            out.request = try engine.buildRequest(EngineInput(transcript: said, mode: mode, context: context, recent: recent))
         } catch {
-            out.fellBack = true
-            out.note = "Engine error, pasted your words"
-            Log.error("engine: \(error.localizedDescription)")
-            return out
+            return fallBack(out, note: "Engine error, pasted your words", log: "engine: \(error.localizedDescription)")
         }
         out.engineMs = clock.ms
         guard let req = out.request else { return out }
-        guard let apiKey, !apiKey.isEmpty else {
-            out.fellBack = true
-            out.note = "No API key, pasted your words"
-            return out
-        }
+        guard !router.chain.isEmpty else { return fallBack(out, note: "No API key, pasted your words", log: nil) }
 
-        let client = LLMClient(config: .init(baseURL: baseURL, model: model, apiKey: apiKey))
-        do {
-            let r = try await client.stream(system: req.system, user: req.user, maxTokens: req.maxTokens, onDelta: onDelta)
-            guard !r.text.isEmpty else { throw EngineError(message: "empty completion") }
-            out.text = r.text
-            out.firstTokenMs = r.firstTokenMs
-            out.llmMs = r.totalMs
-            out.terms = engine.termsAdded(said: said, output: r.text, domains: req.domains)
-        } catch {
-            out.fellBack = true
-            out.note = (error as? URLError)?.code == .notConnectedToInternet ? "Offline, pasted your words" : "AI unavailable, pasted your words"
-            Log.error("llm: \(error.localizedDescription)")
+        // 1. First answer, streamed into the pill.
+        let messages: [LLMClient.Message] = [.init(role: "system", content: req.system), .init(role: "user", content: req.user)]
+        let first: ModelRouter.Served
+        switch await router.complete(messages: messages, maxTokens: req.maxTokens, onDelta: onDelta) {
+        case .success(let s): first = s
+        case .failure(let f):
+            out.skipped = f.skipped
+            return fallBack(out, note: f.offline ? "Offline, pasted your words" : "AI unavailable, pasted your words",
+                            log: "llm: \(f.skipped.joined(separator: "; "))")
         }
+        out.skipped = first.skipped
+        out.firstTokenMs = first.firstTokenMs
+        out.llmMs = first.totalMs
+        out.servedBy = first.servedBy
+
+        // 2. Guard. A cut-off answer is an issue too (and is never pasted).
+        let guardContext = context.guardText
+        func issues(_ s: ModelRouter.Served) -> [String] {
+            (s.cutOff ? [Self.cutOffIssue] : []) + engine.check(said: said, output: s.text, request: req, context: guardContext)
+        }
+        out.guardFirst = issues(first)
+        var pick = first
+        out.guardFinal = out.guardFirst
+
+        // 3. One retry with the issues as a correction turn, on the provider that answered. Silent in the pill.
+        if !out.guardFirst.isEmpty {
+            out.retried = true
+            let fix = messages + [.init(role: "assistant", content: first.text),
+                                  .init(role: "user", content: "Revise that prompt: \(out.guardFirst.joined(separator: " ")) Output only the revised prompt.")]
+            let retryRouter = ModelRouter(chain: [first.endpoint] + router.chain.filter { $0 != first.endpoint },
+                                          budget: router.budget, firstTokenTimeout: router.firstTokenTimeout)
+            if case .success(let second) = await retryRouter.complete(messages: fix, maxTokens: req.maxTokens, onDelta: { _ in }) {
+                out.retryMs = second.totalMs
+                let secondIssues = issues(second)
+                if Self.preferSecond(firstIssues: out.guardFirst, firstCut: first.cutOff,
+                                     secondIssues: secondIssues, secondCut: second.cutOff) {
+                    pick = second
+                    out.guardFinal = secondIssues
+                    out.servedBy = second.servedBy
+                }
+            } else {
+                Log.info("guard retry failed, keeping the first answer")
+            }
+            Log.info("guard: \(out.guardFirst.joined(separator: " ")) -> retried, \(out.guardFinal.isEmpty ? "fixed" : "still: \(out.guardFinal.joined(separator: " "))")")
+        }
+        // Both answers cut off: neither is whole, paste the user's own words.
+        if pick.cutOff { return fallBack(out, note: "AI answer cut off, pasted your words", log: "llm: cut off twice") }
+
+        out.text = pick.text
+        out.terms = engine.termsAdded(said: said, output: pick.text, domains: req.domains)
         return out
+    }
+
+    /// The retry wins when it passes, or when it is whole and has no more issues than the first (it saw the fixes).
+    static func preferSecond(firstIssues: [String], firstCut: Bool, secondIssues: [String], secondCut: Bool) -> Bool {
+        if secondCut { return false }
+        if firstCut || secondIssues.isEmpty { return true }
+        return secondIssues.count <= firstIssues.count
+    }
+
+    private func fallBack(_ o: Output, note: String, log: String?) -> Output {
+        var o = o
+        o.fellBack = true
+        o.note = note
+        o.terms = []
+        if let log { Log.error(log) }
+        return o
+    }
+}
+
+/// Short-term memory for the engine: the last up to 3 results from the same app within 10 minutes, newest first.
+enum RecentMemory {
+    static let maxAge: TimeInterval = 600
+    static func items(from history: [HistoryEntry], app: AppContext, now: Date = Date()) -> [RecentItem] {
+        let bundle = app.bundleID, name = app.appName
+        guard bundle != nil || name != nil else { return [] }
+        return history
+            .filter { e in
+                let age = now.timeIntervalSince(e.date)
+                let sameApp = e.bundleID != nil && bundle != nil ? e.bundleID == bundle : (e.app != nil && e.app == name)
+                return sameApp && age >= 0 && age <= maxAge && e.mode != "raw" && !e.said.isEmpty
+            }
+            .sorted { $0.date > $1.date }
+            .prefix(3)
+            .map { RecentItem(said: $0.said, output: $0.output, domains: $0.domains, kind: $0.kind,
+                              ageS: max(0, now.timeIntervalSince($0.date)).rounded()) }
     }
 }

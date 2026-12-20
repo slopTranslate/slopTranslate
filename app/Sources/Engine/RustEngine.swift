@@ -22,6 +22,16 @@ struct RustEngine: PromptEngine {
         return out.terms
     }
 
+    func check(said: String, output: String, request: EngineRequest, context: String) -> [String] {
+        struct In: Encodable { let said, output: String; let kind, mode: String?; let precision: Bool?; let context: String }
+        struct Out: Decodable { let ok: Bool?; let issues: [String]?; let error: String? }
+        let input = In(said: said, output: output, kind: request.kind, mode: request.mode, precision: request.precision, context: context)
+        guard let body = try? JSONEncoder().encode(input), let data = try? call(slop_check, body),
+              let out = try? JSONDecoder().decode(Out.self, from: data) else { return [] }
+        if let e = out.error { Log.error("guard: \(e)"); return [] }  // a broken guard never blocks a paste
+        return out.ok == true ? [] : (out.issues ?? [])
+    }
+
     private func call(_ fn: (UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar>?, _ json: Data) throws -> Data {
         let input = String(decoding: json, as: UTF8.self)
         guard let ptr = input.withCString({ fn($0) }) else { throw EngineError(message: "slopcore returned null") }

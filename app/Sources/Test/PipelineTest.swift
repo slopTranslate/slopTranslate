@@ -19,9 +19,12 @@ enum PipelineTest {
         let settings = Settings.shared
         // Same as the live app at key down: open the TLS connection while audio is still coming in.
         let keyClock = Stopwatch()
-        let loadedKey = KeyStore.load()
-        print("api key        : \(loadedKey == nil ? "missing" : "found") in \(keyClock.ms) ms (\(KeyStore.file.path), no Keychain)")
-        if let key = loadedKey { LLMClient(config: .init(baseURL: settings.baseURL, model: settings.model, apiKey: key)).prewarm() }
+        var chain = ModelRouter.chain(settings: settings)
+        if let url = flag("--base-url") { chain = [Endpoint(provider: .guess(baseURL: url), baseURL: url, model: flag("--model") ?? settings.model, apiKey: KeyStore.load())] }
+        else if let m = flag("--model"), !chain.isEmpty { chain[0].model = m }
+        print("api key        : \(chain.isEmpty ? "missing" : "found") in \(keyClock.ms) ms (\(KeyStore.root.path)/key[s], no Keychain)")
+        print("providers      : \(chain.isEmpty ? "-" : chain.map(\.label).joined(separator: " -> "))")
+        if let first = chain.first { LLMClient(config: .init(endpoint: first)).prewarm() }
         await SpeechService.shared.prepare()
         let speech = SpeechService.shared
         let prepMs = total.ms
@@ -36,7 +39,8 @@ enum PipelineTest {
         t.onPartial = { _ in partials += 1 }
         let format = file.processingFormat
         let audioSec = Double(file.length) / format.sampleRate
-        t.begin(inputFormat: format, hints: Pipeline.speechHints)
+        let hints = VocabHints.make(bundleID: flag("--bundle"), history: HistoryStore.shared.entries)
+        t.begin(inputFormat: format, hints: hints)
         let realtime = args.contains("--realtime")
         let chunk: AVAudioFrameCount = 1024
         while file.framePosition < file.length {
@@ -64,14 +68,17 @@ enum PipelineTest {
         // 3. Engine + model (streamed).
         let engine = Engines.make()
         let out = await Pipeline(engine: engine).run(
-            said: said, mode: mode, context: ctx, raw: args.contains("--raw"), apiKey: KeyStore.load(),
-            baseURL: flag("--base-url") ?? settings.baseURL, model: flag("--model") ?? settings.model, onDelta: { _ in })
+            said: said, mode: mode, context: ctx, raw: args.contains("--raw"),
+            router: ModelRouter(chain: chain), onDelta: { _ in })
         let afterRelease = released.ms
 
         print("speech backend : \(t.backend) (\(speech.locale.identifier)), status \(speech.status), \(partials) partial results")
         print("audio          : \(String(format: "%.2f", audioSec)) s, fed \(realtime ? "in real time" : "as fast as possible")")
         print("engine         : \(engine.name), mode \(mode.rawValue)")
-        print("model          : \(settings.model) @ \(settings.baseURL)")
+        print("served by      : \(out.servedBy ?? "-")\(out.skipped.isEmpty ? "" : "  [skipped: \(out.skipped.joined(separator: "; "))]")")
+        print("speech hints   : \(hints.count) (\(hints.suffix(6).joined(separator: ", ")) ...)")
+        print("guard          : \(out.guardFirst.isEmpty ? "ok" : "first: \(out.guardFirst.joined(separator: " "))")\(out.retried ? " -> retry \(out.retryMs) ms, \(out.guardFinal.isEmpty ? "ok" : "still: \(out.guardFinal.joined(separator: " "))")" : "")")
+        print("kind           : \(out.request?.kind ?? "-")")
         print("transcript     : \(said)")
         print("domains        : \(out.request?.domains.joined(separator: ", ") ?? "-")")
         print("target         : \(out.request?.target ?? "-")")

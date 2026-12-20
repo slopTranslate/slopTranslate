@@ -1,39 +1,68 @@
 import Foundation
 
-/// API key storage. Runtime source of truth: ~/.config/sloptranslate/key (0600, dir 0700), shared with the `slop` CLI.
+/// API keys, one file per provider: ~/.config/sloptranslate/keys/<provider> (0600, dirs 0700).
+/// Cerebras also reads the original ~/.config/sloptranslate/key (shared with the `slop` CLI) and saves there,
+/// so existing setups keep working. `SLOP_API_KEY` overrides the Cerebras key.
 ///
 /// Why not the Keychain (yet): without an Apple Team ID every re-signed build is a new identity on the item's ACL,
 /// so macOS asks for the login password again and again. The Keychain path below is compiled only with
-/// `-D KEYCHAIN` (for Developer ID builds) and is never called otherwise. Never log the key.
+/// `-D KEYCHAIN` (for Developer ID builds) and is never called otherwise. Never log a key.
 enum KeyStore {
-    static let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/sloptranslate/key")
-    nonisolated(unsafe) private static var cached: String?
+    /// Overridable for the offline tests (they point it at a temp dir).
+    nonisolated(unsafe) static var root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/sloptranslate")
+    nonisolated(unsafe) static var environment = ProcessInfo.processInfo.environment
+    static var file: URL { root.appendingPathComponent("key") }
+    static func file(for p: ProviderID) -> URL { p == .cerebras ? file : root.appendingPathComponent("keys/\(p.rawValue)") }
 
-    static func load() -> String? {
-        if let cached { return cached }
-        if let env = ProcessInfo.processInfo.environment["SLOP_API_KEY"], !env.isEmpty { cached = env; return env }
-        guard let raw = try? String(contentsOf: file, encoding: .utf8) else { return nil }
-        let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        cached = key.isEmpty ? nil : key
-        return cached
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var cache: [ProviderID: String] = [:]
+
+    /// The key for the provider picked in Settings (what onboarding and the menu bar status mean by "the key").
+    static func load() -> String? { load(Settings.shared.provider) }
+    @discardableResult static func save(_ key: String) -> Bool { save(key, for: Settings.shared.provider) }
+
+    static func load(_ p: ProviderID) -> String? {
+        if let hit = lock.withLock({ cache[p] }) { return hit }
+        var key: String?
+        if p == .cerebras, let env = environment["SLOP_API_KEY"], !env.isEmpty { key = env }
+        let candidates = p == .cerebras ? [root.appendingPathComponent("keys/cerebras"), file] : [file(for: p)]
+        for url in candidates where key == nil {
+            if let raw = try? String(contentsOf: url, encoding: .utf8) {
+                let k = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !k.isEmpty { key = k }
+            }
+        }
+        if let key { lock.withLock { cache[p] = key } }  // misses are re-read: a key file added by hand is picked up
+        return key
     }
 
+    static func hasKey(_ p: ProviderID) -> Bool { load(p) != nil }
+
+    /// Empty string deletes the key.
     @discardableResult
-    static func save(_ key: String) -> Bool {
+    static func save(_ key: String, for p: ProviderID) -> Bool {
         let fm = FileManager.default
-        let dir = file.deletingLastPathComponent()
+        let url = file(for: p)
         do {
-            try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            try fm.createDirectory(at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
+                                   attributes: [.posixPermissions: 0o700])
             if key.isEmpty {
-                try? fm.removeItem(at: file)
+                try? fm.removeItem(at: url)
+                if p == .cerebras { try? fm.removeItem(at: root.appendingPathComponent("keys/cerebras")) }
             } else {
-                try Data((key + "\n").utf8).write(to: file, options: .atomic)
-                try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+                // Create 0600 before writing, so the key is never readable by others even for a moment.
+                if !fm.fileExists(atPath: url.path) { fm.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600]) }
+                try Data((key + "\n").utf8).write(to: url, options: .atomic)
+                try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
             }
-            cached = key.isEmpty ? nil : key
+            lock.withLock { cache[p] = key.isEmpty ? nil : key }
             return true
         } catch { return false }
     }
+
+    /// Forget cached reads (tests, or after the user edits key files by hand).
+    static func reload() { lock.withLock { cache = [:] } }
 }
 
 #if KEYCHAIN

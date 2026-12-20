@@ -26,10 +26,31 @@ struct AppContext: Codable, Equatable {
     }
 }
 
+/// One earlier result in the same app, for follow-ups ("make it bigger"). Engine shape: `recent[]`.
+struct RecentItem: Codable, Equatable {
+    var said: String
+    var output: String
+    var domains: [String]
+    var kind: String?
+    var ageS: Double
+    enum CodingKeys: String, CodingKey { case said, output, domains, kind, ageS = "age_s" }
+}
+
 struct EngineInput: Codable {
     var transcript: String
     var mode: Mode
     var context: AppContext
+    /// Last up to 3 results from the same app within 10 minutes, newest first. Empty = omitted.
+    var recent: [RecentItem] = []
+
+    enum CodingKeys: String, CodingKey { case transcript, mode, context, recent }
+    func encode(to e: Encoder) throws {
+        var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(transcript, forKey: .transcript)
+        try c.encode(mode, forKey: .mode)
+        try c.encode(context, forKey: .context)
+        if !recent.isEmpty { try c.encode(recent, forKey: .recent) }
+    }
 }
 
 /// A ready-to-send chat request plus routing info for the UI.
@@ -39,7 +60,14 @@ struct EngineRequest: Codable {
     var domains: [String]
     var target: String
     var maxTokens: Int?
-    enum CodingKeys: String, CodingKey { case system, user, domains, target, maxTokens = "max_tokens" }
+    /// v2 fields (absent from the Swift fallback): detected kind, precision ask, follow-up used.
+    var kind: String? = nil
+    var mode: String? = nil
+    var precision: Bool? = nil
+    var followUp: Bool? = nil
+    enum CodingKeys: String, CodingKey {
+        case system, user, domains, target, maxTokens = "max_tokens", kind, mode, precision, followUp = "follow_up"
+    }
 }
 
 struct EngineError: LocalizedError {
@@ -52,6 +80,13 @@ protocol PromptEngine {
     var name: String { get }
     func buildRequest(_ input: EngineInput) throws -> EngineRequest
     func termsAdded(said: String, output: String, domains: [String]) -> [String]
+    /// Pre-paste guard: corrections to send back once, empty = paste as is.
+    func check(said: String, output: String, request: EngineRequest, context: String) -> [String]
+}
+
+extension AppContext {
+    /// What the guard counts as "said" besides the transcript: selection, window title, URL (same as the CLI).
+    var guardText: String { [selectedText, windowTitle, url].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n") }
 }
 
 enum Engines {
