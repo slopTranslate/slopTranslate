@@ -81,6 +81,11 @@ char *slop_check(const char *input_json);
 char *slop_score(const char *input_json);
 
 /* Free a string returned above. NULL is a no-op. */
+/* Tidy the model's text before pasting it (capitalize sentence starts, collapse doubled and trailing
+ * spaces, drop duplicate music tags; code in backticks untouched):
+ *   {"text": "...", "target": "coding-agent", "plus": "line"} -> {"text": "..."} */
+char *slop_tidy(const char *input_json);
+
 void slop_free(char *ptr);
 
 #ifdef __cplusplus

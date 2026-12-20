@@ -96,6 +96,13 @@ protocol PromptEngine {
     func termsAdded(said: String, output: String, domains: [String]) -> [String]
     /// Pre-paste guard: corrections to send back once, empty = paste as is.
     func check(said: String, output: String, request: EngineRequest, context: String) -> [String]
+    /// Deterministic tidy of the model's text before the paste (sentence starts, spaces; code untouched).
+    func tidy(_ text: String, request: EngineRequest) -> String
+}
+
+extension PromptEngine {
+    /// Engines without a tidy paste the model's text as is.
+    func tidy(_ text: String, request: EngineRequest) -> String { text }
 }
 
 extension AppContext {

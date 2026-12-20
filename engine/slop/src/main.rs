@@ -19,6 +19,7 @@ USAGE:
   slop eval <cases.jsonl> [--out results.md] [--html page.html] [--models m1,m2:medium] [--mode M] [--delay ms]
   slop score <TEXT>                  slop score of what was said: {score, fillers, removed_words, spans}
   slop check                         reads JSON lines {said, output, kind, mode} on stdin, prints {ok, issues}
+  slop tidy                          reads JSON lines {text, target?, plus?} on stdin, prints {text} (the post-model tidy)
 
 OPTIONS:
   --mode <literal|sharpen|expand>   default sharpen
@@ -483,7 +484,7 @@ fn translate_routed(client: &Llm, input: &Value, req: &Value, said: &str, ctx: &
         let mut c = translate_guarded(client, &lreq, said, ctx, false, |_| {})?;
         c.first_issues = t.first_issues;
         c.retry_ms += t.total_ms + t.retry_ms;
-        return Ok((c, "clean (guard fallback)"));
+        return Ok((tidied(c, &lreq), "clean (guard fallback)"));
     }
     // Clean already is the base: if the meaning still changed after the retry, paste the local cleanup.
     if route == "clean" && t.final_issues.iter().any(|i| i.starts_with(slopcore::guard::MEANING_ISSUE)) {
@@ -491,7 +492,18 @@ fn translate_routed(client: &Llm, input: &Value, req: &Value, said: &str, ctx: &
         c.text = slopcore::gate::as_said_text(said);
         return Ok((c, "clean (local fallback)"));
     }
-    Ok((t, route))
+    Ok((tidied(t, req), route))
+}
+
+/// The deterministic tidy runs on every answer that came from the model (as_said text is already local).
+fn tidied(mut t: Translated, req: &Value) -> Translated {
+    let inp = json!({"text": t.text, "target": req["target"], "plus": req["plus"]});
+    if let Ok(v) = serde_json::from_str::<Value>(&slopcore::tidy_json(&inp.to_string())) {
+        if let Some(s) = v["text"].as_str() {
+            t.text = s.to_string();
+        }
+    }
+    t
 }
 
 fn build(input: &Value) -> (Value, f64) {
@@ -777,6 +789,14 @@ fn run_check() {
     std::io::stdin().read_to_string(&mut s).unwrap_or_else(|e| die(&format!("stdin: {e}")));
     for l in s.lines().filter(|l| !l.trim().is_empty()) {
         println!("{}", slopcore::check_json(l));
+    }
+}
+
+fn run_tidy() {
+    let mut s = String::new();
+    std::io::stdin().read_to_string(&mut s).unwrap_or_else(|e| die(&format!("stdin: {e}")));
+    for l in s.lines().filter(|l| !l.trim().is_empty()) {
+        println!("{}", slopcore::tidy_json(l));
     }
 }
 
@@ -1120,6 +1140,7 @@ fn main() {
     match args.first().map(|a| a.as_str()) {
         Some("eval") => run_eval(parse_args(&args[1..])),
         Some("check") => run_check(),
+        Some("tidy") => run_tidy(),
         Some("score") => println!("{}", slopcore::score_json(&json!({"said": args[1..].join(" ")}).to_string())),
         _ => run_translate(parse_args(&args)),
     }

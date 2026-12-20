@@ -130,3 +130,24 @@ Cross-check: my own blind pass (Claude Opus 5.5, round 1 only, `frontier-judgeme
 | ho21 | new | new (unchanged) | B stays clean, brief, and faithful to the speaker's voice, whereas A fails the gate by inventing an unrequested deliverable ("two or three concept variations") and adds a stiff, bloated negative list that works poorly for image generation. |
 | ho22 | old | new | A fails the meaning gate by inventing a mug, steam, dolly-in, static frame, specific lighting, and a 4s/4s split while misusing 'jump-cut', whereas B stays concise and faithful to what was said. |
 | ho23 | new | new (unchanged) | A gives Suno a focused, faithful tag line, whereas B overloads the style box with invented instrumentation ("orchestral swells", "choir pads") that clashes with pixel-game chiptune and risks choir vocals despite "no lyrics". |
+
+
+## Polish pass (2026-12-20)
+Six fixes from Neon's ideal rewrites, then the 83 cases whose system prompt changed (every model call except image, video and message targets) re-run live (`clean-slate-runs/polish-rerun.jsonl`), and 17 of them re-run again after three follow-up tweaks (`polish-rerun2.jsonl`). Judge: gemini-4-neon-high, blind, A/B randomized, opaque pair ids, key outside the judge's folder, run with `--dangerously-skip-permissions` from a scratch folder holding only the brief, rubric and batches. Each changed case judged twice: final vs the old engine, final vs the previous new output. 16 outputs came back byte-identical to the previous new output; they keep their earlier verdict and count as ties against it. Rows: `round` = polish, `cmp` = vs_old | vs_prev.
+
+| | final wins | other wins | tie | both bad |
+|---|---|---|---|---|
+| **final vs previous new, 83 changed** | 24 | 15 | 41 | 3 |
+| final vs old, 83 changed | 64 | 9 | 8 | 2 |
+| previous new vs old, same 83 | 57 | 14 | 7 | 5 |
+| **final vs old, all 93** | 67 | 12 | 12 | 2 |
+| real presses (37) | 30 | 1 | 5 | 1 |
+| requests (56) | 37 | 11 | 7 | 1 |
+
+Before the polish pass, all 93: new 60, old 17, tie 11, both bad 5. No regression against the previous new outputs (24 to 15).
+
+**Deterministic counts on the 83** (previous -> final): lowercase first letter 8 -> 0, doubled or trailing spaces 2 -> 0, leftover "kinda" / "or something" 4 -> 2, "Fix it. Find the root cause and fix it" echo 7 -> 0. Guard retries 4 -> 5. First-token median 382 -> 366 ms, p90 1383 -> 901 ms.
+
+**Follow-up after the first re-judge.** Of the 19 previous-new wins, three patterns came from the fixes themselves: "Find the root cause first, then run the tests" never asked for the fix when they hadn't said "fix" (ho11, up13); "Options that fit: avoid ..." on anti-slop lists (rp26, up26); and kept "right?" tics (rp07, rp11, rp16). Tweaks: the "first" wording only when they said fix, otherwise "Find the root cause and fix it, then ..."; the options sentence starts with what the options are for, and avoid lists start with "Avoid"; a "right?" after a suggestion is a tic. On those 17 cases, previous-new wins went from 10 to 6.
+
+**Still losing to the previous output:** "right?" tics kept on talk (rp11, rp16), the "X options that fit:" label reading as a template on chat and image targets (ho17, up17), a few cleaning misses (rp27 "Like", ho14 run-on), and up23 row choice. up19 lost the "cozy" mood.

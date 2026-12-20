@@ -32,6 +32,16 @@ struct RustEngine: PromptEngine {
         return out.ok == true ? [] : (out.issues ?? [])
     }
 
+    func tidy(_ text: String, request: EngineRequest) -> String {
+        struct In: Encodable { let text: String; let target: String?; let plus: String? }
+        struct Out: Decodable { let text: String? }
+        guard let body = try? JSONEncoder().encode(In(text: text, target: request.target, plus: request.plus)),
+              let data = try? call(slop_tidy, body),
+              let out = try? JSONDecoder().decode(Out.self, from: data),
+              let t = out.text, !t.isEmpty else { return text }  // a broken tidy never blocks a paste
+        return t
+    }
+
     private func call(_ fn: (UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar>?, _ json: Data) throws -> Data {
         let input = String(decoding: json, as: UTF8.self)
         guard let ptr = input.withCString({ fn($0) }) else { throw EngineError(message: "slopcore returned null") }

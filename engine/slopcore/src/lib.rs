@@ -9,6 +9,7 @@ pub mod pack;
 pub mod refs;
 pub mod router;
 pub mod score;
+pub mod tidy;
 
 mod ffi;
 pub use ffi::{slop_build_request, slop_check, slop_free, slop_score, slop_terms_added};
@@ -272,7 +273,7 @@ pub fn system_prompt(ps: &PackSet, target: &str, domains: &[String], _mode: Mode
         match o.plus {
             Plus::Line => {
                 if !rows.is_empty() {
-                    s.push_str("# Plus one line\nThis is a request to make, fix or change something, and their vague words have expert equivalents. After their cleaned words, add one short sentence that offers the options below that fit this subject, as a menu they or the agent can pick from, for example: \"Game-feel levers that fit: a faster fall than rise, variable jump height, a landing squash and sound.\" or, for \"not AI slop\": \"Avoid the usual AI defaults: purple gradients, glow blobs, identical rounded cards.\" Name what it should feel or look like, never how to build it: no code, file names, numbers or lists. If none fit, add nothing.\n");
+                    s.push_str("# Plus one line\nTheir vague words have expert equivalents. After their cleaned words, add one full sentence that offers the options below that fit this subject as choices, starting with what the options are for, for example: \"Jump-feel options that fit: a faster fall than rise, variable jump height.\" Things to avoid start with Avoid: \"Avoid the usual AI defaults: purple gradients, glow blobs, identical rounded cards.\" Offer only options that agree with what they said: nothing they ruled out or want kept. Name the what, never the how: no code, file names, numbers, lists or bare noun fragments. If none fit, add nothing.\n");
                     push_rows(&mut s, &rows);
                 }
                 if let Some(c) = &o.check {
@@ -651,7 +652,7 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
         .flatten();
     // A bug report (something is broken, not a feel ask): the agent fixes the cause, not the symptom we can see.
     let check = match check {
-        Some(c) if kind == ReqKind::Fix && intent::broken_hit(&transcript.to_lowercase()).is_some() => Some(root_cause_check(&c)),
+        Some(c) if kind == ReqKind::Fix && intent::broken_hit(&transcript.to_lowercase()).is_some() => Some(root_cause_check(&c, transcript)),
         c => c,
     };
     let plus = match (g.route, mode) {
@@ -687,15 +688,21 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
     })
 }
 
-/// "Find the root cause and fix it, then run the failing case..." from a pack's check clause.
-pub fn root_cause_check(check: &str) -> String {
+/// The root-cause clause from a pack's check. When they already said "fix it", it doesn't say it again
+/// ("Find the root cause first, then run the failing case..."); otherwise it asks for the fix too.
+pub fn root_cause_check(check: &str, said: &str) -> String {
     let c = check.trim();
     let mut cs = c.chars();
     let rest = match cs.next() {
         Some(f) => f.to_lowercase().collect::<String>() + cs.as_str(),
         None => String::new(),
     };
-    format!("Find the root cause and fix it, then {rest}")
+    let said_fix = said.to_lowercase().split(|ch: char| !ch.is_alphanumeric()).any(|w| w == "fix" || w == "fixed" || w == "fixing");
+    if said_fix {
+        format!("Find the root cause first, then {rest}")
+    } else {
+        format!("Find the root cause and fix it, then {rest}")
+    }
 }
 
 pub fn build_request(input: &BuildInput) -> Result<BuildOutput, String> {
@@ -770,6 +777,11 @@ pub fn score_json(input: &str) -> String {
 
 pub fn check_json(input: &str) -> String {
     guard::check_json(input)
+}
+
+/// Deterministic tidy after the model: {"text","target"?,"plus"?} -> {"text"}.
+pub fn tidy_json(input: &str) -> String {
+    tidy::tidy_json(input)
 }
 
 pub fn terms_added_json(input: &str) -> String {

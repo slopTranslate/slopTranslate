@@ -120,6 +120,16 @@ let task = Task {
     StubServer.reset { _ in .ok(good) }
     (out, _) = await run([ep(.cerebras)])
     check(!out.retried && out.guardFirst.isEmpty && StubServer.hosts.count == 1, "clean answer -> no retry, one call")
+
+    // Post-model tidy (slop_tidy): a lowercase start and doubled spaces are fixed before the paste; code is not.
+    let sloppy = ["make", " the", " jump", " feel", " tight", " like", " Celeste:", "  add", " coyote", " time", " and", " jump", " buffering.  "]
+    StubServer.reset { _ in .ok(sloppy) }
+    (out, _) = await run([ep(.cerebras)])
+    check(out.text == goodText, "slop_tidy capitalizes the start and collapses spaces before the paste", out.text)
+    let rust = RustEngine()
+    if let r = try? rust.buildRequest(EngineInput(transcript: "make it pop", mode: .sharpen, context: AppContext(appName: "Cursor", bundleID: "com.todesktop.230313mzl4w4u92"))) {
+        check(rust.tidy("`useEffect`  runs twice", request: r) == "`useEffect` runs twice", "  code in backticks is left alone")
+    }
     #endif
 
     check(Pipeline.preferSecond(firstIssues: ["a"], firstCut: false, secondIssues: [], secondCut: false), "better-of-two: passing retry wins")
