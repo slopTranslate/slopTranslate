@@ -12,7 +12,7 @@
   --w: 1080px;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font: 17px/1.55 var(--sans); letter-spacing: -0.005em;
@@ -235,5 +235,5 @@ footer a:hover { color: var(--ink); }
 .mark .wordmark{width:auto;height:20px;display:block;color:#f5f5f5}
 
 /* phones: the wide numbers table scrolls inside its card and never widens the page */
-.bake { max-width: 100%; min-width: 0; }
+.bake { max-width: 100%; min-width: 0; position: relative; contain: layout; } /* its table scrolls inside; nothing in it can widen the page (that made phones lay out at 546px) */
 html, body { overflow-x: clip; }

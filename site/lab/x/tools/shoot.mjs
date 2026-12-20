@@ -31,7 +31,7 @@ if (!process.env.NOJS) for (let i = 0; i < 50; i++) { if (await ev("!!(window.__
 const info = process.env.NOJS ? {} : await ev("({site: (r=>[r.x,r.y,r.width,r.height].map(Math.round))(document.querySelector('.site').getBoundingClientRect()), total: __X.total, scenes: __X.scenes.map(s=>[s.app, +s.t0.toFixed(2), +s.end.toFixed(2)]), end: __X.end})");
 const isPage = list.startsWith("page:"); const vals = (isPage ? list.slice(5) : list).split(",").map(Number);
 for (const v of vals) {
-  if (isPage) await ev(`scrollTo(0, ${v})`); else await ev(`scrollTo(0, __X.scrollFor(${v}))`);
+  if (isPage) await ev(`scrollTo(0, ${v})`); else await ev(`(__X.pause(), __X.seek(${v}))`);
   await sleep(isPage ? 1400 : 260);
   const shot = await send("Page.captureScreenshot", { format: "png" });
   fs.writeFileSync(path.join(outDir, `${dev}-${isPage ? "p" + v : "t" + v.toFixed(2)}.png`), Buffer.from(shot.data, "base64"));

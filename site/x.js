@@ -1,5 +1,6 @@
-/* Option X, "One shot". A pinned, scroll-scrubbed story: one pill carries every transition.
-   render(T) is a pure function of the timeline T (seconds at 1x), so scrubbing is eased and reversible.
+/* Option X, "One shot". A one-viewport hero film: one pill carries every transition.
+   render(T) is a pure function of the timeline T (seconds at 1x). T runs on the clock while the hero is in view;
+   the page itself always scrolls natively (no scroll scrubbing, the script never moves the page).
    Only transform, opacity, filter and clip-path are animated. No dependencies. */
 (function () {
   "use strict";
@@ -209,22 +210,23 @@
   var xs = el("div", "xs"); story.appendChild(xs);
   var bars = ""; for (var b = 0; b < 24; b++) bars += "<i></i>";
   var titles = SC.map(function (s) { return "<b>" + s.app + "</b>"; }).join("");
-  var rail = SC.map(function (s, i) { return '<button type="button" data-i="' + i + '"><i>0' + (i + 1) + "</i> " + s.app + '<span class="bar"></span></button>'; }).join("");
+  var rail = SC.map(function (s, i) { return '<button type="button" data-i="' + i + '" aria-label="Scene ' + (i + 1) + ": " + s.app + '"><i>0' + (i + 1) + '</i><span class="nm"> ' + s.app + '</span><span class="bar"></span></button>'; }).join("");
   xs.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs class="goodefs"></defs></svg>' +
     '<div class="world"><div class="desk"></div><div class="menubar"><b class="mb-app">Cursor</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span class="clock">Fri 3:02 PM</span></div>' +
     '<div class="frame-shadow"></div><div class="frame-ring"></div><div class="frame"></div>' +
     SC.map(function (s, i) { return '<div class="pane row" data-p="' + i + '">' + PANE(i, s) + "</div>"; }).join("") +
     '<div class="tbar"><i></i><i></i><i></i></div><div class="ttl">' + titles + '</div><div class="iris"></div><div class="dim"></div></div>' +
-    '<h1 class="x-h">You write the slop. <span>We do the rest.</span></h1><p class="x-hint">Scroll, or wait a second. It plays itself.</p>' +
+    '<h1 class="x-h">You write the slop. <span>We do the rest.</span></h1>' +
     '<nav class="rail" aria-label="Use cases">' + rail + "</nav>" +
     '<div class="pg"></div><div class="pr"></div><div class="pf"></div>' +
     '<div class="prow"><span class="fn"><i class="dn"></i><em>fn</em></span><span class="wv">' + bars + '</span><span class="mode-l">Cracked</span></div>' +
-    '<div class="caps"></div><div class="xend"></div><div class="xprog"></div>';
+    '<div class="caps"></div><div class="xend"></div>' +
+    '<button type="button" class="xpp" aria-label="Pause the story"><svg class="pa" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5h2v9H3zM7 1.5h2v9H7z" fill="currentColor"/></svg><svg class="pl" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.2v9.6L10.6 6z" fill="currentColor"/></svg></button>';
   var Q = function (s, r) { return (r || xs).querySelector(s); }, QA = function (s, r) { return Array.prototype.slice.call((r || xs).querySelectorAll(s)); };
   var world = Q(".world"), frame = Q(".frame"), ring = Q(".frame-ring"), fshadow = Q(".frame-shadow"), tbar = Q(".tbar"), ttl = Q(".ttl"), ttlB = QA(".ttl b"),
-    iris = Q(".iris"), dim = Q(".dim"), head = Q(".x-h"), hint = Q(".x-hint"), railEl = Q(".rail"), railB = QA(".rail button"),
+    iris = Q(".iris"), dim = Q(".dim"), head = Q(".x-h"), ppB = Q(".xpp"), railEl = Q(".rail"), railB = QA(".rail button"),
     pg = Q(".pg"), pr = Q(".pr"), pf = Q(".pf"), prow = Q(".prow"), fnDn = Q(".fn .dn"), fnK = Q(".fn"), wvB = QA(".wv i"), caps = Q(".caps"),
-    xend = Q(".xend"), mbApp = Q(".mb-app"), panes = QA(".pane"), defs = Q(".goodefs");
+    xend = Q(".xend"), mbApp = Q(".mb-app"), mbK = QA(".menubar > *"), panes = QA(".pane"), defs = Q(".goodefs");
 
   // end frame: the slop logo (from the nav wordmark), the headline, the lede and the CTAs (cloned from the static hero)
   (function () {
@@ -310,7 +312,7 @@
     G.win = F.map(function (f) { var w = Math.round(ww * f[0]), h = Math.round(wh * f[1]); return { x: Math.round((W - w) / 2), y: top, w: w, h: h }; });
     panes.forEach(function (p, i) { var r = G.win[i]; p.style.left = r.x + "px"; p.style.top = (r.y + 36) + "px"; p.style.width = r.w + "px"; p.style.height = (r.h - 36) + "px"; });
     fshadow.style.width = G.win[0].w + "px"; fshadow.style.height = G.win[0].h + "px";
-    head.style.top = (ph ? 104 : 112) + "px"; hint.style.top = (ph ? 262 : (head.offsetHeight + 136)) + "px";
+    head.style.top = (ph ? 104 : 112) + "px";
     var capF = ph ? 17 : 22, mb = ph ? 14 : 26;
     G.capF = capF;
     G.dot = { x: W / 2 - 7, y: H - mb - 30, w: 14, h: 14, r: 7 }; G.dot0 = { x: W / 2, y: H - mb - 23, w: 0, h: 0, r: 0 };
@@ -351,10 +353,8 @@
     var cv = Q(".shot canvas", panes[2]);
     if (cv && !cv.__done) { var x = cv.getContext("2d"), im = x.createImageData(160, 90); for (var i = 0; i < im.data.length; i += 4) { var v = Math.random() * 255 | 0; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); cv.__done = 1; }
     var bh = QA(".bars i:not(.playhead)", panes[3]); G.bars = bh; G.barH = bh.map(function (_, i) { var x = i / bh.length; return 0.22 + 0.78 * Math.abs(Math.sin(i * 1.7) * 0.55 + Math.sin(i * 0.37) * 0.45) * (0.55 + 0.45 * Math.sin(x * Math.PI)); });
-    var h = Math.ceil(TOTAL * PX() + H); story.style.height = h + "px";
     G.lastT = -1;
   }
-  function PX() { return G.ph ? 66 : 74; }
 
   // ---------- the pill: one shape, keyframed through every scene
   var K = [];
@@ -398,10 +398,11 @@
     if (cur > 0 && morph < 1) { camS -= 0.07 * bell(morph); camY += 16 * bell(morph); }
     if (inEnd) { camS -= 0.05 * E.io(seg(e, 0, 1.2)); }
     tf(world, 0, camY, camS);
-    var h = E.io(seg(T, 0.12, 1.4)); tf(head, 0, -90 * h, 1 - 0.05 * h); op(head, 1 - h); blur(head, 8 * h);
-    op(hint, 1 - seg(T, 0.02, 0.35));
-    op(railEl, seg(T, 0.9, 0.5) * (1 - seg(T, END.t0, 0.5)));
-    railB.forEach(function (bt, i) { var on = i === cur && !inEnd; if (bt.__on !== on) { bt.__on = on; bt.classList.toggle("on", on); } var s = SC[i]; tf(bt.lastChild, 0, 0, cl((T - s.t0) / s.L.end, 0, 1), 1); });
+    // the pushed-in camera crops the menubar's ends; its labels arrive as the camera settles
+    var mbo = seg(c, 0.35, 0.5); mbK.forEach(function (n) { op(n, mbo); });
+    var h = E.io(seg(T, 0.45, 1.15)); tf(head, 0, -70 * h, 1 - 0.04 * h); op(head, 1 - h); blur(head, 4 * bell(h * 0.5));
+    op(railEl, seg(T, 1.35, 0.45) * (1 - seg(T, END.t0, 0.5)));
+    railB.forEach(function (bt, i) { var on = i === cur && !inEnd; if (bt.__on !== on) { bt.__on = on; bt.classList.toggle("on", on); if (on) bt.setAttribute("aria-current", "step"); else bt.removeAttribute("aria-current"); } var s = SC[i]; tf(bt.lastChild, 0, 0, cl((T - s.t0) / s.L.end, 0, 1), 1); });
     if (mbApp.__t !== sc.app) { mbApp.__t = sc.app; mbApp.textContent = sc.app; }
     // window frame + panes + titles
     var fr = G.win[cur];
@@ -581,82 +582,90 @@
     var r = seg(t, L.res, L.resD), v = seg(r, .05, .35); op(SL.m, seg(r, .05, .15)); tf(SL.m, 0, 26 * (1 - E.back(v)), .96 + .04 * E.o3(v)); op(SL.ty, seg(r, .55, .15));
   }
 
-  // ---------- driving T: scroll position (sticky stage), eased; autoplay when idle in view
-  var Tt = 0, Tc = 0, last = 0, inView = true, lastInput = -1e9, autoY = null, running = false, NOSMOOTH = QS.has("nosmooth"), NOAUTO = QS.has("noauto") || RM;
-  var KEYS = null;
-  function storyTop() { var y = 0, n = story; while (n) { y += n.offsetTop; n = n.offsetParent; } return y; }
-  function scrollFor(T) { return storyTop() + (T / TOTAL) * (story.offsetHeight - G.H); }
-  function readT() { var r = story.getBoundingClientRect(), span = story.offsetHeight - G.H; return cl(-r.top / Math.max(1, span), 0, 1) * TOTAL; }
-  ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (ev) { addEventListener(ev, function () { lastInput = performance.now(); autoY = null; }, { passive: true }); });
+  // ---------- driving T: a clock, not the scroll position. The film plays while the hero is in view and the tab is
+  // visible, holds on the end frame, then dips back to scene 1. The page always scrolls natively.
+  var T = 0, clk = 0, last = 0, inView = true, running = false, booted = false, playing = !RM, holdUntil = 0, fading = false;
+  var START_DELAY = 400, HOLD_END = 4500, RM_STEP = 3600, KEYS = null;
+  function keys() { return KEYS || (KEYS = [0].concat(SC.map(function (s) { return s.t0 + s.L.end - 0.02; })).concat([TOTAL])); }
+  function rate(t) { return t < 1.9 ? 0.62 : 1; } // the opening reads at a calmer pace
+  function draw() { render(T, clk, 0.016); }
+  function fadeTo(fn) { // a short dip of the stage for chapter jumps and the loop: never a hard cut
+    if (!xs.animate) { fn(); return; }
+    fading = true;
+    var a = xs.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+    a.onfinish = function () { fn(); a.cancel(); fading = false; xs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" }); start(); };
+  }
   function frameLoop(nowMs) {
-    var dt = last ? Math.min(0.05, (nowMs - last) / 1000) : 0.016; last = nowMs;
-    if (!NOAUTO && inView && nowMs - lastInput > 2200 && nowMs > 1400) {
-      var raw = readT();
-      if (raw < TOTAL - 0.02) { if (autoY === null) autoY = scrollY; autoY += dt * PX(); scrollTo(0, Math.round(autoY)); } else autoY = null;
+    var dt = last ? Math.min(0.05, (nowMs - last) / 1000) : 0; last = nowMs;
+    if (playing && !fading && nowMs >= holdUntil) {
+      if (RM) { var K = keys(), i = 0; K.forEach(function (k, j) { if (T >= k - 0.01) i = j; }); var nx = K[(i + 1) % K.length]; holdUntil = nowMs + RM_STEP; fadeTo(function () { T = nx; draw(); }); }
+      else if (T < TOTAL) { T = Math.min(TOTAL, T + dt * rate(T)); clk += dt; if (T >= TOTAL) holdUntil = nowMs + HOLD_END; }
+      else fadeTo(function () { T = 0; holdUntil = performance.now() + 900; draw(); });
     }
-    Tt = readT();
-    if (RM) {
-      if (!KEYS) KEYS = [0, SC[0].L.paste - 0.01].concat(SC.map(function (s) { return s.t0 + s.L.end - 0.02; })).concat([TOTAL]);
-      var key = 0; KEYS.forEach(function (k) { if (Tt >= k - 0.3) key = k; });
-      if (key !== Tc) { Tc = key; xs.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 450, easing: "ease-out" }); }
-    } else if (NOSMOOTH) Tc = Tt;
-    else { var gap = Tt - Tc, tau = Math.abs(gap) > 4 ? 0.05 : 0.11; Tc += gap * (1 - Math.exp(-dt / tau)); if (Math.abs(Tt - Tc) < 0.0005) Tc = Tt; }
-    render(Tc, nowMs / 1000, dt);
-    if (inView) requestAnimationFrame(frameLoop); else running = false;
+    if (!fading) render(T, clk, dt || 0.016);
+    if (inView && !document.hidden && (playing || fading)) requestAnimationFrame(frameLoop); else running = false;
   }
-  var booted = false;
-  function start() { if (booted && !running) { running = true; last = 0; requestAnimationFrame(frameLoop); } }
-  railB.forEach(function (bt, i) { bt.addEventListener("click", function () { lastInput = performance.now(); autoY = null; scrollTo({ top: scrollFor(SC[i].t0 + (i ? 0.02 : 1.0)), behavior: RM ? "auto" : "smooth" }); }); });
-  var rz = 0; addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { layout(); render(Tc, performance.now() / 1000, 0.016); }, 120); });
+  function start() { if (booted && !running && inView && !document.hidden) { running = true; last = 0; requestAnimationFrame(frameLoop); } }
+  function syncPP() { ppB.setAttribute("aria-label", playing ? "Pause the story" : "Play the story"); ppB.setAttribute("data-paused", playing ? "0" : "1"); }
+  ppB.addEventListener("click", function () { playing = !playing; if (playing) holdUntil = performance.now() + (RM ? 300 : 0); syncPP(); start(); });
+  railB.forEach(function (bt, i) { bt.addEventListener("click", function () {
+    var to = RM ? keys()[i + 1] : SC[i].t0 + (i ? 0.02 : 1.6);
+    if (!RM) playing = true; syncPP();
+    fadeTo(function () { T = to; holdUntil = performance.now() + (RM ? RM_STEP : 200); draw(); });
+  }); });
+  var rz = 0; addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if (booted) { layout(); draw(); } }, 120); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) start(); });
   if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { inView = es[0].isIntersecting; if (inView) start(); }).observe(story);
-  function boot() {
-    booted = true; layout(); Tt = Tc = RM ? 0 : readT(); render(Tc, performance.now() / 1000, 0.016); start();
-    window.__X = { ready: true, total: TOTAL, scenes: SC.map(function (s) { return { app: s.app, t0: s.t0, end: s.L.end, L: s.L }; }), end: END, scrollFor: scrollFor, T: function () { return Tc; } };
+  function boot(waited) {
+    if (booted) return; booted = true;
+    layout(); T = 0; draw(); xs.classList.add("on"); syncPP();
+    // where the browser painted before this ran (no render-blocking support), arrive as one calm fade, never a pop
+    if (!waited && performance.getEntriesByType) waited = performance.getEntriesByType("paint").length > 0;
+    if (waited && xs.animate) xs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: RM ? 200 : 520, easing: "cubic-bezier(.16,1,.3,1)" });
+    holdUntil = performance.now() + START_DELAY; start();
+    window.__X = { ready: true, total: TOTAL, scenes: SC.map(function (s) { return { app: s.app, t0: s.t0, end: s.L.end, L: s.L }; }), end: END,
+      T: function () { return T; }, seek: function (t) { T = cl(t, 0, TOTAL); clk = T; layout(); draw(); }, pause: function () { playing = false; syncPP(); }, play: function () { playing = true; syncPP(); start(); } };
   }
-  if (document.fonts && document.fonts.load) {
-    Promise.all(["500 22px InterX", "600 29px InterX", "700 60px InterX", "400 13px InterX"].map(function (f) { return document.fonts.load(f).catch(function () {}); }))
-      .then(function () { return document.fonts.ready; }).then(boot, boot);
-    document.fonts.addEventListener && document.fonts.addEventListener("loadingdone", function () { if (booted) { layout(); render(Tc, performance.now() / 1000, 0.016); } });
-  } else addEventListener("load", boot);
+  // fonts: InterX is preloaded with font-display: optional, so whatever face is on screen at first paint stays for the
+  // whole visit. Boot at once, so the first painted frame is already the composed stage (no wait, no fade-in, no swap).
+  boot(false);
+  // a face that lands after boot (only inside the optional-font block period, before text is shown) re-measures the stage
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { if (booted) { layout(); draw(); } });
 
-  // ---------- the page below: entrances in the same language (blur-rise words, blocks that open out of a pill, strikes that draw)
+  // ---------- the page below: readable without JS and without being scrolled into. One short exponential ease-out per
+  // block, started just before it reaches the viewport, once; anything already on screen is left alone. Never re-animates.
   (function () {
-    var EZ = "cubic-bezier(.2,.8,.2,1)";
+    QA(".variety .said-line s, .x-static s", document).forEach(function (s) { s.style.display = "inline-block"; });
+    QA(".card .said s, .mode .said s", document).forEach(function (s) { s.style.display = "inline-block"; });
+    if (RM || !("IntersectionObserver" in window) || !Element.prototype.animate) return;
+    var EZ = "cubic-bezier(.16,1,.3,1)";
     var groups = [".steps > .step", ".targets > div", ".trio > article", ".modes > .mode", ".areas > .card", ".stats > .stat", ".bake", ".priv > div", ".oss > *", ".get .ctas"];
-    var heads = QA("main section h2", document).filter(function (h) { return !story.contains(h); }), subs = QA("main section .sub, main section .kicker, .variety .said-line, .anyway", document);
-    heads.forEach(function (h) {
-      var walk = function (n) { Array.prototype.slice.call(n.childNodes).forEach(function (c) { if (c.nodeType === 3) { var f = document.createDocumentFragment(); c.textContent.split(/(\s+)/).forEach(function (p) { if (!p) return; if (/^\s+$/.test(p)) f.appendChild(document.createTextNode(p)); else { var s = el("span", "wd"); s.textContent = p; f.appendChild(s); } }); n.replaceChild(f, c); } else if (c.nodeType === 1) walk(c); }); };
-      walk(h); h.classList.add("xw");
-    });
     var items = [];
-    heads.forEach(function (h) { items.push({ el: h, kind: "h" }); });
-    subs.forEach(function (s) { items.push({ el: s, kind: "f" }); });
-    groups.forEach(function (sel) { QA(sel, document).forEach(function (n, i) { items.push({ el: n, kind: "b", i: i % 3 }); }); });
-    QA(".bar i", document).forEach(function (n) { items.push({ el: n, kind: "bar" }); });
-    if (!("IntersectionObserver" in window) || !Element.prototype.animate) return;
-    items.forEach(function (it) { it.el.__x = it; if (it.kind !== "bar") it.el.style.opacity = "0"; });
+    QA("main section h2", document).forEach(function (h) { if (!story.contains(h)) items.push({ el: h, k: "t" }); });
+    QA("main section .sub, main section .kicker, .variety .said-line, .anyway", document).forEach(function (n) { items.push({ el: n, k: "t", d: 50 }); });
+    groups.forEach(function (sel) { QA(sel, document).forEach(function (n, i) { items.push({ el: n, k: "b", d: (i % 3) * 50 }); }); });
+    QA(".bar i", document).forEach(function (n) { items.push({ el: n, k: "bar" }); });
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (en) {
         if (!en.isIntersecting) return; io.unobserve(en.target);
-        var it = en.target.__x, n = it.el; n.style.opacity = "";
-        if (RM) { n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, fill: "backwards" }); return; }
-        if (it.kind === "h") QA(".wd", n).forEach(function (w, i) { w.animate([{ opacity: 0, transform: "translateY(.45em)", filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: 520, delay: i * 26, easing: EZ, fill: "backwards" }); });
-        else if (it.kind === "f") n.animate([{ opacity: 0, transform: "translateY(14px)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: 560, delay: 60, easing: EZ, fill: "backwards" });
-        else if (it.kind === "bar") n.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 900, delay: 200, easing: EZ, fill: "backwards" });
-        else {
-          var d = it.i * 70;
-          n.animate([{ opacity: 0, clipPath: "inset(42% 34% 42% 34% round 999px)", transform: "translateY(26px) scale(.98)" }, { opacity: 1, offset: .35 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0% round 20px)", transform: "none" }], { duration: 580, delay: d * 0.6, easing: EZ, fill: "backwards" });
-          QA("s", n).forEach(function (s, j) { try { s.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 380, delay: d + 650 + j * 120, easing: "ease-out", fill: "backwards", pseudoElement: "::after" }); } catch (x) {} s.animate([{ transform: "none", filter: "blur(0)" }, { transform: "translateY(3px) scaleY(1.08)", filter: "blur(.6px)", offset: .5 }, { transform: "none", filter: "blur(0)" }], { duration: 700, delay: d + 1000 + j * 120, easing: "ease-in-out" }); });
-          QA(".big", n).forEach(function (b) { b.animate([{ opacity: 0, filter: "blur(10px)", transform: "translateY(10px)" }, { opacity: 1, filter: "blur(0)", transform: "none" }], { duration: 800, delay: d + 300, easing: EZ, fill: "backwards" }); });
-        }
+        var it = en.target.__x, n = it.el, d = it.d || 0;
+        if (en.boundingClientRect.top < innerHeight - 4) return; // already on screen: leave it exactly as it is
+        if (it.k === "bar") { n.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 800, delay: 150, easing: EZ, fill: "backwards" }); return; }
+        n.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: it.k === "t" ? 420 : 480, delay: d, easing: EZ, fill: "backwards" });
+        if (it.k === "b") QA("s", n).forEach(function (s, j) { try { s.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 360, delay: d + 420 + j * 90, easing: EZ, fill: "backwards", pseudoElement: "::after" }); } catch (x) {} });
       });
-    }, { rootMargin: "0px 0px 6% 0px" });
-    items.forEach(function (it) { io.observe(it.el); });
-    // a fast scroll or an anchor jump can carry an item past the viewport without it ever intersecting: show those at once
-    var pend = items.slice(), sq = 0;
-    addEventListener("scroll", function () { if (sq || !pend.length) return; sq = requestAnimationFrame(function () { sq = 0;
-      pend = pend.filter(function (it) { if (it.el.style.opacity !== "0") return false; if (it.el.getBoundingClientRect().bottom < 0) { io.unobserve(it.el); it.el.style.opacity = ""; return false; } return true; }); }); }, { passive: true });
-    QA(".variety .said-line s, .x-static s", document).forEach(function (s) { s.style.display = "inline-block"; });
-    QA(".card .said s, .mode .said s", document).forEach(function (s) { s.style.display = "inline-block"; });
+    }, { rootMargin: "0px 0px 60% 0px" });
+    items.forEach(function (it) { it.el.__x = it; io.observe(it.el); });
   })();
+  // ---------- nav anchors: smooth only here, and only without a reduced-motion request
+  QA('.nav a[href^="#"], footer a[href^="#"]', document).forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      var id = a.getAttribute("href").slice(1), t = id && id !== "top" ? document.getElementById(id) : null;
+      if (id && id !== "top" && !t) return;
+      e.preventDefault();
+      var b = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      if (t) t.scrollIntoView({ behavior: b, block: "start" }); else scrollTo({ top: 0, behavior: b });
+      if (history.pushState) history.pushState(null, "", "#" + id);
+    });
+  });
 })();

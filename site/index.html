@@ -15,8 +15,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="vendor/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/SchibstedGrotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="x.css">
+<!-- render-blocking (where supported) so the first painted frame is the composed stage, not an empty one -->
+<script src="x.js" defer blocking="render"></script>
 <script>document.documentElement.classList.add("js");if(matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("rm")</script>
 </head>
 <body>
@@ -328,6 +331,5 @@
   </div>
 </footer>
 
-<script src="x.js" defer></script>
 </body>
 </html>

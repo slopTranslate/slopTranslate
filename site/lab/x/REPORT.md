@@ -45,3 +45,14 @@ Below the story: the full original page. h2s rise word by word with blur, blocks
 - Promoted to `site/` (index.html, style.css, x.css, x.js, vendor/, assets/). `build-x.py` reads the old live hero and no longer applies now that `site/index.html` is X.
 - There's no fresh-eyes reviewer pass yet.
 - Next step: have the founder watch both MP4s, then a fresh reviewer compares them against WOW-BRIEF.md.
+
+## x3: native scroll, time-driven hero (2026-12-20)
+The founder found the entry flickery and the scroll cheap. Causes confirmed by frame capture: the page painted the "How it works" section first (story had no height until JS), then a pile-up frame of the unlaid stage, then the hero (desktop CLS 1.14); autoplay called `scrollTo` every frame; the timeline lagged the finger; a 4,500 px pinned section.
+- The story is now a one-viewport film (`.story` = 100svh, tucked under the nav). T runs on a clock: plays in view, pauses offscreen / tab hidden, holds the end frame 4.5 s, dips back to scene 1. The opening plays at 0.62x so the headline is readable; the first motion starts ~400 ms after first paint.
+- Rail 01 to 05 jumps (short opacity dip, never a hard cut), with `aria-current` and the progress hairline; `.xpp` pause/play (bottom right; top right of the rail row on phones). Hover never pauses. Reduced motion: still frames, rail jumps to each scene's end state, play steps through them with fades.
+- First frame: `x.js` is `defer blocking="render"` in the head, Inter is preloaded with `font-display: optional` (no swap, ever), stage children stay hidden until laid out, and a calm fade covers browsers that painted first.
+- Page below: visible by default; one 420 to 480 ms expo ease-out per block, started 60% of a screen before it arrives, skipped if already on screen, never repeated. No page scroll code except the nav-anchor click handler (smooth unless reduced motion).
+- Also fixed: the numbers table escaped its scroller and made phones lay out at 546 px (`.bake { position: relative; contain: layout }`).
+- Tool: `tools/x3.mjs` (probe = CLS + 100 ms frames on a throttled cold load; check = behaviour; record = 8 s film then real wheel / touch scroll). Serve the site over http first. `record-x.mjs` is obsolete (it scrubbed via `scrollFor`); `shoot.mjs` now seeks with `__X.seek`.
+- Measured (headless Chrome): CLS first 3 s desktop 1.144 -> 0, phone 0 -> 0; first painted frame is the composed hero, identical frames until motion. rAF during scroll: desktop 59.2 fps / 0 long -> 60 / 0; phone 55.7 fps / 3 long (worst 367 ms) -> 59.8 / 0. Videos `site/lab/x3-desktop.mp4`, `x3-phone.mp4`.
+- Open: real Safari/iOS (no `blocking="render"` there: the fade path) and real-device fps are unverified; fast flings can still catch a card mid-fade.

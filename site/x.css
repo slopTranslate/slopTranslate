@@ -1,5 +1,7 @@
 /* Option X, "One shot". Story stage + entrances. Animates only transform, opacity, filter, clip-path. */
-@font-face { font-family: "InterX"; src: url("vendor/InterVariable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+/* Preloaded + font-display: optional: Chrome holds the first paint briefly for a preloaded optional font, and if it is late the
+   page keeps the system face for this visit. Either way text never swaps or reflows after it is painted. */
+@font-face { font-family: "InterX"; src: url("vendor/InterVariable.woff2") format("woff2"); font-weight: 100 900; font-display: optional; }
 :root {
   --sans: "InterX", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --disp: "InterX", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
@@ -16,10 +18,13 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
 .x-fallback .src { font: 13px/1.4 var(--mono); color: var(--ink-3); margin: 0; }
 .js .x-static { display: none; }
 .story { display: none; }
-.js .story { display: block; position: relative; }
+/* the hero film: one viewport, tucked under the translucent nav (60px), never pinned */
+.js .story { display: block; position: relative; height: 100vh; height: 100svh; margin-top: -60px; background: #070707; }
 
 /* ---------- stage */
-.xs { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; contain: layout paint; background: #070707; }
+.xs { position: absolute; inset: 0; overflow: hidden; contain: layout paint; background: #070707; }
+/* nothing in the stage is painted until it has been laid out once (fonts settled, 600 ms cap): no pile-up frame */
+.xs:not(.on) > * { visibility: hidden; }
 .xs * { box-sizing: border-box; }
 .xs .abs { position: absolute; left: 0; top: 0; }
 .world { position: absolute; inset: 0; transform-origin: 50% 0; will-change: transform; }
@@ -74,7 +79,7 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
 .shim { opacity: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.16) 50%, transparent 70%); width: 60%; will-change: transform; }
 /* fixture:before  The preview pane's two states. site/lab/fixtures/build.mjs renders each one standalone for the slop detector. */
 /* BEFORE: the landing page every AI builder ships. Every tell is on purpose. */
-@font-face { font-family: "Inter"; src: url("vendor/InterVariable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("vendor/InterVariable.woff2") format("woff2"); font-weight: 100 900; font-display: optional; }
 .slop { font-family: "Inter", sans-serif; color: #ece9ff; padding: 16px 24px; text-align: center; }
 .slop > div { position: relative; }
 .slop h1, .slop h3, .slop p { margin: 0; font-family: inherit; }
@@ -227,6 +232,15 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
 .rail button.on { color: #f0f0f0; }
 .rail button:focus-visible { outline: 1px solid #888; outline-offset: 2px; }
 .rail .bar { position: absolute; left: 0; right: 0; bottom: -2px; height: 1px; background: #f0f0f0; transform-origin: 0 50%; transform: scaleX(0); }
+.rail button:not(.on) .bar { visibility: hidden; }
+.rail button:hover { color: #d6d6d6; }
+/* play / pause: small, Ink, bottom right of the stage */
+.xpp { all: unset; position: absolute; right: 18px; bottom: 18px; z-index: 4; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  color: #cfcfcf; background: rgba(10,10,10,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: color .2s, box-shadow .2s; }
+.xpp:hover { color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.34); }
+.xpp:focus-visible { outline: 1px solid #aaa; outline-offset: 3px; }
+.xpp svg { width: 12px; height: 12px; display: block; }
+.xpp .pl { display: none; } .xpp[data-paused="1"] .pa { display: none; } .xpp[data-paused="1"] .pl { display: block; }
 
 /* ---------- the pill */
 .pg { position: absolute; left: 0; top: 0; width: 100px; height: 100px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,255,255,.16), transparent); transform-origin: 0 0; will-change: transform, opacity; pointer-events: none; }
@@ -279,21 +293,12 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
   .su-right .ph-in { margin: 0; }
   .x-h { font-size: 41px; letter-spacing: -.05em; } .x-h span { display: block; }
   .fig { scale: .78; } .fig.p { left: 20%; } .fig.e { left: 60%; } .spark, .ring { left: 66%; top: 52%; }
-  .rail { gap: 0; } .menubar span:not(.clock) { display: none; } .rail button { display: none; } .rail button.on { display: block; }
+  .rail { gap: 14px; } .menubar span:not(.clock) { display: none; } .rail button:not(.on) .nm { display: none; }
+  .menubar > * { display: none; } /* the rail names the app; the row stays one clean line */
+  .xpp { right: 10px; bottom: auto; top: 58px; width: 30px; height: 30px; }
   .gridov { left: 18px !important; right: 8px !important; }
   .fig { transform-origin: 50% 100%; } .gal { grid-template-columns: repeat(2, 1fr); }
   .xend .logo { height: 44px; }
 }
 
-/* ---------- page entrances (JS adds .x-in when seen). Without JS nothing is hidden. */
-.js .xe { opacity: 0; }
-.js .xe.x-in { opacity: 1; }
-.js .xw .wd { display: inline-block; }
-html.rm .xe { opacity: 1; }
-/* scroll-driven extras where the browser has them: a hairline progress for the story */
-.xprog { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: #f2f2f2; transform-origin: 0 50%; transform: scaleX(0); z-index: 11; pointer-events: none; opacity: .7; }
-@supports (animation-timeline: view()) {
-  .xprog { animation: xprog linear both; animation-timeline: --story; animation-range: contain 0% contain 100%; }
-  @keyframes xprog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-  .js .story { view-timeline: --story block; }
-}
+/* ---------- page entrances: everything is visible by default; a short ease-out plays once, just before a block comes into view */
