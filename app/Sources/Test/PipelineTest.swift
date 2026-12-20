@@ -4,7 +4,7 @@ import Foundation
 
 /// Touches no Keychain and no TCC/AX API, so it never prompts.
 /// Headless end-to-end check: audio file -> same Transcriber path as the mic -> engine -> model -> printed report.
-/// Flags: --mode literal|sharpen|expand, --bundle <id>, --app <name>, --title <window title>, --project <dir>,
+/// Flags: --dead-first (unreachable provider first: failover), --recent "said|output" (memory), --mode literal|sharpen|expand, --bundle <id>, --app <name>, --title <window title>, --project <dir>,
 ///        --realtime (feed audio at speaking speed, like the live mic), --raw, --base-url <url>, --model <id>.
 @MainActor
 enum PipelineTest {
@@ -19,9 +19,14 @@ enum PipelineTest {
         let settings = Settings.shared
         // Same as the live app at key down: open the TLS connection while audio is still coming in.
         let keyClock = Stopwatch()
-        let loadedKey = KeyStore.load()
-        print("api key        : \(loadedKey == nil ? "missing" : "found") in \(keyClock.ms) ms (\(KeyStore.file.path), no Keychain)")
-        if let key = loadedKey { LLMClient(config: .init(baseURL: settings.baseURL, model: settings.model, apiKey: key)).prewarm() }
+        var chain = ModelRouter.chain(settings: settings)
+        if let url = flag("--base-url") { chain = [Endpoint(provider: .guess(baseURL: url), baseURL: url, model: flag("--model") ?? settings.model, apiKey: KeyStore.load())] }
+        else if let m = flag("--model"), !chain.isEmpty { chain[0].model = m }
+        // --dead-first: put an unreachable provider in front, to watch the failover on a real call.
+        if args.contains("--dead-first") { chain.insert(Endpoint(provider: .lmstudio, baseURL: "http://127.0.0.1:9/v1", model: "dead", apiKey: nil), at: 0) }
+        print("api key        : \(chain.isEmpty ? "missing" : "found") in \(keyClock.ms) ms (\(KeyStore.root.path)/key[s], no Keychain)")
+        print("providers      : \(chain.isEmpty ? "-" : chain.map(\.label).joined(separator: " -> "))")
+        if let first = chain.first { LLMClient(config: .init(endpoint: first)).prewarm() }
         await SpeechService.shared.prepare()
         let speech = SpeechService.shared
         let prepMs = total.ms
@@ -36,7 +41,8 @@ enum PipelineTest {
         t.onPartial = { _ in partials += 1 }
         let format = file.processingFormat
         let audioSec = Double(file.length) / format.sampleRate
-        t.begin(inputFormat: format, hints: Pipeline.speechHints)
+        let hints = VocabHints.make(bundleID: flag("--bundle"), history: HistoryStore.shared.entries)
+        t.begin(inputFormat: format, hints: hints)
         let realtime = args.contains("--realtime")
         let chunk: AVAudioFrameCount = 1024
         while file.framePosition < file.length {
@@ -61,17 +67,27 @@ enum PipelineTest {
         }
         let mode = flag("--mode").flatMap(Mode.init(rawValue:)) ?? .sharpen
 
+        // --recent "said|output|domain,domain": one earlier result in this app 40 s ago (short-term memory).
+        let recent: [RecentItem] = flag("--recent").map { r in
+            let parts = r.components(separatedBy: "|")
+            return [RecentItem(said: parts[0], output: parts.count > 1 ? parts[1] : "",
+                               domains: parts.count > 2 ? parts[2].components(separatedBy: ",") : [], kind: nil, ageS: 40)]
+        } ?? []
+
         // 3. Engine + model (streamed).
         let engine = Engines.make()
         let out = await Pipeline(engine: engine).run(
-            said: said, mode: mode, context: ctx, raw: args.contains("--raw"), apiKey: KeyStore.load(),
-            baseURL: flag("--base-url") ?? settings.baseURL, model: flag("--model") ?? settings.model, onDelta: { _ in })
+            said: said, mode: mode, context: ctx, raw: args.contains("--raw"), recent: recent,
+            router: ModelRouter(chain: chain), onDelta: { _ in })
         let afterRelease = released.ms
 
         print("speech backend : \(t.backend) (\(speech.locale.identifier)), status \(speech.status), \(partials) partial results")
         print("audio          : \(String(format: "%.2f", audioSec)) s, fed \(realtime ? "in real time" : "as fast as possible")")
         print("engine         : \(engine.name), mode \(mode.rawValue)")
-        print("model          : \(settings.model) @ \(settings.baseURL)")
+        print("served by      : \(out.servedBy ?? "-")\(out.skipped.isEmpty ? "" : "  [skipped: \(out.skipped.joined(separator: "; "))]")")
+        print("speech hints   : \(hints.count) (\(hints.suffix(6).joined(separator: ", ")) ...)")
+        print("guard          : \(out.guardFirst.isEmpty ? "ok" : "first: \(out.guardFirst.joined(separator: " "))")\(out.retried ? " -> retry \(out.retryMs) ms, \(out.guardFinal.isEmpty ? "ok" : "still: \(out.guardFinal.joined(separator: " "))")" : "")")
+        print("kind           : \(out.request?.kind ?? "-")\(out.request?.followUp == true ? " (follow-up, used recent memory)" : "")")
         print("transcript     : \(said)")
         print("domains        : \(out.request?.domains.joined(separator: ", ") ?? "-")")
         print("target         : \(out.request?.target ?? "-")")

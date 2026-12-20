@@ -12,6 +12,24 @@ struct HistoryEntry: Codable, Identifiable, Equatable {
     var terms: [String]
     var fellBack: Bool
     var latencyMs: Int
+    // v2 (optional so older history.json files still decode)
+    var bundleID: String? = nil
+    var kind: String? = nil
+    var servedBy: String? = nil
+    var retried: Bool? = nil
+
+    /// Terms the user has met, most frequent first (speech hints, so the recognizer hears them right).
+    static func learnedTerms(_ entries: [HistoryEntry], limit: Int) -> [String] {
+        var count: [String: Int] = [:], order: [String] = []
+        for e in entries.prefix(200) {
+            for t in e.terms {
+                if count[t] == nil { order.append(t) }
+                count[t, default: 0] += 1
+            }
+        }
+        return order.enumerated().sorted { (count[$0.element]!, -$0.offset) > (count[$1.element]!, -$1.offset) }
+            .prefix(limit).map(\.element)
+    }
 }
 
 /// Before/after log as JSON in ~/Library/Application Support/slopTranslate/history.json (newest first, capped).

@@ -18,6 +18,12 @@ final class DictationController {
     private var startApp: NSRunningApplication?
     private var work: Task<Void, Never>?
     private var raw = false
+    private let undo = UndoPaste()
+    /// Stack hints and URL seen per app last time (speech hints at key down without waiting for context capture).
+    private var lastStack: [String: [String]] = [:]
+    private var lastURL: [String: String] = [:]
+    /// Who answered the last request: "Cerebras · gpt-oss-120b", "Groq · openai/gpt-oss-120b (failover)". For the pill.
+    private(set) var servedBy: String?
 
     init(pill: PillModel) { self.pill = pill }
 
@@ -40,7 +46,11 @@ final class DictationController {
         t.onPartial = { text in DispatchQueue.main.async { pill.partial = text } }
         recorder.onBuffer = { [weak t] in t?.append($0) }
         recorder.onLevel = { level in DispatchQueue.main.async { pill.push(level: level) } }
-        t.begin(inputFormat: recorder.inputFormat, hints: Pipeline.speechHints)
+        let front = NSWorkspace.shared.frontmostApplication
+        let bundle = front?.bundleIdentifier ?? ""
+        let hints = VocabHints.make(bundleID: front?.bundleIdentifier, url: lastURL[bundle],
+                                    history: HistoryStore.shared.entries, stack: lastStack[bundle] ?? [])
+        t.begin(inputFormat: recorder.inputFormat, hints: hints)
         let micClock = Stopwatch()
         do { try recorder.start(); Log.info("mic started in \(micClock.ms) ms") } catch {
             t.cancel()
@@ -52,12 +62,10 @@ final class DictationController {
         pill.startRecording()
 
         // Context and the TLS handshake run while the user is still talking.
-        startApp = NSWorkspace.shared.frontmostApplication
+        startApp = front
         let app = startApp
         contextTask = Task { await ContextCapture.capture(app) }
-        if let key = KeyStore.load() {
-            LLMClient(config: .init(baseURL: settings.baseURL, model: settings.model, apiKey: key)).prewarm()
-        }
+        if let first = ModelRouter.chain(settings: settings).first { LLMClient(config: .init(endpoint: first)).prewarm() }
     }
 
     func keyUp(raw: Bool) {
@@ -82,12 +90,31 @@ final class DictationController {
                 context = await ContextCapture.capture(now)
             }
             let pill = self.pill
+            let recent = RecentMemory.items(from: HistoryStore.shared.entries, app: context)
             let out = await self.pipeline.run(
-                said: said, mode: self.settings.mode, context: context, raw: raw, apiKey: KeyStore.load(),
-                baseURL: self.settings.baseURL, model: self.settings.model,
+                said: said, mode: self.settings.mode, context: context, raw: raw, recent: recent,
+                router: ModelRouter(chain: ModelRouter.chain(settings: self.settings)),
                 onDelta: { d in DispatchQueue.main.async { pill.appendPreview(d) } })
             guard !Task.isCancelled else { return }
             self.deliver(out, context: context, latencyMs: released.ms, speechMs: speechMs)
+        }
+    }
+
+    // MARK: - Fn+Z
+
+    var canUndo: Bool { undo.isArmed }
+    func userTyped() { undo.userTyped() }
+
+    /// Fn+Z: the Fn press already started a recording; drop it, then put the user's own words back.
+    func undoLastPaste() {
+        if phase != .idle { cancel(silent: true) }
+        Task {
+            switch await undo.perform() {
+            case .none: break
+            case .replacedViaAX, .replacedViaUndo: pill.flash("Back to your words", kind: .info)
+            case .copiedRaw: pill.flash("Your words copied. Press ⌘V", kind: .copied)
+            case .failed(let why): pill.flash(why, kind: .warning)
+            }
         }
     }
 
@@ -103,9 +130,17 @@ final class DictationController {
     }
 
     private func deliver(_ out: Pipeline.Output, context: AppContext, latencyMs: Int, speechMs: Int) {
-        Log.info("done in \(latencyMs) ms (speech \(speechMs), engine \(out.engineMs), first token \(out.firstTokenMs), llm \(out.llmMs))")
+        servedBy = out.servedBy
+        let memory = out.request?.followUp == true ? ", follow-up" : ""
+        Log.info("done in \(latencyMs) ms (speech \(speechMs), engine \(out.engineMs), first token \(out.firstTokenMs), llm \(out.llmMs)\(out.retried ? ", guard retry \(out.retryMs)" : "")) via \(out.servedBy ?? "none")\(memory)")
+        if let b = context.bundleID {
+            if let p = context.project { lastStack[b] = p.stackHints }
+            if let u = context.url { lastURL[b] = u }
+        }
+        let target = NSWorkspace.shared.frontmostApplication
         switch Inserter.insert(out.text) {
         case .pasted:
+            if !raw, !out.fellBack { undo.arm(pasted: out.text, raw: TextCleanup.clean(out.said), app: target) }
             if raw { pill.showDone(terms: [], note: nil) }
             else { pill.showDone(terms: out.terms, note: out.note) }
         case .copiedOnly:
@@ -117,7 +152,8 @@ final class DictationController {
         }
         HistoryStore.shared.add(HistoryEntry(
             said: out.said, output: out.text, mode: raw ? "raw" : settings.mode.rawValue, app: context.appName,
-            domains: out.request?.domains ?? [], terms: out.terms, fellBack: out.fellBack, latencyMs: latencyMs))
+            domains: out.request?.domains ?? [], terms: out.terms, fellBack: out.fellBack, latencyMs: latencyMs,
+            bundleID: context.bundleID, kind: out.request?.kind, servedBy: out.servedBy, retried: out.retried ? true : nil))
         transcriber = nil
         phase = .idle
     }

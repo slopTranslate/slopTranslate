@@ -29,6 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         hotkey.choice = Settings.shared.hotkey
         hotkey.isBusy = { [weak self] in MainActor.assumeIsolated { self?.controller.phase != .idle } }
+        hotkey.canUndo = { [weak self] in MainActor.assumeIsolated { self?.controller.canUndo ?? false } }
+        hotkey.onOtherKey = { [weak self] in MainActor.assumeIsolated { self?.controller.userTyped() } }
         hotkey.onEvent = { [weak self] event in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -37,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case .up(let raw): self.controller.keyUp(raw: raw)
                 case .cancel: self.controller.cancel()
                 case .tap: self.controller.cancel(silent: true)
+                case .undo: self.controller.undoLastPaste()
                 }
             }
         }
@@ -82,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !Permission.allRequiredGranted { return "Permissions needed: open Setup" }
         if !hotkey.isActive { return "Hotkey inactive: check Accessibility" }
         if case .downloading(let p) = SpeechService.shared.status { return "Downloading speech model \(Int(p * 100))%" }
-        if KeyStore.load() == nil { return "No API key: pasting raw text" }
+        if ModelRouter.chain(settings: Settings.shared).isEmpty { return "No API key: pasting raw text" }
         return nil
     }
 

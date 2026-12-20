@@ -1,7 +1,8 @@
 # slopTranslate.app: plain swiftc, no Xcode project.
 #   make            build + sign build/slopTranslate.app
 #   make run        build and launch
-#   make test       headless pipeline test on generated speech
+#   make test       offline unit checks, then the headless pipeline test on generated speech (one live call)
+#   make unit       offline unit checks only (stubbed network, no key, no permissions)
 #   make identity   one-time: create a local self-signed signing identity in its own keychain, so macOS
 #                   permissions (Accessibility, Mic...) survive rebuilds. Without it the build is signed ad-hoc.
 #   SIGN_ID="name" make   sign with another identity from your login keychain
@@ -11,6 +12,10 @@ BUILD    ?= build
 APP      := $(BUILD)/slopTranslate.app
 BIN      := $(APP)/Contents/MacOS/slopTranslate
 SOURCES  := $(shell find Sources -name '*.swift')
+PACKS    := $(shell find ../packs -name '*.md')
+VOCAB    := $(BUILD)/gen/PackVocab.swift
+TESTS    := $(shell find Tests -name '*.swift' 2>/dev/null)
+UNIT_BIN := $(BUILD)/unit/slopUnitTests
 SDK      := $(shell xcrun --sdk macosx --show-sdk-path)
 TARGET   := arm64-apple-macos26.0
 
@@ -37,17 +42,30 @@ ifeq ($(origin SIGN_ID),undefined)
   endif
 endif
 
-.PHONY: all filecheck run test preview clean sign identity
+.PHONY: all filecheck run test unit preview clean sign identity
 all: filecheck $(APP)/Contents/Info.plist $(BIN) sign
 
 filecheck:
 	@./scripts/check-no-protected-files.sh
 
-$(BIN): $(SOURCES) $(ENGINE_DEP) Makefile
+$(VOCAB): $(PACKS) scripts/gen-pack-vocab.py
+	@python3 -I scripts/gen-pack-vocab.py ../packs $@
+
+$(BIN): $(SOURCES) $(VOCAB) $(ENGINE_DEP) Makefile
 	@mkdir -p $(dir $@)
 	@echo "swiftc ($(ENGINE_NAME) engine)"
 	@xcrun swiftc -O -swift-version 5 -target $(TARGET) -sdk $(SDK) $(ENGINE_FLAGS) \
-	    -module-name slopTranslate -o $@ $(SOURCES)
+	    -module-name slopTranslate -o $@ $(SOURCES) $(VOCAB)
+
+# Unit checks: every source except the app entry point, plus Tests/*.swift (Tests/main.swift is the runner).
+$(UNIT_BIN): $(SOURCES) $(VOCAB) $(TESTS) $(ENGINE_DEP) Makefile
+	@mkdir -p $(dir $@)
+	@echo "swiftc unit tests ($(ENGINE_NAME) engine)"
+	@xcrun swiftc -Onone -swift-version 5 -target $(TARGET) -sdk $(SDK) $(ENGINE_FLAGS) \
+	    -module-name slopTranslate -o $@ $(filter-out Sources/App/main.swift,$(SOURCES)) $(VOCAB) $(TESTS)
+
+unit: filecheck $(UNIT_BIN)
+	@$(UNIT_BIN)
 
 $(APP)/Contents/Info.plist: Support/Info.plist
 	@mkdir -p $(dir $@)
@@ -61,7 +79,7 @@ sign: $(BIN)
 run: all
 	@open $(APP)
 
-test: all
+test: all unit
 	@mkdir -p $(BUILD)/test
 	@say -o $(BUILD)/test/t1.aiff "uh so the jump in my game feels kinda floaty, make it feel good like celeste, it's unity 2d"
 	@$(BIN) --pipeline-test $(BUILD)/test/t1.aiff
