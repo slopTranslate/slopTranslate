@@ -1,8 +1,6 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/wordmark-white.svg">
-    <img src="brand/wordmark.svg" alt="slopTranslate" width="420">
-  </picture>
+  <img src="brand/wordmark.svg#gh-light-mode-only" alt="slopTranslate" width="420">
+  <img src="brand/wordmark-white.svg#gh-dark-mode-only" alt="slopTranslate" width="420">
 </p>
 
 <h3 align="center">You write the slop. We do the rest.</h3>

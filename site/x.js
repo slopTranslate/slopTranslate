@@ -111,7 +111,7 @@
     var T = 0;
     SC.forEach(function (s, i) {
       var first = i === 0, n = s.tok.filter(function (k) { return k.word; }).length, L = {}, k = first ? 1 : 0.56;
-      if (first) { L.dot = 1.0; L.cap = 1.22; L.panel = 1.55; L.w0 = 1.9; L.dt = 0.14; }
+      if (first) { L.dot = 0.7; L.cap = 0.92; L.panel = 1.25; L.w0 = 1.6; L.dt = 0.14; }
       else { L.cap = 0.1; L.panel = 0.62; L.w0 = 0.95; L.dt = 0.062; }
       L.w1 = L.w0 + n * L.dt; L.rel = L.w1 + 0.15;
       L.strike = L.rel + 0.02; L.drip = L.rel + 0.42 * k; L.dripD = 1.15 * k;
@@ -218,11 +218,12 @@
   var titles = SC.map(function (s) { return "<b>" + s.app + "</b>"; }).join("");
   var rail = SC.map(function (s, i) { return '<button type="button" data-i="' + i + '" aria-label="Scene ' + (i + 1) + ": " + s.app + '"><i>0' + (i + 1) + '</i><span class="nm"> ' + s.app + '</span><span class="bar"></span></button>'; }).join("");
   xs.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs class="goodefs"></defs></svg>' +
-    '<div class="world"><div class="desk"></div><div class="menubar"><b class="mb-app">Cursor</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span class="clock">Fri 3:02 PM</span></div>' +
+    '<div class="world"><div class="desk"></div>' +
     '<div class="frame-shadow"></div><div class="frame-ring"></div><div class="frame"></div>' +
     SC.map(function (s, i) { return '<div class="pane row" data-p="' + i + '">' + PANE(i, s) + "</div>"; }).join("") +
-    '<div class="tbar"><i></i><i></i><i></i></div><div class="ttl">' + titles + '</div><div class="iris"></div><div class="dim"></div></div>' +
-    '<div class="x-h"><h1>You write the slop. <span>We do the rest.</span></h1><p class="x-sub">Hold Fn and say it however it comes out. Let go, and an expert prompt lands in the app you\u2019re in.</p></div>' +
+    '<div class="tbar"><i></i><i></i><i></i></div><div class="ttl">' + titles + '</div><div class="iris"></div></div>' +
+    // the menubar is the screen's top edge, right under the headline: it stays put while the camera dips; the dim covers it too
+    '<div class="menubar"><b class="mb-app">Cursor</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span class="clock">Fri 3:02 PM</span></div><div class="dim"></div>' +
     '<nav class="rail" aria-label="Use cases">' + rail + "</nav>" +
     '<div class="pg"></div><div class="pr"></div><div class="pf"></div>' +
     '<div class="prow"><span class="fn"><i class="dn"></i><em>fn</em></span><span class="wv">' + bars + '</span><span class="mode-l">Cracked</span></div>' +
@@ -230,22 +231,20 @@
     '<button type="button" class="xpp" aria-label="Pause the story"><svg class="pa" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5h2v9H3zM7 1.5h2v9H7z" fill="currentColor"/></svg><svg class="pl" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.2v9.6L10.6 6z" fill="currentColor"/></svg></button>';
   var Q = function (s, r) { return (r || xs).querySelector(s); }, QA = function (s, r) { return Array.prototype.slice.call((r || xs).querySelectorAll(s)); };
   var world = Q(".world"), frame = Q(".frame"), ring = Q(".frame-ring"), fshadow = Q(".frame-shadow"), tbar = Q(".tbar"), ttl = Q(".ttl"), ttlB = QA(".ttl b"),
-    iris = Q(".iris"), dim = Q(".dim"), head = Q(".x-h"), ppB = Q(".xpp"), railEl = Q(".rail"), railB = QA(".rail button"),
+    iris = Q(".iris"), dim = Q(".dim"), ppB = Q(".xpp"), railEl = Q(".rail"), railB = QA(".rail button"),
     pg = Q(".pg"), pr = Q(".pr"), pf = Q(".pf"), prow = Q(".prow"), fnDn = Q(".fn .dn"), fnK = Q(".fn"), wvB = QA(".wv i"), caps = Q(".caps"),
     xend = Q(".xend"), mbApp = Q(".mb-app"), mbK = QA(".menubar > *"), panes = QA(".pane"), defs = Q(".goodefs");
 
-  // end frame: the slop logo (from the nav wordmark), the headline, the lede and the CTAs (cloned from the static hero)
+  // end frame: the slop logo (from the nav wordmark), the lede and the CTAs (cloned from the static hero)
   (function () {
     var wm = document.querySelector(".nav .wordmark"), stat = document.querySelector(".x-static");
     var logo = wm ? wm.cloneNode(true) : el("span");
     logo.setAttribute("class", "logo"); logo.setAttribute("viewBox", "0 0 42.4 20"); logo.removeAttribute("width"); logo.removeAttribute("height");
     xend.appendChild(logo);
-    var h2 = el("h2", "xw"), words = "You write the slop.".split(" "), w2 = "We do the rest.".split(" ");
-    h2.innerHTML = words.map(function (w) { return '<span class="wd" style="color:inherit">' + w + "</span>"; }).join(" ") + " " + '<span style="display:block">' + w2.map(function (w) { return '<span class="wd">' + w + "</span>"; }).join(" ") + "</span>";
-    xend.appendChild(h2);
+    // no second headline here: the real one stays on screen right above the stage
     ["lede", "ctas", "fine"].forEach(function (c) { var n = stat && stat.querySelector("." + c); if (n) xend.appendChild(n.cloneNode(true)); });
   })();
-  var endLogo = Q(".logo", xend), endWords = QA(".wd", xend), endLede = Q(".lede", xend), endBtns = QA(".btn", xend), endFine = Q(".fine", xend);
+  var endLogo = Q(".logo", xend), endLede = Q(".lede", xend), endBtns = QA(".btn", xend), endFine = Q(".fine", xend);
 
   // captions, cards and goo, one set per scene
   SC.forEach(function (s, si) {
@@ -313,12 +312,11 @@
     REG.forEach(function (e) { e.style.transform = ""; e.style.clipPath = ""; e.__c = null; }); REG.length = 0;
     var W = xs.clientWidth, H = xs.clientHeight, ph = W < 700; G.W = W; G.H = H; G.ph = ph; G.o = xs.getBoundingClientRect();
     // window rects, one shape per app so the morph between apps reads
-    var top = ph ? 100 : 98, F = ph ? [[1, 1], [1, .9], [1, .95], [1, .88], [1, .97]] : [[1, 1], [.94, .92], [.84, .97], [.9, .88], [.72, .95]];
+    var top = ph ? 40 : 38, F = ph ? [[1, 1], [1, .9], [1, .95], [1, .88], [1, .97]] : [[1, 1], [.94, .92], [.84, .97], [.9, .88], [.72, .95]];
     var ww = ph ? W - 20 : Math.min(1180, W - 120), wh = ph ? Math.round(Math.min(H - top - 190, H * 0.64)) : Math.min(720, H - top - 26);
     G.win = F.map(function (f) { var w = Math.round(ww * f[0]), h = Math.round(wh * f[1]); return { x: Math.round((W - w) / 2), y: top, w: w, h: h }; });
     panes.forEach(function (p, i) { var r = G.win[i]; p.style.left = r.x + "px"; p.style.top = (r.y + 36) + "px"; p.style.width = r.w + "px"; p.style.height = (r.h - 36) + "px"; });
     fshadow.style.width = G.win[0].w + "px"; fshadow.style.height = G.win[0].h + "px";
-    head.style.top = (ph ? 104 : 112) + "px";
     var capF = ph ? 17 : 22, mb = ph ? 14 : 26;
     G.capF = capF;
     G.dot = { x: W / 2 - 7, y: H - mb - 30, w: 14, h: 14, r: 7 }; G.dot0 = { x: W / 2, y: H - mb - 23, w: 0, h: 0, r: 0 };
@@ -333,7 +331,7 @@
       s.ci.style.width = (cw - cpad * 2) + "px"; s.ci.style.fontSize = cf + "px"; s.ci.style.lineHeight = first ? "1.3" : "1.42";
       var cih = s.ci.offsetHeight, chT = 34, chH = cpad + chT + cih + cpad;
       var cy = first ? (H - chH) / 2 + (ph ? 10 : 18) : (H - chH) / 2 - (ph ? 40 : 10);
-      s.card = { x: (W - cw) / 2, y: Math.max(96, cy), w: cw, h: chH, r: ph ? 22 : 28 };
+      s.card = { x: (W - cw) / 2, y: Math.max(36, cy), w: cw, h: chH, r: ph ? 22 : 28 };
       s.ci.style.left = (s.card.x + cpad) + "px"; s.ci.style.top = (s.card.y + cpad + chT) + "px";
       s.ch.style.left = (s.card.x + cpad) + "px"; s.ch.style.top = (s.card.y + cpad) + "px"; s.ch.style.width = (cw - cpad * 2) + "px";
       s.cf = cf;
@@ -405,16 +403,15 @@
   function curScene(T) { var c = 0; SC.forEach(function (s, i) { if (T >= s.t0) c = i; }); return c; }
   function render(T, now, dt) {
     var W = G.W, H = G.H, ph = G.ph, cur = curScene(T), sc = SC[cur], lt = T - sc.t0, inEnd = T >= END.t0, e = T - END.t0;
-    // camera: starts pushed in, the headline drifts away; a dolly dip on each app morph
-    var c = E.io(seg(T, 0.1, 1.9)), camS = 1.08 - 0.08 * c, camY = H * (ph ? 0.3 : 0.34) * (1 - c);
+    // camera: at rest from the first frame, so the headline above and the stage read as one composed view; a dolly dip on each app morph
+    var camS = 1, camY = 0;
     var morph = cur > 0 ? seg(lt, 0, 0.9) : 1;
     if (cur > 0 && morph < 1) { camS -= 0.07 * bell(morph); camY += 16 * bell(morph); }
     if (inEnd) { camS -= 0.05 * E.io(seg(e, 0, 1.2)); }
     tf(world, 0, camY, camS);
-    // the pushed-in camera crops the menubar's ends; its labels arrive as the camera settles
-    var mbo = seg(c, 0.35, 0.5); op(mbK[0].parentNode, mbo);
-    var h = E.io(seg(T, 0.45, 1.15)); tf(head, 0, -70 * h, 1 - 0.04 * h); op(head, 1 - h); blur(head, 4 * bell(h * 0.5));
-    op(railEl, seg(T, 1.35, 0.45) * (1 - seg(T, END.t0, 0.5)));
+    // the menubar is the stage's top edge under the headline: there from the first frame
+    op(mbK[0].parentNode, 1);
+    op(railEl, seg(T, 0.15, 0.4) * (1 - seg(T, END.t0, 0.5)));
     railB.forEach(function (bt, i) { var on = i === cur && !inEnd; if (bt.__on !== on) { bt.__on = on; bt.classList.toggle("on", on); if (on) bt.setAttribute("aria-current", "step"); else bt.removeAttribute("aria-current"); } var s = SC[i]; tf(bt.lastChild, 0, 0, cl((T - s.t0) / s.L.end, 0, 1), 1); });
     if (mbApp.__t !== sc.app) { mbApp.__t = sc.app; mbApp.textContent = sc.app; }
     // window frame + panes + titles
@@ -466,11 +463,10 @@
     // end frame
     var lk = E.io(seg(e, 1.15, 0.6));
     S(endLogo, "clipPath", "inset(0 " + ((1 - lk) * 100).toFixed(2) + "% 0 0)"); blur(endLogo, 6 * (1 - lk)); op(endLogo, lk > 0 ? 1 : 0);
-    endWords.forEach(function (w, i) { var v = E.o3(seg(e, 1.5 + i * 0.07, 0.5)); op(w, v); tf(w, 0, 18 * (1 - v)); blur(w, 8 * (1 - v)); });
-    var lv = E.o3(seg(e, 2.15, 0.5)); if (endLede) { op(endLede, lv); tf(endLede, 0, 12 * (1 - lv)); }
-    endBtns.forEach(function (bt, i) { var v = E.o5(seg(e, 2.45 + i * 0.12, 0.55)); op(bt, v > 0 ? 1 : 0); S(bt, "clipPath", "inset(0 " + (50 * (1 - v)).toFixed(2) + "% 0 " + (50 * (1 - v)).toFixed(2) + "% round " + mix(23, 12, v).toFixed(1) + "px)"); });
-    if (endFine) op(endFine, seg(e, 2.9, .4));
-    var live2 = e > 2.4; if (xend.__l !== live2) { xend.__l = live2; xend.classList.toggle("live", live2); }
+    var lv = E.o3(seg(e, 1.6, 0.5)); if (endLede) { op(endLede, lv); tf(endLede, 0, 12 * (1 - lv)); }
+    endBtns.forEach(function (bt, i) { var v = E.o5(seg(e, 1.9 + i * 0.12, 0.55)); op(bt, v > 0 ? 1 : 0); S(bt, "clipPath", "inset(0 " + (50 * (1 - v)).toFixed(2) + "% 0 " + (50 * (1 - v)).toFixed(2) + "% round " + mix(23, 12, v).toFixed(1) + "px)"); });
+    if (endFine) op(endFine, seg(e, 2.35, .4));
+    var live2 = e > 1.85; if (xend.__l !== live2) { xend.__l = live2; xend.classList.toggle("live", live2); }
   }
 
   function scene(s, si, t, T, now) {
@@ -508,7 +504,7 @@
     var ms = Math.round(s.ms * E.o3(seg(t, L.card + 0.15, 0.7))); if (ms !== s.msLast) { s.msLast = ms; s.msEl.textContent = ms + " ms"; }
     // paste: the card shrinks into the app's input
     var C = s.card, I = s.inp, cpx = parseFloat(s.ci.style.left), cpy = parseFloat(s.ci.style.top), sc2 = mix(1, (I.w - 28) / parseFloat(s.ci.style.width), paste);
-    tf(s.ci, (I.x + 14 - cpx) * paste, (I.y + 10 - cpy) * paste, sc2); op(s.ci, 1 - seg(paste, 0.5, 0.42));
+    tf(s.ci, (I.x + 14 - cpx) * paste, (I.y + 10 - cpy) * paste, sc2); op(s.ci, t < L.card - 0.05 ? 0 : 1 - seg(paste, 0.5, 0.42)); // empty until the card forms: a box re-measured after a font settles must not count as a shift
     if (s.typed) { var ty = seg(t, L.paste + L.pasteD * 0.72, 0.25); if (si === 0 || si === 4) ty *= 1 - seg(t, L.res, 0.15); op(s.typed, ty); if (s.phEl) op(s.phEl, 1 - seg(t, L.paste + L.pasteD * 0.6, 0.15) + (si === 0 || si === 4 ? seg(t, L.res + 0.1, 0.2) : 0)); }
   }
 
@@ -645,7 +641,7 @@
   var T = 0, clk = 0, last = 0, inView = true, running = false, booted = false, playing = !RM, holdUntil = 0, fading = false;
   var START_DELAY = 400, HOLD_END = 4500, RM_STEP = 3600, KEYS = null;
   function keys() { return KEYS || (KEYS = [0].concat(SC.map(function (s) { return s.t0 + s.L.end - 0.02; })).concat([TOTAL])); }
-  function rate(t) { return t < 1.9 ? 0.62 : 1; } // the opening reads at a calmer pace
+  function rate(t) { return t < 1.6 ? 0.62 : 1; } // the opening reads at a calmer pace
   function draw() { render(T, clk, 0.016); }
   function fadeTo(fn) { // a short dip of the stage for chapter jumps and the loop: never a hard cut
     if (!xs.animate) { fn(); return; }

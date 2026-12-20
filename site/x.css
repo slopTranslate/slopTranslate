@@ -8,7 +8,7 @@
   --accent: #ff6b2c;
 }
 body { font-feature-settings: "cv11", "ss01"; }
-h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings: "opsz" 32; }
+h1, h2, .big, .card-in { font-family: var(--disp); font-variation-settings: "opsz" 32; }
 
 /* ---------- no-JS fallback block */
 .x-fallback { margin: 64px 0 0; border: 1px solid var(--line); border-radius: 22px; padding: 26px 28px; max-width: 860px; }
@@ -16,10 +16,13 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
 .x-fallback .said-line s { color: #5e5e5e; }
 .x-fallback .res { font-size: 19px; margin: 0 0 14px; }
 .x-fallback .src { font: 13px/1.4 var(--mono); color: var(--ink-3); margin: 0; }
-.js .x-static { display: none; }
+/* with JS the static hero keeps only its headline: h1 + .x-sub, in flow above the film, never animated (see .x-h below) */
+.x-static .x-sub { display: none; }
+.js .x-static > :not(h1):not(.x-sub) { display: none; }
 .story { display: none; }
-/* the hero film: one viewport, tucked under the translucent nav (60px), never pinned */
-.js .story { display: block; position: relative; height: 100vh; height: 100svh; margin-top: -60px; background: #070707; }
+/* the hero film: directly under the headline, never pinned. Its height leaves the headline + the first frame in one view;
+   the stage lays itself out from its own box, so a shorter box scales the windows down instead of reaching up. */
+.js .story { display: block; position: relative; height: 680px; height: clamp(520px, calc(100svh - 250px), 780px); background: #070707; }
 
 /* ---------- stage */
 .xs { position: absolute; inset: 0; overflow: hidden; contain: layout paint; background: #070707; }
@@ -32,7 +35,7 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
   radial-gradient(60% 50% at 50% 38%, #262626 0%, #141414 55%, #090909 100%); }
 .desk::after { content: ""; position: absolute; inset: 0; opacity: .08; mix-blend-mode: screen;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
-.menubar { position: absolute; left: 0; right: 0; top: 60px; height: 26px; display: flex; align-items: center; gap: 18px; padding: 0 16px; font-size: 12.5px; color: #9a9a9a; background: rgba(0,0,0,.35); }
+.menubar { position: absolute; left: 0; right: 0; top: 0; height: 26px; display: flex; align-items: center; gap: 18px; padding: 0 16px; font-size: 12.5px; color: #9a9a9a; background: rgba(0,0,0,.35); }
 .menubar b { color: #d0d0d0; font-weight: 600; }
 .menubar .clock { margin-left: auto; font-variant-numeric: tabular-nums; }
 .frame, .frame-ring { position: absolute; inset: 0; will-change: clip-path; }
@@ -237,12 +240,12 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
 .typing { font-size: 11.5px; color: #6d6d6d; height: 18px; padding: 0 16px; opacity: 0; }
 
 /* ---------- headline + rail */
-.x-h { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; text-align: center; margin: 0; padding: 0 24px; font-size: clamp(44px, 6.4vw, 92px); line-height: .98; letter-spacing: -.045em; font-weight: 700; will-change: transform, opacity, filter; }
-.x-h span { color: var(--ink-3); }
-.x-h h1 { font: inherit; letter-spacing: inherit; margin: 0; }
-.x-sub { font: 400 clamp(15px, 1.3vw, 19px)/1.45 var(--sans); letter-spacing: 0; color: #a3a3a3; margin: 22px auto 0; max-width: 46ch; text-wrap: balance; }
+.js .x-h { display: block; max-width: none; margin: 0; padding: 44px 24px 40px; text-align: center; }
+.js .x-h h1 { font-size: clamp(44px, 6.4vw, 92px); line-height: .98; letter-spacing: -.045em; font-weight: 700; margin: 0 auto; max-width: none; }
+.js .x-h h1 span { color: var(--ink-3); }
+.js .x-h .x-sub { display: block; font: 400 clamp(15px, 1.3vw, 19px)/1.45 var(--sans); letter-spacing: 0; color: #a3a3a3; margin: 22px auto 0; max-width: 46ch; text-wrap: balance; }
 .x-hint { position: absolute; left: 0; right: 0; text-align: center; font: 12.5px/1 var(--mono); color: #9a9a9a; }
-.rail { position: absolute; left: 0; right: 0; top: 60px; height: 26px; align-items: center; display: flex; justify-content: center; gap: 22px; font: 12px/1 var(--mono); color: #8a8a8a; z-index: 3; }
+.rail { position: absolute; left: 0; right: 0; top: 0; height: 26px; align-items: center; display: flex; justify-content: center; gap: 22px; font: 12px/1 var(--mono); color: #8a8a8a; z-index: 3; }
 .rail button { all: unset; cursor: pointer; padding: 4px 2px; position: relative; color: inherit; }
 .rail button i { font-style: normal; display: inline-block; }
 .rail button.on { color: #f0f0f0; }
@@ -292,13 +295,10 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
 .xend { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 24px; pointer-events: none; }
 .xend.live { pointer-events: auto; }
 .xend .logo { height: 54px; width: auto; color: #f5f5f5; display: block; will-change: clip-path, filter; }
-.xend h2 { margin: 34px auto 14px; font-size: clamp(34px, 4.6vw, 60px); max-width: 16ch; }
-.xend h2 span { color: var(--ink-3); }
-.xend .lede { color: var(--ink-2); font-size: clamp(16px, 1.6vw, 19px); max-width: 34em; margin: 0 auto 28px; }
+.xend .lede { color: var(--ink-2); font-size: clamp(16px, 1.6vw, 19px); max-width: 34em; margin: 34px auto 28px; }
 .xend .lede b { color: var(--ink); font-weight: 500; }
 .xend .ctas { justify-content: center; }
 .xend .fine { margin-top: 16px; }
-.xend .wd { display: inline-block; will-change: transform, opacity, filter; }
 
 /* inputs: desktop ones live in side panels, phones get one under the main area */
 .ph-in { display: none; }
@@ -307,11 +307,12 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
   .side { display: none; } .su-left { display: none; } .sl-side { display: none; }
   .ph-in { display: flex; flex: none; margin: 0 10px 10px; } .url, .tabs { display: none; } .prev { padding: 10px; }
   .su-right .ph-in { margin: 0; }
-  .x-h { font-size: 41px; letter-spacing: -.05em; } .x-h span { display: block; }
+  .js .x-h { padding: 28px 20px 26px; } .js .x-h h1 { font-size: 41px; letter-spacing: -.05em; } .js .x-h h1 span { display: block; }
+  .js .story { height: 600px; height: clamp(540px, calc(100svh - 250px), 660px); }
   .fig { scale: .78; } .fig.p { left: 20%; } .fig.e { left: 60%; } .spark, .ring { left: 66%; top: 52%; }
   .rail { gap: 14px; } .menubar span:not(.clock) { display: none; } .rail button:not(.on) .nm { display: none; }
   .menubar > * { display: none; } /* the rail names the app; the row stays one clean line */
-  .xpp { right: 10px; bottom: auto; top: 58px; width: 30px; height: 30px; }
+  .xpp { right: 10px; bottom: auto; top: 0; width: 26px; height: 26px; }
   .lb .lg { display: none; } .lb .sh { display: inline; }
   .cmp-l .lb, .cmp-r .lb { top: 10px; font-size: 11px; padding: 5px 9px; }
   .dvh::before { left: 6px; top: 6px; width: 32px; height: 32px; } .dvh svg { width: 16px; }
