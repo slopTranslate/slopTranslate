@@ -14,6 +14,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
+        DispatchQueue.main.async { StreamerOverlay.shared.restore() }  // back on screen if it was on at quit
     }
 
     /// Where the icon sits on screen, for the onboarding handoff animation.
@@ -44,6 +45,12 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         copy.isEnabled = h.entries.first != nil
         menu.addItem(copy)
         menu.addItem(action("History…", #selector(history), "y"))
+        menu.addItem(action("Slop Report…", #selector(slopReport), ""))
+        if Personality.streamerUnlocked {
+            let s = action("Streamer Mode", #selector(toggleStreamer), "")
+            s.state = StreamerOverlay.shared.isOn ? .on : .off
+            menu.addItem(s)
+        }
         menu.addItem(action("Settings…", #selector(prefs), ","))
         menu.addItem(action("Setup & Permissions…", #selector(setup), ""))
         menu.addItem(.separator())
@@ -74,6 +81,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         NSPasteboard.general.setString(last.output, forType: .string)
     }
     @objc private func history() { openWindow?(.history) }
+    @objc private func slopReport() { openWindow?(.slopReport) }
+    @objc private func toggleStreamer() { StreamerOverlay.shared.toggle() }
     @objc private func prefs() { openWindow?(.settings) }
     @objc private func setup() { openWindow?(.onboarding) }
 }

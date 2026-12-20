@@ -102,7 +102,7 @@ enum DesignPreview {
         for (name, t) in [("a-holding", 0.9), ("b-typing", loop.morphAt + 0.45), ("c-result", loop.resultAt + 0.7),
                           ("d-fading", loop.resultAt + 1.5 + 0.3)] {
             save("onboarding-0-loop-\(name)", window(OnboardingView(onDone: {}, preview: .init(mic: false, ax: false, hadKey: false),
-                                                                    loopTime: t), size: NSSize(width: 640, height: 600), dark: true))
+                                                                    loopTime: t), size: NSSize(width: 640, height: OnboardingView.height), dark: true))
         }
         print(String(format: "onboarding loop: result at %.2f s, period %.2f s", loop.resultAt, loop.period))
         let resultT = loop.resultAt + 0.7
@@ -117,7 +117,7 @@ enum DesignPreview {
         ]
         for (name, st, k, err) in onboardingStates {
             save(name, window(OnboardingView(onDone: {}, preview: st, loopTime: resultT, previewKeyText: k, previewKeyError: err),
-                              size: NSSize(width: 640, height: 600), dark: true))
+                              size: NSSize(width: 640, height: OnboardingView.height), dark: true))
         }
 
         // Settings and History, both appearances.
@@ -144,6 +144,125 @@ enum DesignPreview {
         ir.scale = 2
         save("zz-chips-imagerenderer-path", ir.cgImage.flatMap { NSBitmapImageRep(cgImage: $0).representation(using: .png, properties: [:]) })
 
+        // MARK: Personality
+        let sloppy = "yo chat, uh so the jump in my game feels kinda floaty bro, like make it feel good like celeste"
+        let sc = Slop.score(sloppy)
+        print("slop_score: \(sc.score)% slop, \(sc.removedWords) words, spans \(sc.spans.map { "\($0.kind)" }), "
+              + "drips \(Slop.dripKinds(PillModel.words(sloppy), sc).compactMap { $0 }.count) words")
+        let pPrompt = "The jump in this Unity 2D game feels floaty. Make it tight and responsive, like Celeste, with the "
+            + "platformer tools that fit: a faster fall than rise, a jump height the player controls, coyote time."
+        // The drip, frame by frame (release at now - dt). Then the prompt types in once the gaps have closed.
+        for (name, dt) in [("0-strike", 0.11), ("1-falling", 0.22), ("2-closing", 0.36), ("3-closed", 0.52)] {
+            let m = PillModel()
+            m.stage(.processing, partial: sloppy, levels: levels, dripAt: now.addingTimeInterval(-dt))
+            save("pill-18-drip-\(name)", pill(m, frozen: now))
+        }
+        do {
+            let m = PillModel()
+            m.stage(.streaming, partial: sloppy, prompt: pPrompt, morphStart: now.addingTimeInterval(-0.5), dripAt: now.addingTimeInterval(-0.9))
+            save("pill-18-drip-4-then-typing", pill(m, frozen: now))
+            let rm = PillModel()
+            rm.stage(.processing, partial: sloppy, levels: levels, dripAt: now.addingTimeInterval(-0.2))
+            save("pill-18-drip-5-reduce-motion-mid", pill(rm, frozen: now, reduceMotion: true))
+        }
+        // Real path: the whole prompt arrives instantly (a fast model). The first prompt word must still wait for
+        // the drip, so the two never overlap; and with no slop there is no wait at all.
+        for (label, text) in [("sloppy", sloppy), ("clean", "make the jump less floaty in my unity game")] {
+            let m = PillModel()
+            m.stage(.recording, partial: text, levels: levels)
+            let t0 = Date()
+            m.startProcessing(raw: false)
+            m.appendPreview(pPrompt)
+            m.showDone(terms: terms, note: nil)
+            let first = m.prompt.first?.at?.timeIntervalSince(t0) ?? -1
+            print(String(format: "drip real path (%@): %d slop words, drip ends %.3f s, first prompt word %.3f s, morph ends %.2f s",
+                         label, m.drip?.count ?? 0, m.drip.map { $0.end.timeIntervalSince(t0) } ?? 0, first, m.morphEnd.timeIntervalSince(t0)))
+            if let d = m.drip, let at = m.prompt.first?.at, at < d.end { print("FAILED drip overlaps the prompt"); failed += 1 }
+            m.hide()
+        }
+        // Done with the score, and each easter-egg line.
+        let doneStages: [Stage] = [
+            ("pill-19-done-slop", { $0.stage(.done, partial: sloppy, terms: terms) }),
+            ("pill-19b-done-slop-plain", { $0.stage(.done, partial: sloppy) }),
+            ("pill-19c-done-slop-chips-alt", { m in PillView.doneChips = true; m.stage(.done, partial: sloppy, terms: terms) }),
+        ] + Egg.allCases.map { egg in ("pill-20-egg-\(egg.rawValue)", { $0.stage(.done, partial: sloppy, terms: terms, egg: egg) }) }
+        for (name, setup) in doneStages {
+            let m = PillModel()
+            setup(m)
+            save(name, pill(m, frozen: now))
+            PillView.doneChips = false
+        }
+        // Egg rules, as a logic check (pure, no defaults touched).
+        let never: (Egg) -> Date? = { _ in nil }
+        let checks: [(String, Egg?, Egg?)] = [
+            ("chat", Personality.pick(said: "chat, the sword is so bad", score: Slop.score("chat, the sword is so bad"), count: 5, unlocked: true, last: never), .chat),
+            ("swear", Personality.pick(said: "make this damn button work", score: Slop.score("make this damn button work"), count: 5, unlocked: true, last: never), .swear),
+            ("unlock", Personality.pick(said: "Chat, watch this.", score: Slop.score("Chat, watch this."), count: 5, unlocked: false, last: never), .streamerUnlocked),
+            ("no re-unlock", Personality.pick(said: "make it blue, chat watch this", score: Slop.score("make it blue, chat watch this"), count: 5, unlocked: true, last: { $0 == .chat ? now : nil }), nil),
+            ("100th", Personality.pick(said: "make it blue", score: .zero, count: 100, unlocked: true, last: never), .cracked100),
+            ("100th once", Personality.pick(said: "make it blue", score: .zero, count: 101, unlocked: true, last: { $0 == .cracked100 ? now.addingTimeInterval(-9e5) : nil }), nil),
+            ("certified", Personality.pick(said: "uh um like", score: SlopScore(score: 96, fillers: [:], removedWords: 3, spans: []), count: 5, unlocked: true, last: never), .certified),
+            ("cooldown", Personality.pick(said: "chat, the sword", score: Slop.score("chat, the sword"), count: 5, unlocked: true, last: { $0 == .chat ? now.addingTimeInterval(-7200) : nil }), nil),
+            ("quiet gap", Personality.pick(said: "this damn sword", score: Slop.score("this damn sword"), count: 5, unlocked: true, last: { $0 == .chat ? now.addingTimeInterval(-600) : nil }), nil),
+            ("clean", Personality.pick(said: "make the header sticky", score: Slop.score("make the header sticky"), count: 5, unlocked: true, last: never), nil),
+        ]
+        for (name, got, want) in checks {
+            let ok = got == want
+            if !ok { failed += 1 }
+            print("egg \(name): \(got?.rawValue ?? "none") \(ok ? "ok" : "FAILED (want \(want?.rawValue ?? "none"))")")
+        }
+
+        // History with this week's stats, the Slop Report, the streamer overlay, both taglines.
+        let week = sampleWeek(now: now)
+        let ws = SlopStats.week(week, now: now)
+        print("week: \(ws.prompts) prompts, \(ws.slopPercent)% slop, \(ws.wordsCut) words cut, top \(ws.topFillers.map { "\($0.phrase)×\($0.count)" })")
+        for dark in [true, false] {
+            save("history-stats-\(dark ? "dark" : "light")",
+                 window(HistoryList(entries: week, termsLearned: Set(week.flatMap(\.terms)).count, now: now, hoveredPreview: week[0].id),
+                        size: NSSize(width: 620, height: 640), dark: dark))
+            save("slop-report-window-\(dark ? "dark" : "light")",
+                 window(SlopReportView(previewStats: ws), size: SlopReportView.windowSize, dark: dark))
+        }
+        save("slop-report-card", SlopReportCard.png(ws))
+        save("slop-report-card-empty", SlopReportCard.png(SlopStats.week([], now: now)))
+        StreamerOverlay.shared.stage(said: sloppy, prompt: pPrompt)
+        save("streamer-overlay", window(StreamerOverlayView(overlay: .shared), size: StreamerOverlay.size, dark: true))
+        StreamerOverlay.shared.stage(said: "okay so like when I hit the enemies it doesn't feel like", prompt: "", listening: true)
+        save("streamer-overlay-listening", window(StreamerOverlayView(overlay: .shared), size: StreamerOverlay.size, dark: true))
+        StreamerOverlay.shared.stage(said: "", prompt: "")
+        for (k, line) in OnboardingView.taglines.enumerated() {
+            OnboardingView.tagline = line
+            save("onboarding-0-tagline-\(k == 0 ? "a-default" : "b-alt")",
+                 window(OnboardingView(onDone: {}, preview: .init(mic: false, ax: false, hadKey: false), loopTime: MorphLoop.resultAt + 0.7),
+                        size: NSSize(width: 640, height: OnboardingView.height), dark: true))
+        }
+        OnboardingView.tagline = OnboardingView.taglines[0]
+        save("onboarding-0-loop-drip", window(OnboardingView(onDone: {}, preview: .init(mic: false, ax: false, hadKey: false),
+                                                             loopTime: MorphLoop.dripAt + 0.22),
+                                              size: NSSize(width: 640, height: OnboardingView.height), dark: true))
+        // Word spacing: SwiftUI's own line vs the per-word layout the morph uses. They must match.
+        do {
+            let line = "Make the jump feel tight and responsive, like Celeste. Use"
+            let ws = PillModel.words(line)
+            let lay = WordLayout.layout(ws, mono: false, size: 13, width: 600, medium: true)
+            let whole = (line as NSString).size(withAttributes: [.font: WordLayout.nsFont(mono: false, size: 13, medium: true)]).width
+            let drift = lay.width - whole
+            print(String(format: "word spacing: per-word layout %.1f pt vs whole line %.1f pt (drift %.2f pt)", lay.width, whole, drift))
+            if abs(drift) > 1.5 { print("FAILED word spacing drifts from SwiftUI's own line"); failed += 1 }
+            let v = VStack(alignment: .leading, spacing: 8) {
+                Text(line).font(Ink.text(13, .medium)).foregroundStyle(.white).fixedSize()
+                ZStack(alignment: .topLeading) {
+                    ForEach(lay.items, id: \.index) { it in
+                        Text(ws[it.index]).font(Ink.text(13, .medium)).foregroundStyle(.white).fixedSize().offset(x: it.x)
+                    }
+                }
+                .frame(width: 440, height: 18, alignment: .topLeading)
+            }
+            .padding(16).frame(width: 480, height: 80, alignment: .topLeading).background(Color.black)
+            let r = ImageRenderer(content: v); r.scale = 2
+            save("zz-word-spacing-check", r.cgImage.flatMap { NSBitmapImageRep(cgImage: $0).representation(using: .png, properties: [:]) })
+        }
+
         print(written.joined(separator: "\n"))
         print("\(written.count) PNGs in \(dir.path)")
         return failed == 0 ? 0 : 1
@@ -152,10 +271,10 @@ enum DesignPreview {
     // MARK: - Renderers
 
     /// Pill over a neutral desktop-like backdrop, via ImageRenderer (pure SwiftUI, no window).
-    private static func pill(_ m: PillModel, frozen: Date) -> Data? {
+    private static func pill(_ m: PillModel, frozen: Date, reduceMotion: Bool = false) -> Data? {
         let view = ZStack {
             LinearGradient(colors: [Color(white: 0.80), Color(white: 0.64)], startPoint: .top, endPoint: .bottom)
-            PillView(model: m, frozen: frozen)
+            PillView(model: m, frozen: frozen, forceReduceMotion: reduceMotion)
         }
         .frame(width: 640, height: 240)
         let r = ImageRenderer(content: view)
@@ -217,23 +336,49 @@ enum DesignPreview {
 
     // MARK: - Sample data
 
+    /// v2 voice: plain English, the what not the how, vocabulary offered as options. No px, ms or CSS.
     static func sampleHistory(now: Date) -> [HistoryEntry] {
-        [
-            HistoryEntry(date: now.addingTimeInterval(-40),
-                         said: "uh so the jump in my game feels kinda floaty, make it feel good like celeste, it's unity 2d",
-                         output: "Make the player's jump in this Unity 2D project feel tight and responsive, in the spirit of Celeste. Add coyote time (~0.1 s) and jump buffering (~0.1 s). Use variable jump height: cut upward velocity when the button is released early. Raise gravity on the way down (fall multiplier ~2x) and clamp max fall speed.\nKeep the existing input and physics setup; change only the jump logic.\nDone when: jumps feel snappy at 60 fps and no input is dropped at ledges.",
-                         mode: "sharpen", app: "Cursor", domains: ["game-dev"],
-                         terms: ["coyote time", "jump buffering", "variable jump height"], fellBack: false, latencyMs: 496),
-            HistoryEntry(date: now.addingTimeInterval(-60 * 14),
-                         said: "make the button pop",
-                         output: "Make the primary CTA the clear focal point: raise its contrast against the background, give it 8 px more horizontal padding, and add a 120 ms ease-out hover lift (translateY -1 px, soft shadow). Keep the current brand color and layout.",
-                         mode: "sharpen", app: "Claude", domains: ["web-design"],
-                         terms: ["focal point", "hover lift", "ease-out"], fellBack: false, latencyMs: 431),
-            HistoryEntry(date: now.addingTimeInterval(-60 * 60 * 3),
-                         said: "a moody cyberpunk street at night, rainy, kinda like blade runner but not purple",
-                         output: "Cinematic wide shot of a narrow cyberpunk street at night, heavy rain, wet asphalt with neon reflections, teal and amber palette (no purple), volumetric haze, 35 mm anamorphic, low camera angle, shallow depth of field --ar 21:9 --style raw",
-                         mode: "sharpen", app: "Midjourney", domains: ["image-gen"],
-                         terms: ["volumetric haze", "anamorphic", "depth of field"], fellBack: false, latencyMs: 512),
+        func e(_ ago: TimeInterval, _ said: String, _ out: String, _ app: String, _ dom: String, _ terms: [String], _ ms: Int) -> HistoryEntry {
+            HistoryEntry(date: now.addingTimeInterval(-ago), said: said, output: out, mode: "sharpen", app: app, domains: [dom],
+                         terms: terms, fellBack: false, latencyMs: ms)
+        }
+        return [
+            e(40, "uh so the jump in my game feels kinda floaty bro, make it feel good like celeste, it's unity 2d",
+              "The jump in this Unity 2D game feels floaty. Make it tight and responsive, like Celeste, with the platformer tools that fit: a faster fall than rise, a jump height the player controls, coyote time, jump buffering. Change only the jump, then play-test it.",
+              "Cursor", "game-dev", ["coyote time", "jump buffering", "faster fall"], 496),
+            e(60 * 14, "yo make the button like pop more, it's literally invisible",
+              "The main button gets lost on the page. Make it the clear focal point: stronger contrast, a little more room around it, a quiet hover response. Keep the brand color and the layout as they are.",
+              "Claude", "web-design", ["focal point", "hover response"], 431),
+            e(60 * 60 * 3, "a moody cyberpunk street at night, rainy, kinda like blade runner but not purple",
+              "A narrow cyberpunk street at night in heavy rain, wet asphalt holding neon reflections, teal and amber light with no purple, haze hanging in the air, a low wide cinematic angle --ar 21:9",
+              "Midjourney", "image-gen", ["neon reflections", "haze", "cinematic angle"], 512),
+            e(60 * 60 * 26, "um the login thing is broken again, it like logs me in and then sends me straight back, what the hell",
+              "After I log in, the app sends me straight back to the login page. Find the root cause and fix it so I stay logged in, and show me how you checked it.",
+              "Cursor", "coding", ["root cause"], 388),
+            e(60 * 60 * 50, "the cards jump in weird when I scroll, it's janky, like basically janky",
+              "The cards jump in awkwardly when I scroll. Make the reveal feel smooth and calm. A soft fade-and-rise with a slight stagger could work, or no animation if the page is better without it.",
+              "Claude", "web-design", ["fade-and-rise", "stagger"], 455),
         ]
+    }
+
+    /// A fuller week for the Slop Report and the History stats: the samples plus more sloppy says over 7 days.
+    static func sampleWeek(now: Date) -> [HistoryEntry] {
+        let more: [(String, [String])] = [
+            ("okay so like when I hit the enemies it doesn't feel like anything bro, there's no oomph", ["hit-stop", "knockback", "hit flash"]),
+            ("uh basically make the hero section look premium, like linear or something, you know", ["hairline structure", "dense type"]),
+            ("chat is this real, the music needs to like slap harder in the drop", ["drop", "sidechain"]),
+            ("um so like the dashboard looks cheap, make it look expensive bro", ["calm density"]),
+            ("like literally just make the onboarding shorter, nobody reads it", []),
+            ("yo uh the app is so slow when there's like a lot of orders", ["at scale"]),
+            ("so basically I want a cozy cafe wallpaper, like kinda nostalgic, for my phone", ["film grain", "dusk light"]),
+        ]
+        var out = sampleHistory(now: now)
+        for k in 0..<17 {
+            let (said, terms) = more[k % more.count]
+            out.append(HistoryEntry(date: now.addingTimeInterval(-Double(k + 1) * 31_000), said: said, output: "…", mode: "sharpen",
+                                    app: "Cursor", domains: [], terms: terms,
+                                    fellBack: false, latencyMs: 450))
+        }
+        return out.sorted { $0.date > $1.date }
     }
 }

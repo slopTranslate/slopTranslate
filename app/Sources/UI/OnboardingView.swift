@@ -65,6 +65,11 @@ struct OnboardingView: View {
     @State private var handedOff = false
     private let timer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
+    static let height: CGFloat = 560
+    /// The opener. Founder pick pending: previews render both.
+    static let taglines = ["You write the slop. We do the rest.", "Your job: slop prompts. Our job: the rest."]
+    static var tagline = taglines[0]
+
     private var state: OnboardingState { preview ?? live }
     private var keyLabel: String { settings.hotkey == .fn ? "fn" : "right ⌥" }
 
@@ -80,13 +85,14 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Speak slop. Paste cracked prompts.")
+            Text(Self.tagline)
                 .inkHeading(30)
-                .fixedSize()
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
             MorphLoop(time: loopTime)
-                .frame(width: 560, height: 170)
+                .frame(width: 560, height: 150)
                 .padding(.top, 8)
-            Color.clear.frame(height: 36)
+            Color.clear.frame(height: 32)
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(steps.filter(isDone)) { s in doneLine(s).transition(.opacity) }
             }
@@ -95,12 +101,27 @@ struct OnboardingView: View {
                 if let s = current { stepView(s).id(s) } else { handoff }
             }
             .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 12)), removal: .opacity))
+            // What's still ahead, as quiet open dots: the screen reads as a short path, not a lonely button.
+            // Hidden while the Accessibility guide is open: it fills the screen and says what happens next.
+            let ahead = current == .type && state.axAsked ? [] : steps.filter { !isDone($0) && $0 != current }
+            if !ahead.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(ahead) { s in
+                        HStack(spacing: 10) {
+                            Circle().strokeBorder(Ink.ink.opacity(0.24), lineWidth: 1.2).frame(width: 16, height: 16)
+                            Text(s.title).font(Ink.text(13)).foregroundStyle(Ink.tertiary)
+                        }
+                    }
+                }
+                .padding(.top, 36)
+                .transition(.opacity)
+            }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 40)
         .padding(.top, 52)
         .padding(.bottom, 40)
-        .frame(width: 640, height: 600, alignment: .topLeading)
+        .frame(width: 640, height: Self.height, alignment: .topLeading)
         .background(Ink.surface)
         .environment(\.colorScheme, .dark)
         .animation(Ink.spring, value: current)
@@ -264,14 +285,17 @@ struct OnboardingView: View {
 struct MorphLoop: View {
     var time: Double? = nil
 
-    static let said = "uh make the jump less floaty, like celeste"
-    static let prompt = "Make the jump feel tight and responsive, like Celeste. Use the platformer tools that fit: "
-        + "faster fall, variable jump height, coyote time."
+    static let said = "uh so the jump is like way too floaty bro, make it feel like celeste"
+    static let prompt = "The jump feels floaty. Make it tight and responsive, like Celeste, with the platformer tools "
+        + "that fit: a faster fall, variable jump height, coyote time."
+    /// Your words hold, the slop drips at 1.1 s, the prompt types in at 2.0 s.
+    static let dripAt = 1.1
     static let morphAt = 2.0
     static let base = Date(timeIntervalSinceReferenceDate: 0)
     @MainActor static let model: PillModel = {
         let m = PillModel()
-        m.stage(.streaming, partial: said, prompt: prompt, morphStart: base.addingTimeInterval(morphAt))
+        m.stage(.streaming, partial: said, prompt: prompt, morphStart: base.addingTimeInterval(morphAt),
+                dripAt: base.addingTimeInterval(dripAt))
         return m
     }()
     @MainActor static var resultAt: Double { model.morphEnd.timeIntervalSince(base) }
