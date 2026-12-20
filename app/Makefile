@@ -42,6 +42,13 @@ ifeq ($(origin SIGN_ID),undefined)
   endif
 endif
 
+# A Developer ID build (release) needs a secure timestamp for notarization; local builds skip the network call.
+ifneq ($(findstring Developer ID,$(SIGN_ID)),)
+  TIMESTAMP := --timestamp
+else
+  TIMESTAMP := --timestamp=none
+endif
+
 .PHONY: all resources filecheck run test unit preview clean sign identity
 all: filecheck $(APP)/Contents/Info.plist resources $(BIN) sign
 
@@ -79,7 +86,7 @@ $(APP)/Contents/Info.plist: Support/Info.plist
 
 sign: $(BIN)
 	@if [ -n "$(SIGN_FLAGS)" ]; then security unlock-keychain -p $(SIGN_PASS) $(SIGN_KC); fi
-	@codesign $(SIGN_FLAGS) --force --options runtime --timestamp=none --entitlements Support/slopTranslate.entitlements \
+	@codesign $(SIGN_FLAGS) --force --options runtime $(TIMESTAMP) --entitlements Support/slopTranslate.entitlements \
 	    --sign "$(SIGN_ID)" $(APP) && echo "signed with: $(SIGN_ID)"
 
 run: all

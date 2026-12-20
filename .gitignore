@@ -6,3 +6,4 @@ build-*/
 .claude/worktrees/
 site/dist/
 site/.wrangler/
+app/release/
