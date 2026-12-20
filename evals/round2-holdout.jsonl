@@ -1,0 +1,23 @@
+{"note": "web ref: pricing like Stripe", "app": "cursor", "stack": ["next", "tailwind"], "window": "pricing — invoicely", "said": "the pricing page is kinda meh, can you make it feel more like stripe, like clean and trustworthy, and the three plans look exactly the same right now"}
+{"note": "native ref: Apple settings", "app": "terminal", "stack": ["swift"], "said": "the settings window looks so cluttered, make it feel like apple's own settings app, like native, just simple sections, idk"}
+{"note": "web ref: Notion docs, from scratch", "app": "cursor", "stack": ["next", "mdx"], "said": "build me a docs site for my api, kinda notion style, clean, with a sidebar and search, nothing fancy"}
+{"note": "game ref: Hollow Knight feel", "app": "cursor", "stack": ["godot"], "window": "player.gd - mothgame", "said": "the movement feels kinda stiff, I want it more like hollow knight you know, tight and responsive, but the dash is fine leave the dash"}
+{"note": "image ref: Wes Anderson", "app": "midjourney", "said": "a little hotel lobby, wes anderson style, pastel pink, symmetrical, a bellboy standing in the middle, for a poster"}
+{"note": "music ref: Daft Punk", "app": "suno", "said": "make a song that sounds kinda like daft punk, like french house, robot vocals, about driving at night, upbeat"}
+{"note": "German: cold email to customer", "app": "chatgpt", "said": "schreib mir eine kurze email an einen möglichen kunden, ein café in berlin, ich will ihnen meine bestell-app zeigen, nicht zu aufdringlich"}
+{"note": "Russian: launch post", "app": "chatgpt", "said": "напиши короткий пост в телеграм про запуск моего приложения, оно переводит голос в промпты, без пафоса"}
+{"note": "French: reply to hard email", "app": "chatgpt", "said": "écris une réponse à un client qui est fâché parce que sa commande est en retard de deux semaines, je veux m'excuser sans promettre une date"}
+{"note": "feel tweak: button no oomph", "app": "cursor", "stack": ["react", "framer-motion"], "window": "CTA.tsx — launchpad", "said": "the signup button feels so flat when you click it, no oomph, make it more satisfying"}
+{"note": "real bug: modal doesn't close", "app": "claude", "stack": ["react"], "said": "the modal doesn't close when you click outside anymore, it used to work, and escape does nothing too"}
+{"note": "mixed: floaty enemy + crash", "app": "cursor", "stack": ["unity", "csharp"], "said": "the enemies kinda float when they get knocked back, feels weird, and also the game crashes when two of them die at the same time"}
+{"note": "Tryhard: onboarding flow", "app": "cursor", "stack": ["next", "tailwind"], "mode": "expand", "said": "the onboarding is confusing, people drop off on the second step, make it way easier to get through"}
+{"note": "web type: ecommerce product page", "app": "cursor", "stack": ["shopify", "liquid"], "said": "make me a product page for my handmade candles, it needs to actually sell, right now it's just a photo and a price"}
+{"note": "web type: dashboard overload", "app": "cursor", "stack": ["react", "tailwind"], "window": "Analytics — admin", "said": "the dashboard is way too much, like twenty charts and nobody knows what to look at, clean it up"}
+{"note": "writing: follow-up nobody replied", "app": "https://mail.google.com/mail/u/0/#inbox", "said": "write a follow up to that investor who didn't reply after a week, um, keep it short, not needy, mention we got our first ten paying users"}
+{"note": "writing: LinkedIn post hiring", "app": "chatgpt", "said": "write a linkedin post that we're hiring our first engineer, but not cringe, no emojis everywhere, rust and swift"}
+{"note": "coding: CSV export timezone", "app": "terminal", "stack": ["python", "django"], "said": "the csv export is wrong, the dates are all shifted by like a day for people in the US, fix it"}
+{"note": "coding: add dark mode toggle", "app": "cursor", "stack": ["next", "tailwind"], "said": "add a dark mode toggle in the header, it should remember what you picked"}
+{"note": "video: product reveal", "app": "flow", "said": "a slow reveal of a black wireless headphone on a turntable, like an apple ad, soft light, then it lifts up and the camera goes around it"}
+{"note": "image: app icon", "app": "chatgpt", "said": "make me an app icon for a voice app, like a little microphone but not boring, kinda glassy, purple, it has to read at small sizes"}
+{"note": "video: tiktok hook", "app": "flow", "said": "a short vertical clip of coffee being poured in slow motion, then it cuts fast to someone smiling at their laptop, for a tiktok ad, like 8 seconds"}
+{"note": "music: game boss theme", "app": "suno", "said": "epic boss fight music for my pixel game, chiptune but heavy, like it gets faster halfway, no lyrics"}
