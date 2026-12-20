@@ -13,7 +13,7 @@ struct Pipeline {
         var engineMs = 0, firstTokenMs = -1, llmMs = 0
     }
 
-    let engine: PromptEngine
+    let engine = PromptEngine()
 
     static let speechHints = [
         "Claude Code", "Cursor", "Codex", "ChatGPT", "Tailwind", "Next.js", "React", "SwiftUI", "TypeScript",

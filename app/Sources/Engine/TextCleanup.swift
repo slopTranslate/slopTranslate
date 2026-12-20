@@ -3,7 +3,7 @@ import Foundation
 /// Cheap local cleanup for raw dictation and the AI-failure fallback: drop fillers, fix casing and the final stop.
 enum TextCleanup {
     private static let fillers = try! NSRegularExpression(
-        pattern: #"\b(u+h+|u+m+|e+r+m*|h+m+|you know|i mean|like,)\s*,?\s*"#, options: [.caseInsensitive])
+        pattern: #"\b(?:(?:u+h+|u+m+|e+r+m*|h+m+|you know|i mean)\b|like,)\s*,?\s*"#, options: [.caseInsensitive])
 
     static func clean(_ text: String) -> String {
         var s = text.trimmingCharacters(in: .whitespacesAndNewlines)

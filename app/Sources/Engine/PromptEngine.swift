@@ -47,20 +47,35 @@ struct EngineError: LocalizedError {
     var errorDescription: String? { message }
 }
 
-/// The brain: pure, synchronous, no network. Implemented by the Rust slopcore (C ABI) or a Swift fallback.
-protocol PromptEngine {
-    var name: String { get }
-    func buildRequest(_ input: EngineInput) throws -> EngineRequest
-    func termsAdded(said: String, output: String, domains: [String]) -> [String]
-}
+/// The brain: JSON bridge over slopcore's C ABI (engine/include/slopcore.h). Pure, synchronous, no network.
+struct PromptEngine {
+    let name = "slopcore"
 
-enum Engines {
-    /// The Rust engine when linked (`-D SLOPCORE`), else the built-in Swift prompt.
-    static func make() -> PromptEngine {
-        #if SLOPCORE
-        return RustEngine()
-        #else
-        return FallbackEngine()
-        #endif
+    func buildRequest(_ input: EngineInput) throws -> EngineRequest {
+        try Self.call(slop_build_request, input)
+    }
+
+    func termsAdded(said: String, output: String, domains: [String]) -> [String] {
+        struct In: Encodable { let said, output: String; let domains: [String] }
+        struct Out: Decodable { let terms: [String] }
+        do {
+            let out: Out = try Self.call(slop_terms_added, In(said: said, output: output, domains: domains))
+            return out.terms
+        } catch {
+            NSLog("slop_terms_added: %@", error.localizedDescription)
+            return []
+        }
+    }
+
+    /// slopcore answers `{"error": "..."}` instead of the result on any failure; every string it returns is freed here.
+    private struct Failure: Decodable { let error: String }
+    private static func call<T: Decodable>(_ fn: (UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar>?,
+                                   _ input: some Encodable) throws -> T {
+        let json = String(decoding: try JSONEncoder().encode(input), as: UTF8.self)
+        guard let ptr = json.withCString(fn) else { throw EngineError(message: "slopcore returned null") }
+        defer { slop_free(ptr) }
+        let data = Data(String(cString: ptr).utf8)
+        if let failure = try? JSONDecoder().decode(Failure.self, from: data) { throw EngineError(message: failure.error) }
+        return try JSONDecoder().decode(T.self, from: data)
     }
 }

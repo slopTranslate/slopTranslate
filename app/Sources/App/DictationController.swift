@@ -11,7 +11,7 @@ final class DictationController {
 
     private let pill: PillModel
     private let recorder = AudioRecorder()
-    private let pipeline = Pipeline(engine: Engines.make())
+    private let pipeline = Pipeline()
     private let settings = Settings.shared
     private var transcriber: Transcriber?
     private var contextTask: Task<AppContext, Never>?
