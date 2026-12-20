@@ -23,7 +23,7 @@ SIGN_ID="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=slop ./scr
 
 The script:
 1. builds the Rust engine and the app
-2. runs the 91 unit tests
+2. runs the app unit tests
 3. signs the app with the hardened runtime and a secure timestamp
 4. notarizes and staples the app
 5. builds `app/release/slopTranslate-<version>.dmg` with an Applications shortcut
