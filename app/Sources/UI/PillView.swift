@@ -12,7 +12,10 @@ struct PillView: View {
     var frozen: Date? = nil
     /// The onboarding loop labels its mode even for the default.
     var alwaysShowMode = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Previews force Reduce Motion on (the environment value is read-only).
+    var forceReduceMotion = false
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    private var reduceMotion: Bool { forceReduceMotion || systemReduceMotion }
 
     /// Done-state style. false = one line "✓ Pasted · coyote time, jump buffering +2" (the calmer, default);
     /// true = chips on a 10% fill without outlines. Previews render both.
@@ -98,6 +101,15 @@ struct PillView: View {
         return Waveform(levels: model.levels, settled: true, shimmer: thinking, now: now)
             .frame(maxWidth: .infinity)
             .frame(height: Self.headerH)
+            .overlay(alignment: .leading) {
+                if let drip = model.drip, drip.ticked(now) > 0 {
+                    Text("−\(drip.ticked(now)) slop")
+                        .font(Ink.text(11).monospacedDigit())
+                        .foregroundStyle(.white.opacity(now < drip.end ? 0.72 : 0.40))
+                        .padding(.leading, 20)
+                        .animation(.easeOut(duration: 0.3), value: now < drip.end)
+                }
+            }
             .overlay(alignment: .trailing) {
                 if let label = modeLabel {
                     Text(label).font(Ink.text(11)).foregroundStyle(.white.opacity(0.40))
@@ -155,7 +167,6 @@ struct PillView: View {
             let opened = p[first.index].at.map { now.timeIntervalSince($0.addingTimeInterval(-lead)) / open } ?? 0
             promptLines = CGFloat(newest.line) + ease(CGFloat(min(max(opened, 0), 1)))
         }
-        let tScroll = max(0, tl.lines - PillModel.windowLines)
         let fadeOut = clamp(model.transcriptFadeAt.map { now.timeIntervalSince($0) / PillModel.transcriptFade } ?? 0)
         // Your words recede from 64% to 40% as the first prompt line opens.
         let tBase = 0.64 - 0.24 * min(promptLines, 1)
@@ -165,16 +176,24 @@ struct PillView: View {
         let freeze = model.promptOverflows ? ease(clamp((lastLanded - 0.5) * 2)) : 0
 
         return ZStack(alignment: .topLeading) {
-            ForEach(tl.items.filter { $0.line >= tScroll }, id: \.index) { it in
-                let pos = CGFloat(it.line - tScroll) + promptLines
-                let o = clamp(lines - pos) * (1 - fadeOut)
-                if o > 0.01 {
-                    Text(t[it.index])
+            ForEach(heldWords(now, full: tl), id: \.id) { w in
+                let pos = w.line + promptLines
+                let o = clamp(lines - pos) * (1 - fadeOut) * w.alpha
+                if o > 0.01, pos > -1 {
+                    Text(t[w.index])
                         .font(Ink.text(Self.liveSize))
                         .foregroundStyle(.white.opacity(tBase * o))
                         .fixedSize()
-                        .blur(radius: reduceMotion ? 0 : min(3, 2 * (1 - o)))
-                        .offset(x: it.x, y: pos * Self.lineH)
+                        .overlay(alignment: .leading) {
+                            if w.strike > 0 {
+                                Rectangle().fill(.white.opacity(0.86 * w.alpha))
+                                    .frame(width: w.strikeWidth * w.strike, height: 1.2)
+                                    .offset(y: 0.5)
+                            }
+                        }
+                        .scaleEffect(x: 1 - 0.1 * w.fall, y: 1 + 0.35 * w.fall, anchor: .top)
+                        .blur(radius: reduceMotion ? 0 : min(3, 2 * (1 - clamp(lines - pos)) + 1.5 * w.fall))
+                        .offset(x: w.x, y: pos * Self.lineH + 8 * w.fall * w.fall)
                 }
             }
             ForEach(pl.items.filter { !p[$0.index].isBreak && (p[$0.index].at.map { $0 <= now } ?? false) },
@@ -191,6 +210,66 @@ struct PillView: View {
         .frame(width: Self.textWidth, height: lines * Self.lineH, alignment: .topLeading)
         .clipped()
         .mask(BottomFade(amount: freeze))
+    }
+
+    /// One held word on screen: where it sits (in lines, before the prompt pushes it), how far its strike and
+    /// fall have run, and an extra alpha (the drip fade, or a Reduce Motion crossfade).
+    private struct Held { let id: Int; let index: Int; let x: CGFloat; let line: CGFloat
+        var alpha: CGFloat = 1; var strike: CGFloat = 0; var fall: CGFloat = 0; var strikeWidth: CGFloat = 0 }
+
+    /// The slop drip: slop words are struck, then fall, stretch and fade, staggered; then the words that stay slide
+    /// from the full layout into the compact one (Reduce Motion: slop fades, the rest crossfades into place).
+    private func heldWords(_ now: Date, full: WordLayout.Result) -> [Held] {
+        let t = model.transcript, window = PillModel.windowLines
+        let fullScroll = max(0, full.lines - window)
+        guard let drip = model.drip, model.dripKinds.count == t.count else {
+            return full.items.filter { $0.line >= fullScroll }
+                .map { Held(id: $0.index, index: $0.index, x: $0.x, line: CGFloat($0.line - fullScroll)) }
+        }
+        // Gaps close within each line only: kept words slide left, packed in order, so no two words ever cross.
+        // A line left empty collapses and the lines below move up. No reflow across lines.
+        let kept = t.indices.filter { model.dripKinds[$0] == nil }
+        let space = WordLayout.width(" ", mono: false, size: Self.liveSize)
+        var packedX: [Int: CGFloat] = [:], lineOf: [Int: Int] = [:], cursor: [Int: CGFloat] = [:]
+        let keptLines = Array(Set(kept.map { full.items[$0].line })).sorted()
+        for i in kept {
+            let l = full.items[i].line
+            packedX[i] = cursor[l, default: 0]
+            cursor[l] = cursor[l, default: 0] + WordLayout.width(t[i], mono: false, size: Self.liveSize) + space
+            lineOf[i] = keptLines.firstIndex(of: l) ?? 0
+        }
+        let compactScroll = max(0, keptLines.count - window)
+        let raw = clamp(now.timeIntervalSince(drip.closeAt) / Drip.close)
+        let c = raw * raw * (3 - 2 * raw)  // smoothstep
+        var out: [Held] = []
+        for i in kept {
+            let a = full.items[i]
+            let la = CGFloat(a.line - fullScroll), lb = CGFloat((lineOf[i] ?? 0) - compactScroll)
+            let bx = packedX[i] ?? a.x
+            if reduceMotion {
+                if c < 1 { out.append(Held(id: i, index: i, x: a.x, line: la, alpha: 1 - c)) }
+                if c > 0 { out.append(Held(id: 10_000 + i, index: i, x: bx, line: lb, alpha: c)) }
+            } else {
+                out.append(Held(id: i, index: i, x: a.x + (bx - a.x) * c, line: la + (lb - la) * c))
+            }
+        }
+        var k = 0
+        for i in t.indices where model.dripKinds[i] != nil {
+            defer { k += 1 }
+            let a = full.items[i]
+            let s = clamp(now.timeIntervalSince(drip.strikeAt(k)) / Drip.strike)
+            let f = clamp(now.timeIntervalSince(drip.fallAt(k)) / Drip.fall)
+            guard f < 1 else { continue }
+            var h = Held(id: 20_000 + i, index: i, x: a.x, line: CGFloat(a.line - fullScroll))
+            if reduceMotion {
+                h.alpha = 1 - clamp(now.timeIntervalSince(drip.strikeAt(k)) / (Drip.strike + Drip.fall))
+            } else {
+                h.strike = ease(s); h.fall = f; h.alpha = (1 - 0.3 * s) * (1 - f * f)
+                h.strikeWidth = WordLayout.width(t[i], mono: false, size: Self.liveSize)
+            }
+            out.append(h)
+        }
+        return out
     }
 
     private func progress(_ at: Date?, _ now: Date) -> CGFloat {
@@ -227,14 +306,21 @@ struct PillView: View {
                  + Text(model.terms.isEmpty ? "" : "  ·  \(model.terms.count) new term\(model.terms.count == 1 ? "" : "s")")
                     .foregroundStyle(.white.opacity(0.64)))
                     .font(Ink.text(13))
+            } else if let egg = model.egg {
+                check
+                (Text(egg.line).foregroundStyle(.white.opacity(0.92))
+                 + Text(egg.detail.map { "  ·  \($0)" } ?? "").foregroundStyle(.white.opacity(0.64)))
+                    .font(Ink.text(13, egg.detail == nil ? .regular : .medium)).lineLimit(1).fixedSize()
             } else if model.terms.isEmpty {
                 check
                 Text("Pasted").font(Ink.text(13)).foregroundStyle(.white.opacity(0.88))
+                slopTag
             } else if Self.doneChips {
                 check
                 HStack(spacing: 6) {
                     ForEach(fittingTerms(chips: true).shown, id: \.self) { TermChip(term: $0, ink: .white, fill: 0.10) }
                 }
+                slopTag
             } else {
                 check
                 let fit = fittingTerms(chips: false)
@@ -243,13 +329,24 @@ struct PillView: View {
                  + Text(fit.shown.joined(separator: ", ")).foregroundStyle(.white.opacity(0.64))
                  + Text(fit.more > 0 ? "  +\(fit.more)" : "").foregroundStyle(.white.opacity(0.40)))
                     .font(Ink.text(13)).lineLimit(1).fixedSize()
+                slopTag
             }
+        }
+    }
+
+    /// The quiet score at the end of the done line ("62% slop"); hidden for clean speech and for Raw.
+    static let slopTagWidth: CGFloat = 76
+    private var showsSlop: Bool { !model.rawMode && model.slop.score >= 1 }
+    @ViewBuilder private var slopTag: some View {
+        if showsSlop {
+            Text("\(model.slop.score)% slop").font(Ink.text(13).monospacedDigit())
+                .foregroundStyle(.white.opacity(0.40)).fixedSize().padding(.leading, 6)
         }
     }
 
     /// As many terms as fit in the 440 pt capsule, always at least one; the rest become "+N".
     private func fittingTerms(chips: Bool) -> (shown: [String], more: Int) {
-        let budget = Self.cardWidth - 32 - 22 - (chips ? 0 : 110)
+        let budget = Self.cardWidth - 32 - 22 - (chips ? 0 : 110) - (showsSlop ? Self.slopTagWidth : 0)
         var used: CGFloat = 0, out: [String] = []
         for t in model.terms {
             let w = chips ? WordLayout.width("+ \(t)", mono: false, size: 13) + 18 + 6

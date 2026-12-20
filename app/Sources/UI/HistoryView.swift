@@ -4,7 +4,8 @@ import SwiftUI
 struct HistoryView: View {
     @ObservedObject private var store = HistoryStore.shared
     var body: some View {
-        HistoryList(entries: store.entries, termsLearned: store.termsLearned, onClear: { store.clear() })
+        HistoryList(entries: store.entries, termsLearned: store.termsLearned, onClear: { store.clear() },
+                    onReport: { WindowManager.main?.show(.slopReport) })
     }
 }
 
@@ -13,6 +14,7 @@ struct HistoryList: View {
     let entries: [HistoryEntry]
     let termsLearned: Int
     var onClear: () -> Void = {}
+    var onReport: () -> Void = {}
     var now: Date? = nil
     var hoveredPreview: UUID? = nil
     var confirmPreview = false
@@ -45,7 +47,8 @@ struct HistoryList: View {
             }
             .padding(.horizontal, 32)
             .padding(.top, 48)
-            .padding(.bottom, 20)
+            .padding(.bottom, entries.isEmpty ? 20 : 14)
+            if !entries.isEmpty { weekStrip.padding(.horizontal, 32).padding(.bottom, 18) }
             Rectangle().fill(Ink.hairline).frame(height: 1)
 
             if entries.isEmpty {
@@ -65,6 +68,29 @@ struct HistoryList: View {
         .frame(minWidth: 520, idealWidth: 620, maxWidth: .infinity, minHeight: 420, idealHeight: 640, maxHeight: .infinity,
                alignment: .topLeading)
         .background(Ink.surface)
+    }
+
+    /// This week, quietly: prompts, slop removed, the top filler; and the way into the Slop Report.
+    private var weekStrip: some View {
+        let s = SlopStats.week(entries, now: now ?? Date())
+        func stat(_ n: String, _ label: String) -> Text {
+            Text(n).foregroundStyle(Ink.ink) + Text(" \(label)").foregroundStyle(Ink.tertiary)
+        }
+        var line = Text("This week").foregroundStyle(Ink.tertiary)
+            + Text("   ") + stat("\(s.prompts)", s.prompts == 1 ? "prompt" : "prompts")
+            + Text("   ") + stat("\(s.slopPercent)%", "slop removed")
+        if let f = s.topFiller {
+            line = line + Text("   ") + Text("top filler ").foregroundStyle(Ink.tertiary)
+                + Text("“\(f.phrase)”").foregroundStyle(Ink.ink) + Text(" ×\(f.count)").foregroundStyle(Ink.tertiary)
+        }
+        return HStack(alignment: .firstTextBaseline) {
+            line.font(Ink.text(13).monospacedDigit()).lineLimit(1)
+            Spacer(minLength: 16)
+            Button { onReport() } label: {
+                Text("Slop Report").font(Ink.text(13, .medium)).foregroundStyle(Ink.ink).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private var empty: some View {
@@ -105,8 +131,8 @@ private struct HistoryRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(entry.said)
-                .font(Ink.text(13)).foregroundStyle(Ink.tertiary)
+            StruckText(said: entry.said, keep: 0.40, slop: 0.24)
+                .font(Ink.text(13))
                 .lineLimit(2)
                 .textSelection(.enabled)
                 .padding(.trailing, 64)
@@ -167,8 +193,14 @@ private struct HistoryRow: View {
         let when = now.timeIntervalSince(entry.date) < 45 ? "just now" : f.localizedString(for: entry.date, relativeTo: now)
         let mode = entry.mode == Mode.sharpen.rawValue ? nil : (Mode(rawValue: entry.mode).map(\.displayName) ?? (entry.mode == "raw" ? "Raw" : nil))
         let parts = [entry.app, when, entry.domains.first, mode, entry.fellBack ? "Your words, not rewritten" : nil,
-                     "\(entry.latencyMs) ms"].compactMap { $0 }.filter { !$0.isEmpty }
+                     slopPart, "\(entry.latencyMs) ms"].compactMap { $0 }.filter { !$0.isEmpty }
         return parts.joined(separator: " · ")
+    }
+
+    private var slopPart: String? {
+        guard entry.mode != "raw", !entry.fellBack else { return nil }
+        let s = Slop.score(entry.said).score
+        return s >= 1 ? "\(s)% slop" : nil
     }
 
     private func copy() {

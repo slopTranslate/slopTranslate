@@ -1,12 +1,15 @@
 import AppKit
 import SwiftUI
 
-enum AppWindow { case settings, history, onboarding }
+enum AppWindow { case settings, history, onboarding, slopReport }
 
 /// Creates each SwiftUI window once and brings it forward on demand (the app has no Dock icon).
 @MainActor
 final class WindowManager {
     private var windows: [AppWindow: NSWindow] = [:]
+    /// The app's one window manager, so views (History's "Slop Report") can open windows too.
+    static weak var main: WindowManager?
+    init() { Self.main = self }
 
     func show(_ kind: AppWindow) {
         let window = windows[kind] ?? make(kind)
@@ -45,7 +48,8 @@ final class WindowManager {
         case .onboarding: ("Set up slopTranslate",
                            AnyView(OnboardingView(onDone: { [weak self] in self?.close(.onboarding) },
                                                   onHandoff: { [weak self] in self?.onHandoff?() })),
-                           NSSize(width: 640, height: 600), false)
+                           NSSize(width: 640, height: OnboardingView.height), false)
+        case .slopReport: ("Slop Report", AnyView(SlopReportView()), SlopReportView.windowSize, false)
         }
         let w = Self.inkWindow(title: title, view: view, size: size, resizable: resizable)
         if kind == .onboarding { w.appearance = NSAppearance(named: .darkAqua) }  // always the black stage

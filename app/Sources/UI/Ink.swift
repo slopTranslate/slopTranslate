@@ -221,7 +221,8 @@ enum WordLayout {
     static func width(_ word: String, mono: Bool, size: CGFloat, medium: Bool = false) -> CGFloat {
         let key = "\(mono ? "m" : "t")\(medium ? "M" : "")\(size)|\(word)"
         if let w = cache[key] { return w }
-        let w = ceil((word as NSString).size(withAttributes: [.font: nsFont(mono: mono, size: size, medium: medium)]).width)
+        // Fractional, not ceil: rounding every word up added ~1 pt per gap and made spacing visibly loose.
+        let w = (word as NSString).size(withAttributes: [.font: nsFont(mono: mono, size: size, medium: medium)]).width
         if cache.count > 4000 { cache.removeAll() }
         cache[key] = w
         return w

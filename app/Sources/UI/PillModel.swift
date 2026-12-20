@@ -24,9 +24,9 @@ final class PillModel: ObservableObject {
     @Published var levels: [CGFloat] = Array(repeating: 0, count: PillModel.half)
     @Published var partial = "" {
         didSet {
-            if phase == .recording { liveWords = Self.words(partial) }
+            if phase == .recording { liveWords = Self.words(partial); StreamerOverlay.shared.live(partial) }
             // A final partial can land just after release: refresh the held transcript until the morph starts.
-            else if phase == .processing, prompt.isEmpty { transcript = Self.words(partial) }
+            else if phase == .processing, prompt.isEmpty { transcript = Self.words(partial); rescore() }
         }
     }
     @Published private(set) var liveWords: [String] = []
@@ -46,6 +46,13 @@ final class PillModel: ObservableObject {
     @Published private(set) var firstUnslop = false
     /// When the morph has finished playing; the done capsule waits for it.
     @Published private(set) var morphEnd: Date = .distantPast
+    /// The slop in what you said (`slop_score`), and per transcript word the span kind that drips (nil = stays).
+    @Published private(set) var slop: SlopScore = .zero
+    @Published private(set) var dripKinds: [String?] = []
+    /// The slop drip on release; nil when there is nothing to drip (or Raw).
+    @Published private(set) var drip: Drip?
+    /// A rare done line instead of "Pasted" (see `Egg`).
+    @Published private(set) var egg: Egg?
 
     static let bars = 28
     static let half = bars / 2
@@ -90,6 +97,7 @@ final class PillModel: ObservableObject {
         if !Self.previewMode, Self.hintPending { Self.hintPending = false }  // the hint has done its job: never again
         partial = ""; liveWords = []; previewText = ""; transcript = []; prompt = []
         promptOverflows = false; transcriptFadeAt = nil; firstUnslop = false
+        slop = .zero; dripKinds = []; drip = nil; egg = nil
         terms = []; note = nil; rawMode = false; smoothed = 0
         levels = Array(repeating: 0, count: Self.half)
         morphEnd = .distantPast
@@ -118,13 +126,25 @@ final class PillModel: ObservableObject {
         rawMode = raw
         mode = Settings.shared.mode
         transcript = Self.words(partial)
+        rescore()
+        let n = dripKinds.compactMap { $0 }.count
+        drip = raw || n == 0 ? nil : Drip(start: Date(), count: n)
+        StreamerOverlay.shared.said(partial, prompt: "")
         set(.processing)
+    }
+
+    /// Scores the held transcript. The drip keeps its start; only its word count follows a late final partial.
+    private func rescore() {
+        slop = Slop.score(transcript.joined(separator: " "))
+        dripKinds = Slop.dripKinds(transcript, slop)
+        if let d = drip { drip = Drip(start: d.start, count: dripKinds.compactMap { $0 }.count) }
     }
 
     func appendPreview(_ delta: String) {
         guard phase == .processing || phase == .streaming else { return }
         previewText += delta
         schedule(final: false)
+        StreamerOverlay.shared.prompt(previewText)
         if phase != .streaming, !prompt.isEmpty { set(.streaming) }
     }
 
@@ -137,12 +157,17 @@ final class PillModel: ObservableObject {
             firstUnslop = true
             Self.firstUnslopShown = true
         }
+        if !Self.previewMode {
+            let said = transcript.joined(separator: " ")
+            egg = Personality.didPaste(said: said, score: slop, eligible: !rawMode && note == nil && !firstUnslop)
+            StreamerOverlay.shared.said(said, prompt: previewText)
+        }
         // Let the visible lines finish typing (never raced), hold a beat on them, then collapse.
         let wait = prompt.isEmpty ? 0 : max(0, morphEnd.timeIntervalSinceNow) + (promptOverflows ? 0.6 : 0.4)
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.set(.done)
-            self.hide(after: self.firstUnslop ? 2.6 : (note == nil ? (terms.isEmpty ? 1.1 : 1.6) : 2.2))
+            self.hide(after: self.firstUnslop ? 2.6 : self.egg.map(\.hold) ?? (note == nil ? (terms.isEmpty ? 1.1 : 1.6) : 2.2))
         }
         doneWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: work)
@@ -194,7 +219,9 @@ final class PillModel: ObservableObject {
         let target = Array(tokens.prefix(count))
         if target.count > prompt.count {
             let now = Date()
-            let times = Self.timeline(target, from: prompt.count, after: max(now, prompt.last?.at ?? now))
+            // The first line opens only once the drip has closed its gaps (0.12 s line beat - 0.14 s lead-in).
+            let floor = prompt.isEmpty ? (drip.map { $0.end.addingTimeInterval(-0.02) } ?? now) : now
+            let times = Self.timeline(target, from: prompt.count, after: max(now, floor, prompt.last?.at ?? now))
             var added = prompt
             for (k, at) in times.enumerated() {
                 let i = prompt.count + k
@@ -229,19 +256,25 @@ final class PillModel: ObservableObject {
     /// For the morph, the prompt starts typing at `morphStart` with the real rhythm.
     func stage(_ phase: Phase, partial: String = "", levels: [CGFloat]? = nil, prompt promptText: String = "",
                morphStart: Date? = nil, terms: [String] = [], note: String? = nil,
-               kind: MessageKind = .info, raw: Bool = false, mode: Mode = .sharpen, firstUnslop: Bool = false) {
+               kind: MessageKind = .info, raw: Bool = false, mode: Mode = .sharpen, firstUnslop: Bool = false,
+               dripAt: Date? = nil, egg: Egg? = nil) {
         self.partial = partial
         liveWords = Self.words(partial)
         if let levels { self.levels = levels }
         rawMode = raw; self.mode = mode; self.terms = terms; self.note = note; messageKind = kind
         self.firstUnslop = firstUnslop
+        self.egg = egg
         transcript = Self.words(partial)
+        drip = nil
+        rescore()
+        let n = dripKinds.compactMap { $0 }.count
+        if let dripAt, !raw, n > 0 { drip = Drip(start: dripAt, count: n) }
         prompt = []; promptOverflows = false; transcriptFadeAt = nil
         if let morphStart, !promptText.isEmpty {
             let all = Self.tokens(promptText)
             let (count, overflows) = Self.windowed(all)
             let target = Array(all.prefix(count))
-            let times = Self.timeline(target, from: 0, after: morphStart)
+            let times = Self.timeline(target, from: 0, after: max(morphStart, drip.map { $0.end.addingTimeInterval(-0.02) } ?? morphStart))
             prompt = target.enumerated().map { TimedWord(id: $0.offset, text: $0.element, at: times[$0.offset]) }
             promptOverflows = overflows
             let end = (times.last ?? morphStart).addingTimeInterval(Self.wordDuration)
