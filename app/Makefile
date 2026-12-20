@@ -67,8 +67,8 @@ $(UNIT_BIN): $(SOURCES) $(VOCAB) $(TESTS) $(ENGINE_DEP) Makefile
 unit: filecheck $(UNIT_BIN)
 	@$(UNIT_BIN)
 
-# Brand art (see ../brand): app icon and the menu bar template glyphs.
-RESOURCES := Support/AppIcon.icns Support/menubar.png Support/menubar@2x.png Support/menubar-rec.png Support/menubar-rec@2x.png Support/wordmark.png Support/wordmark@2x.png Support/wordmark@3x.png
+# Brand art (see ../brand): the app icon and the sidebar wordmark.
+RESOURCES := Support/AppIcon.icns Support/wordmark.png Support/wordmark@2x.png Support/wordmark@3x.png
 resources: $(RESOURCES)
 	@mkdir -p $(APP)/Contents/Resources
 	@cp $(RESOURCES) $(APP)/Contents/Resources/
