@@ -138,8 +138,9 @@ enum DesignPreview {
                                          bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
         rep.size = size
-        NSAppearance.current = w.appearance
-        host.cacheDisplay(in: host.bounds, to: rep)
+        w.effectiveAppearance.performAsCurrentDrawingAppearance {
+            host.cacheDisplay(in: host.bounds, to: rep)
+        }
         return rep.representation(using: .png, properties: [:])
     }
 

@@ -11,7 +11,7 @@ final class DictationController {
 
     private let pill: PillModel
     private let recorder = AudioRecorder()
-    private let pipeline = Pipeline(engine: Engines.make())
+    private let pipeline = Pipeline()
     private let settings = Settings.shared
     private var transcriber: Transcriber?
     private var contextTask: Task<AppContext, Never>?
@@ -106,8 +106,7 @@ final class DictationController {
         Log.info("done in \(latencyMs) ms (speech \(speechMs), engine \(out.engineMs), first token \(out.firstTokenMs), llm \(out.llmMs))")
         switch Inserter.insert(out.text) {
         case .pasted:
-            if raw { pill.showDone(terms: [], note: nil) }
-            else { pill.showDone(terms: out.terms, note: out.note) }
+            pill.showDone(terms: out.terms, note: out.note)
         case .copiedOnly:
             pill.flash("Copied. Allow Accessibility to auto-paste", kind: .warning)
         case .secureField:

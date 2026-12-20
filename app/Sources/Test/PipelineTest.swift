@@ -62,15 +62,15 @@ enum PipelineTest {
         let mode = flag("--mode").flatMap(Mode.init(rawValue:)) ?? .sharpen
 
         // 3. Engine + model (streamed).
-        let engine = Engines.make()
-        let out = await Pipeline(engine: engine).run(
-            said: said, mode: mode, context: ctx, raw: args.contains("--raw"), apiKey: KeyStore.load(),
+        let pipeline = Pipeline()
+        let out = await pipeline.run(
+            said: said, mode: mode, context: ctx, raw: args.contains("--raw"), apiKey: loadedKey,
             baseURL: flag("--base-url") ?? settings.baseURL, model: flag("--model") ?? settings.model, onDelta: { _ in })
         let afterRelease = released.ms
 
         print("speech backend : \(t.backend) (\(speech.locale.identifier)), status \(speech.status), \(partials) partial results")
         print("audio          : \(String(format: "%.2f", audioSec)) s, fed \(realtime ? "in real time" : "as fast as possible")")
-        print("engine         : \(engine.name), mode \(mode.rawValue)")
+        print("engine         : \(pipeline.engine.name), mode \(mode.rawValue)")
         print("model          : \(settings.model) @ \(settings.baseURL)")
         print("transcript     : \(said)")
         print("domains        : \(out.request?.domains.joined(separator: ", ") ?? "-")")

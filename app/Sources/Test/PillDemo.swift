@@ -26,7 +26,7 @@ final class PillDemo: NSObject, NSApplicationDelegate {
         after(8.0) { exit(0) }
     }
 
-    private func after(_ s: Double, _ f: @escaping () -> Void) {
+    private func after(_ s: Double, _ f: @escaping @MainActor @Sendable () -> Void) {
         DispatchQueue.main.asyncAfter(deadline: .now() + s, execute: f)
     }
 }

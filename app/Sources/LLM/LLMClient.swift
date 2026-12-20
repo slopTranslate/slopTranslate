@@ -49,17 +49,15 @@ struct LLMClient {
                     for try await line in bytes.lines { detail += line; if detail.count > 300 { break } }
                     throw EngineError(message: "HTTP \(http.statusCode): \(detail.prefix(200))")
                 }
-                var text = "", first = -1
+                var stream = CompletionStream(), first = -1
                 for try await line in bytes.lines {
-                    guard line.hasPrefix("data:") else { continue }
-                    let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
-                    if payload == "[DONE]" { break }
-                    guard let delta = Self.delta(payload), !delta.isEmpty else { continue }
-                    if first < 0 { first = clock.ms; started.set() }
-                    text += delta
-                    onDelta(delta)
+                    if let delta = try stream.consume(line) {
+                        if first < 0 { first = clock.ms; started.set() }
+                        onDelta(delta)
+                    }
+                    if stream.finished { break }
                 }
-                return Result(text: text.trimmingCharacters(in: .whitespacesAndNewlines), firstTokenMs: first, totalMs: clock.ms)
+                return try Result(text: stream.result(), firstTokenMs: first, totalMs: clock.ms)
             }
             group.addTask { [config] in
                 try await Task.sleep(for: .seconds(config.firstTokenTimeout))
@@ -83,12 +81,6 @@ struct LLMClient {
         return req
     }
 
-    private static func delta(_ json: String) -> String? {
-        guard let obj = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
-              let choice = (obj["choices"] as? [[String: Any]])?.first,
-              let delta = choice["delta"] as? [String: Any] else { return nil }
-        return delta["content"] as? String
-    }
 }
 
 /// Thread-safe one-way latch.

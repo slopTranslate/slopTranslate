@@ -110,7 +110,8 @@ pub fn override_dir() -> Option<PathBuf> {
     std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config/sloptranslate/packs"))
 }
 
-static CACHE: Mutex<Option<(Option<PathBuf>, pack::DirSig, Arc<PackSet>)>> = Mutex::new(None);
+type CachedPacks = (Option<PathBuf>, pack::DirSig, Arc<PackSet>);
+static CACHE: Mutex<Option<CachedPacks>> = Mutex::new(None);
 
 /// The active pack set. Re-parsed only when the override directory's files change (path, mtime, size).
 pub fn packs() -> Arc<PackSet> {

@@ -149,12 +149,12 @@ fn terms_added_picks_new_specific_terms() {
 #[test]
 fn ffi_round_trip_and_bad_input() {
     use std::ffi::{CStr, CString};
-    let call = |f: extern "C" fn(*const std::ffi::c_char) -> *mut std::ffi::c_char, s: Option<&str>| -> String {
+    let call = |f: unsafe extern "C" fn(*const std::ffi::c_char) -> *mut std::ffi::c_char, s: Option<&str>| -> String {
         let c = s.map(|s| CString::new(s).unwrap());
-        let ptr = f(c.as_ref().map(|c| c.as_ptr()).unwrap_or(std::ptr::null()));
+        let ptr = unsafe { f(c.as_ref().map_or(std::ptr::null(), |c| c.as_ptr())) };
         assert!(!ptr.is_null());
         let out = unsafe { CStr::from_ptr(ptr) }.to_str().unwrap().to_string();
-        slop_free(ptr);
+        unsafe { slop_free(ptr) };
         out
     };
     let ok: serde_json::Value = serde_json::from_str(&call(slop_build_request, Some(r#"{"transcript":"jump feels floaty","context":{"bundle_id":"com.apple.Terminal"}}"#))).unwrap();
@@ -165,7 +165,7 @@ fn ffi_round_trip_and_bad_input() {
     assert!(call(slop_build_request, Some("{")).contains("error"));
     let terms: serde_json::Value = serde_json::from_str(&call(slop_terms_added, Some(r#"{"said":"floaty jump","output":"add coyote time","domains":["game-dev"]}"#))).unwrap();
     assert_eq!(terms["terms"][0], "coyote time");
-    slop_free(std::ptr::null_mut());
+    unsafe { slop_free(std::ptr::null_mut()) };
 }
 
 #[test]

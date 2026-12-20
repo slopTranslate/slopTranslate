@@ -2,6 +2,7 @@
 #   make            build + sign build/slopTranslate.app
 #   make run        build and launch
 #   make test       headless pipeline test on generated speech
+#   make engine-test  unit tests for Sources/Engine against slopcore
 #   make identity   one-time: create a local self-signed signing identity in its own keychain, so macOS
 #                   permissions (Accessibility, Mic...) survive rebuilds. Without it the build is signed ad-hoc.
 #   SIGN_ID="name" make   sign with another identity from your login keychain
@@ -13,17 +14,10 @@ BIN      := $(APP)/Contents/MacOS/slopTranslate
 SOURCES  := $(shell find Sources -name '*.swift')
 SDK      := $(shell xcrun --sdk macosx --show-sdk-path)
 TARGET   := arm64-apple-macos26.0
+SWIFTC   := xcrun swiftc -O -swift-version 5 -target $(TARGET) -sdk $(SDK)
 
-ENGINE_LIB := ../engine/target/release/libslopcore.a
-ENGINE_H   := ../engine/include/slopcore.h
-ifneq ($(and $(wildcard $(ENGINE_LIB)),$(wildcard $(ENGINE_H))),)
-  ENGINE_FLAGS := -D SLOPCORE -import-objc-header Support/Bridging.h -I ../engine/include \
-                  -Xlinker $(ENGINE_LIB) -Xlinker -liconv
-  ENGINE_DEP   := $(ENGINE_LIB) $(ENGINE_H)
-  ENGINE_NAME  := rust slopcore
-else
-  ENGINE_NAME  := swift fallback
-endif
+ENGINE_LIB   := ../engine/target/release/libslopcore.a
+ENGINE_FLAGS := -import-objc-header Support/Bridging.h -I ../engine/include -Xlinker $(ENGINE_LIB) -Xlinker -liconv
 
 # Local signing keychain: its password is not a secret, it only guards a self-signed dev certificate.
 SIGN_KC   := $(HOME)/Library/Keychains/sloptranslate-signing.keychain-db
@@ -37,14 +31,22 @@ ifeq ($(origin SIGN_ID),undefined)
   endif
 endif
 
-.PHONY: all run test preview clean sign identity
+.PHONY: all run test preview engine-test clean sign identity FORCE
 all: $(APP)/Contents/Info.plist $(BIN) sign
 
-$(BIN): $(SOURCES) $(ENGINE_DEP) Makefile
+# Always ask cargo: it rebuilds only when engine sources or packs changed, and leaves the .a untouched otherwise.
+$(ENGINE_LIB): FORCE
+	@cargo build --release -q -p slopcore --manifest-path ../engine/Cargo.toml
+
+$(BIN): $(SOURCES) $(ENGINE_LIB) ../engine/include/slopcore.h Makefile
 	@mkdir -p $(dir $@)
-	@echo "swiftc ($(ENGINE_NAME) engine)"
-	@xcrun swiftc -O -swift-version 5 -target $(TARGET) -sdk $(SDK) $(ENGINE_FLAGS) \
-	    -module-name slopTranslate -o $@ $(SOURCES)
+	@echo "swiftc"
+	@$(SWIFTC) $(ENGINE_FLAGS) -module-name slopTranslate -o $@ $(SOURCES)
+
+engine-test: $(ENGINE_LIB)
+	@mkdir -p $(BUILD)
+	@$(SWIFTC) $(ENGINE_FLAGS) -parse-as-library -o $(BUILD)/engine-tests $(wildcard Sources/Engine/*.swift) Tests/EngineTests.swift
+	@$(BUILD)/engine-tests
 
 $(APP)/Contents/Info.plist: Support/Info.plist
 	@mkdir -p $(dir $@)
@@ -58,7 +60,13 @@ sign: $(BIN)
 run: all
 	@open $(APP)
 
-test: all
+.PHONY: unit
+unit: engine-test
+	@mkdir -p $(BUILD)
+	@xcrun swiftc Sources/LLM/CompletionStream.swift Tests/CompletionStreamTests.swift -o $(BUILD)/stream-tests
+	@$(BUILD)/stream-tests
+
+test: all unit
 	@mkdir -p $(BUILD)/test
 	@say -o $(BUILD)/test/t1.aiff "uh so the jump in my game feels kinda floaty, make it feel good like celeste, it's unity 2d"
 	@$(BIN) --pipeline-test $(BUILD)/test/t1.aiff

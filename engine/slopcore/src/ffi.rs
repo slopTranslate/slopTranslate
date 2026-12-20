@@ -34,20 +34,26 @@ fn call(input: *const c_char, f: fn(&str) -> String) -> *mut c_char {
 }
 
 /// Build the LLM request. Input/output JSON documented in include/slopcore.h.
+/// # Safety
+/// Input must be null or a readable C string for the duration of this call.
 #[no_mangle]
-pub extern "C" fn slop_build_request(input_json: *const c_char) -> *mut c_char {
+pub unsafe extern "C" fn slop_build_request(input_json: *const c_char) -> *mut c_char {
     call(input_json, crate::build_request_json)
 }
 
 /// Precise pack terms present in the output but not in what the user said (max 4).
+/// # Safety
+/// Input must be null or a readable C string for the duration of this call.
 #[no_mangle]
-pub extern "C" fn slop_terms_added(input_json: *const c_char) -> *mut c_char {
+pub unsafe extern "C" fn slop_terms_added(input_json: *const c_char) -> *mut c_char {
     call(input_json, crate::terms_added_json)
 }
 
 /// Free a string returned by this library. NULL is a no-op.
+/// # Safety
+/// Non-null pointers must be unchanged, unfreed results from this library.
 #[no_mangle]
-pub extern "C" fn slop_free(ptr: *mut c_char) {
+pub unsafe extern "C" fn slop_free(ptr: *mut c_char) {
     if ptr.is_null() {
         return;
     }

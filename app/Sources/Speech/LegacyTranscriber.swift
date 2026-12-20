@@ -1,5 +1,6 @@
 import AVFoundation
 import Speech
+import Synchronization
 
 /// Fallback: SFSpeechRecognizer, on-device when the locale supports it. Needs Speech Recognition permission.
 final class LegacyTranscriber: Transcriber {
@@ -9,10 +10,23 @@ final class LegacyTranscriber: Transcriber {
     private let recognizer: SFSpeechRecognizer?
     private let request = SFSpeechAudioBufferRecognitionRequest()
     private var task: SFSpeechRecognitionTask?
-    private let lock = NSLock()
-    private var latest = ""
-    private var done: CheckedContinuation<String, Never>?
-    private var finished = false
+    private final class Result: Sendable {
+        struct State {
+            var latest = ""
+            var done: CheckedContinuation<String, Never>?
+            var finished = false
+        }
+        let state = Mutex(State())
+
+        func complete() {
+            state.withLock {
+                $0.finished = true
+                $0.done?.resume(returning: $0.latest.trimmingCharacters(in: .whitespacesAndNewlines))
+                $0.done = nil
+            }
+        }
+    }
+    private let result = Result()
 
     init(locale: Locale) {
         recognizer = SFSpeechRecognizer(locale: locale) ?? SFSpeechRecognizer(locale: Locale(identifier: "en_US"))
@@ -29,11 +43,11 @@ final class LegacyTranscriber: Transcriber {
             guard let self else { return }
             if let result {
                 let text = result.bestTranscription.formattedString
-                self.lock.withLock { self.latest = text }
+                self.result.state.withLock { $0.latest = text }
                 self.onPartial?(text)
-                if result.isFinal { self.complete() }
+                if result.isFinal { self.result.complete() }
             }
-            if error != nil { self.complete() }
+            if error != nil { self.result.complete() }
         }
     }
 
@@ -43,22 +57,14 @@ final class LegacyTranscriber: Transcriber {
         request.endAudio()
         if task == nil { return "" }
         return await withCheckedContinuation { c in
-            lock.withLock {
-                if finished { c.resume(returning: latest) } else { done = c }
+            result.state.withLock {
+                if $0.finished { c.resume(returning: $0.latest) } else { $0.done = c }
             }
             // Never hang the pipeline on a recognizer that doesn't report a final result.
-            DispatchQueue.global().asyncAfter(deadline: .now() + 2) { [weak self] in self?.complete() }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 2) { [result] in result.complete() }
         }
     }
 
     func cancel() { task?.cancel(); onPartial = nil }
 
-    private func complete() {
-        let (c, text): (CheckedContinuation<String, Never>?, String) = lock.withLock {
-            finished = true
-            defer { done = nil }
-            return (done, latest)
-        }
-        c?.resume(returning: text.trimmingCharacters(in: .whitespacesAndNewlines))
-    }
 }
