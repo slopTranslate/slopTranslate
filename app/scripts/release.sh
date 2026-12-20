@@ -6,6 +6,10 @@
 # NOTARY_PROFILE is a notarytool keychain profile, made once with:
 #   xcrun notarytool store-credentials slop --apple-id you@example.com --team-id TEAMID
 # Leave NOTARY_PROFILE unset to build and package without notarizing (a local test DMG).
+#
+#   SIGN_ID=- ./scripts/release.sh
+# builds the free ad-hoc release (no Apple account) that the one-line installer (install.sh) downloads.
+# Output: release/slopTranslate.zip (the installer's asset) and release/slopTranslate-VERSION.dmg.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -34,6 +38,9 @@ if [ -n "${NOTARY_PROFILE:-}" ]; then
   rm "$OUT/app.zip"
 fi
 
+echo "== zip"
+ditto -c -k --keepParent "$APP" "$OUT/slopTranslate.zip"
+
 echo "== dmg"
 STAGE="$OUT/dmg"
 mkdir -p "$STAGE"
@@ -41,7 +48,7 @@ cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 hdiutil create -volname "slopTranslate" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$STAGE"
-[ -n "$SIGN_ID" ] && codesign --force --sign "$SIGN_ID" $( [ -n "${NOTARY_PROFILE:-}" ] && echo --timestamp ) "$DMG"
+[ -n "$SIGN_ID" ] && [ "$SIGN_ID" != "-" ] && codesign --force --sign "$SIGN_ID" $( [ -n "${NOTARY_PROFILE:-}" ] && echo --timestamp ) "$DMG"
 
 if [ -n "${NOTARY_PROFILE:-}" ]; then
   echo "== notarize dmg"
@@ -50,4 +57,4 @@ if [ -n "${NOTARY_PROFILE:-}" ]; then
   spctl --assess --type open --context context:primary-signature -v "$DMG"
 fi
 
-echo "done: $DMG"
+echo "done: $OUT/slopTranslate.zip and $DMG"

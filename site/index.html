@@ -33,7 +33,7 @@
       <a class="hide-sm" href="#how">How it works</a>
       <a class="hide-sm" href="#numbers">Numbers</a>
       <a class="hide-sm" href="https://github.com/slopTranslate/slopTranslate">GitHub</a>
-      <a class="btn sm solid" href="https://github.com/slopTranslate/slopTranslate/releases/latest">Download</a>
+      <a class="btn sm solid" href="#download">Download</a>
     </nav>
   </div>
 </header>
@@ -45,7 +45,7 @@
   <p class="x-sub">Hold Fn and say it however it comes out. Let go, and an expert prompt lands in the app you&rsquo;re in.</p>
   <p class="lede">Hold <b>Fn</b> and say what you want, however it comes out. Let go, and an expert prompt is pasted into the app you're in: Claude Code, Cursor, ChatGPT, Midjourney, Suno, anything with a text box.</p>
   <div class="ctas">
-    <a class="btn solid" href="https://github.com/slopTranslate/slopTranslate/releases/latest">
+    <a class="btn solid" href="#download">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Download for Mac
     </a>
@@ -308,14 +308,19 @@
   <div class="wrap">
     <h2>Go say something sloppy.</h2>
     <p class="sub">Free, no account. You need macOS 26 on Apple silicon and a key from an AI provider. Cerebras is the default; Groq, OpenRouter, OpenAI and local servers work too.</p>
+    <p class="ol-label">Paste this in Terminal. It installs the app and opens it.</p>
+    <div class="oneliner">
+      <code id="ol">curl -fsSL https://sloptranslate.com/install | sh</code>
+      <button type="button" class="copy" data-copy="ol" aria-label="Copy the install command">Copy</button>
+    </div>
     <div class="ctas">
-      <a class="btn solid" href="https://github.com/slopTranslate/slopTranslate/releases/latest">
+      <a class="btn" href="https://github.com/slopTranslate/slopTranslate/releases/latest">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Download for Mac
+        Download the zip
       </a>
       <a class="btn" href="https://github.com/slopTranslate/slopTranslate">Build from source</a>
     </div>
-    <p class="anyway">The build isn't notarized by Apple yet, so the first launch gets blocked. Open <b>System Settings &rsaquo; Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>. You only do this once.</p>
+    <p class="anyway">Same line again to update. The installer is <a href="https://github.com/slopTranslate/slopTranslate/blob/main/install.sh">one short script</a> you can read first, and it never asks for your password. The zip isn't notarized by Apple yet, so macOS blocks its first open: <b>System Settings &rsaquo; Privacy &amp; Security &rsaquo; Open Anyway</b>, once.</p>
   </div>
 </section>
 
@@ -332,5 +337,6 @@
   </div>
 </footer>
 
+<script>document.addEventListener("click",function(e){var b=e.target.closest(".copy");if(!b)return;var t=document.getElementById(b.dataset.copy).textContent;navigator.clipboard.writeText(t).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1600)})})</script>
 </body>
 </html>

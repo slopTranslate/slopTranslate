@@ -1,6 +1,6 @@
 {
-  // sloptranslate.com: static site on Cloudflare Workers. Deploy only the built pre-launch copy:
-  //   python3 -I prelaunch.py && npx wrangler deploy
+  // sloptranslate.com: static site on Cloudflare Workers. Deploy the built copy:
+  //   python3 -I prelaunch.py --launch && npx wrangler deploy
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sloptranslate",
   "compatibility_date": "2026-12-16",

@@ -188,6 +188,13 @@ pre.pack b { color: var(--ink); font-weight: 500; }
 .get h2 { margin: 0 auto 18px; max-width: 14ch; }
 .get .sub { margin: 0 auto 36px; }
 .get .ctas { justify-content: center; }
+.ol-label { font-size: 15px; color: var(--ink-2); margin: 0 auto 12px; }
+.oneliner { display: flex; align-items: center; gap: 8px; max-width: 560px; margin: 0 auto 22px; padding: 8px 8px 8px 18px; background: #111; border: 1px solid var(--line-2); border-radius: 14px; text-align: left; }
+.oneliner code { flex: 1; min-width: 0; background: none; border: 0; padding: 0; font-size: 15px; color: var(--ink); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.oneliner code::before { content: "$ "; color: var(--ink-3); }
+.oneliner .copy { flex: none; height: 36px; padding: 0 16px; border-radius: 9px; border: 0; background: var(--ink); color: var(--bg); font: 600 14px/1 var(--sans); cursor: pointer; }
+.oneliner .copy:hover { background: #fff; }
+@media (max-width: 560px) { .oneliner code { font-size: 13px; } }
 .anyway { max-width: 34em; margin: 30px auto 0; font-size: 14.5px; color: var(--ink-3); }
 .anyway b { color: var(--ink-2); font-weight: 500; }
 

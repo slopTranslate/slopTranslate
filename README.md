@@ -9,7 +9,7 @@ Your words land in Claude Code, Cursor, ChatGPT, Midjourney or Suno, cleaned up,
 
 <p align="center"><img src="docs/demo.gif" alt="A sloppy spoken line: the filler drips away and the prompt types in" width="720"></p>
 
-<p align="center"><a href="https://sloptranslate.com">sloptranslate.com</a> · free · MIT · Mac</p>
+<p align="center"><a href="https://sloptranslate.com"><b>sloptranslate.com</b></a> · <a href="#get-it">install in one line</a> · free · MIT · Mac</p>
 
 &nbsp;
 
@@ -91,12 +91,21 @@ Every week you get a **Slop Report**: how much slop you said, your top filler wo
 
 ## Get it
 
-1. Download the DMG from [Releases](https://github.com/slopTranslate/slopTranslate/releases/latest) and drag slopTranslate to Applications.
-2. Open it and allow **Microphone** and **Accessibility**.
-3. Paste a free key from [Cerebras](https://cloud.cerebras.ai).
-4. Hold Fn and yap.
+Paste this in Terminal:
 
-It runs on macOS 26 on Apple silicon.
+```sh
+curl -fsSL https://sloptranslate.com/install | sh
+```
+
+It downloads the app, puts it in Applications and opens it. Then:
+
+1. Allow **Microphone** and **Accessibility**.
+2. Paste a free key from [Cerebras](https://cloud.cerebras.ai).
+3. Hold Fn and yap.
+
+Same line again to update. It needs macOS 26 on Apple silicon. The installer is [`install.sh`](install.sh): short, readable, and it never asks for your password.
+
+<sub>Rather click? Get the zip from <a href="https://github.com/slopTranslate/slopTranslate/releases/latest">Releases</a> and drag the app to Applications. Apple hasn't notarized it yet, so macOS blocks the first open: System Settings › Privacy & Security › <b>Open Anyway</b>, once.</sub>
 
 &nbsp;
 
@@ -124,8 +133,11 @@ To add or override a pack, drop a `.md` file in `~/.config/sloptranslate/packs/`
 ```sh
 git clone https://github.com/slopTranslate/slopTranslate && cd slopTranslate
 (cd engine && cargo build --release)
+make -C app identity   # once: a local signing identity, so Mic and Accessibility survive rebuilds
 make -C app run
 ```
+
+**Installer knobs.** Put them before `sh`: `SLOP_DIR=~/Applications` installs elsewhere, `SLOP_VERSION=0.1.0` pins a release, `SLOP_NO_OPEN=1` skips opening, `SLOP_REPO=you/fork` installs your fork's release. To ship a release of your own: `cd app && SIGN_ID=- ./scripts/release.sh` builds `release/slopTranslate.zip`, then attach it to a GitHub release.
 
 To make a signed DMG, follow [RELEASE.md](RELEASE.md).
 
