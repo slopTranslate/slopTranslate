@@ -300,6 +300,10 @@ struct PillView: View {
             } else if model.rawMode {
                 check
                 Text("Pasted as you said it").font(Ink.text(13)).foregroundStyle(.white.opacity(0.88))
+            } else if model.asSaid {
+                // Nothing to translate ("1, 2, 3", "yes", a name): no rewrite, no slop score, no terms.
+                check
+                Text("Pasted as said").font(Ink.text(13)).foregroundStyle(.white.opacity(0.88))
             } else if model.firstUnslop {
                 check
                 (Text("First unslop").foregroundStyle(.white.opacity(0.92))

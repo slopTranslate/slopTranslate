@@ -27,8 +27,10 @@ extern "C" {
  *    "recent": [{"said": "...", "output": "...",         (optional short-term memory: the last 2-3
  *                "domains": ["game-dev"], "kind": "fix",   requests in the same app within ~10 min;
  *                "age_s": 40}],                             older than 600 s is ignored)
- *    "anti_slop_open_builds": true}                      (optional, default true: tier (b) line for
+ *    "anti_slop_open_builds": true,                      (optional, default true: tier (b) line for
  *                                                         new creative builds with the look left open)
+ *    "gate": true}                                       (optional, default true: route gate; false = always
+ *                                                         translate. A forced "kind" also skips the gate)
  * Output:
  *   {"system": "...",          stable per (target, domains, mode): cacheable
  *    "user": "...",            context block + transcript
@@ -41,7 +43,14 @@ extern "C" {
  *    "anti_slop": "none",      none | explicit | open_build
  *    "follow_up": false,       true when recent[] was used (sticky domains, <previous> block)
  *    "scores": [["game-dev", 4.0], ...],   debug: domain scores
- *    "warnings": ["..."]}                  only when user packs failed to parse
+ *    "warnings": ["..."],                  only when user packs failed to parse
+ *    "route": "translate",     as_said: nothing to translate or fix ("1, 2, 3", "yes", a lone name):
+ *                              paste "as_said" and make no model call.
+ *                              clean: a statement, no ask: mode is forced to literal (grammar only).
+ *                              translate: as before.
+ *    "route_reason": "ask: verb \"make\"",   why (logs, evals)
+ *    "as_said": "1, 2, 3",     only on as_said: the local cleanup to paste
+ *    "asks": true}             an explicit ask was heard; pass it to slop_check
  *   or {"error": "..."} */
 char *slop_build_request(const char *input_json);
 
@@ -52,7 +61,10 @@ char *slop_terms_added(const char *input_json);
 /* Pre-paste guard. Pure, well under 1 ms.
  * Input:  {"said": "...", "output": "...", "kind": "fix", "mode": "sharpen",
  *          "precision": false,            (optional: pass the build output's value)
- *          "context": "selected text..."} (optional: names and numbers in it count as said)
+ *          "context": "selected text...", (optional: names and numbers in it count as said)
+ *          "asks": true}                  (optional, from the build output: false makes an output that turns the
+ *                                          words into a request or question, or runs far longer, fail with issues
+ *                                          starting "Nothing was asked here"; after the retry, fall back to clean)
  * Output: {"ok": true, "issues": []}  or  {"ok": false, "issues": ["Remove the invented number 150: ..."]}
  * Each issue is written as a correction: on failure, send the issues back once as a user turn
  * after the model's answer and paste the revised text. */

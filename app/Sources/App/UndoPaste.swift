@@ -27,6 +27,10 @@ final class UndoPaste {
         quietUntil = Date().addingTimeInterval(0.35)
     }
 
+    /// A paste that is already the user's own words (route as_said): nothing to go back to, and an older paste
+    /// is no longer the last edit either.
+    func disarm() { armed = nil }
+
     /// Any real key the user types after the paste: the paste is no longer the last edit.
     func userTyped() {
         guard Date() > quietUntil else { return }

@@ -2,6 +2,7 @@
 //!
 //! JSON in, JSON out. See `include/slopcore.h` for the C ABI.
 
+pub mod gate;
 pub mod guard;
 pub mod intent;
 pub mod pack;
@@ -91,6 +92,9 @@ pub struct BuildInput {
     /// Tier (b) anti-slop line for new creative builds with the look left open. Default true.
     #[serde(default)]
     pub anti_slop_open_builds: Option<bool>,
+    /// Route gate (as_said / clean / translate). Default true; false or a forced `kind` always translates.
+    #[serde(default)]
+    pub gate: Option<bool>,
 }
 
 /// Per-request switches that shape the end of the system prompt.
@@ -140,6 +144,15 @@ pub struct BuildOutput {
     pub scores: Vec<(String, f32)>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
+    /// as_said = paste `as_said` with no model call; clean = literal (grammar only); translate = as before.
+    pub route: gate::Route,
+    /// Why the gate picked the route ("reply", "statement", "ask: verb \"make\"").
+    pub route_reason: String,
+    /// The text to paste on as_said.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub as_said: Option<String>,
+    /// An explicit ask was heard. False: the guard rejects outputs that turn the words into a request.
+    pub asks: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -661,12 +674,23 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
     if transcript.is_empty() {
         return Err("empty transcript".into());
     }
-    let mode = match input.mode.as_deref() {
+    let mut mode = match input.mode.as_deref() {
         None => Mode::Sharpen,
         Some(m) => Mode::parse(m).ok_or_else(|| format!("unknown mode '{m}' (literal|sharpen|expand)"))?,
     };
     let ctx = input.context.clone().unwrap_or_default();
     let scores = router::score_domains(ps, transcript, &ctx);
+    // Route gate: only what was said counts (a window title naming a game is not an ask).
+    let said_top = router::score_domains(ps, transcript, &Context::default()).first().map(|x| x.1).unwrap_or(0.0);
+    let forced_kind = input.kind.as_deref().map(|k| !k.trim().is_empty()).unwrap_or(false);
+    let g = if input.gate.unwrap_or(true) && !forced_kind {
+        gate::route(transcript, said_top)
+    } else {
+        gate::Gate { route: gate::Route::Translate, reason: "gate off".into(), text: None, asks: true }
+    };
+    if g.route == gate::Route::Clean {
+        mode = Mode::Literal;
+    }
     let mut domains = router::pick_domains(&scores);
     let top = scores.first().map(|x| x.1).unwrap_or(0.0);
     let previous = intent::follow_up(transcript, &input.recent, top);
@@ -739,6 +763,10 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
         hedged: opts.hedged.clone(),
         scores: scores.into_iter().filter(|(_, s)| *s > 0.0).take(4).map(|(i, s)| (i, (s * 100.0).round() / 100.0)).collect(),
         warnings: ps.warnings.clone(),
+        route: g.route,
+        route_reason: g.reason,
+        as_said: g.text,
+        asks: g.asks,
     })
 }
 

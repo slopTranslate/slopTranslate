@@ -39,6 +39,8 @@ final class PillModel: ObservableObject {
     @Published private(set) var transcriptFadeAt: Date?
     @Published var terms: [String] = []
     @Published var note: String?
+    /// Route as_said: nothing to translate, the words went in as said (no model call).
+    @Published var asSaid = false
     @Published var messageKind: MessageKind = .info
     @Published var rawMode = false
     @Published var mode: Mode = .sharpen
@@ -98,7 +100,7 @@ final class PillModel: ObservableObject {
         partial = ""; liveWords = []; previewText = ""; transcript = []; prompt = []
         promptOverflows = false; transcriptFadeAt = nil; firstUnslop = false
         slop = .zero; dripKinds = []; drip = nil; egg = nil
-        terms = []; note = nil; rawMode = false; smoothed = 0
+        terms = []; note = nil; rawMode = false; asSaid = false; smoothed = 0
         levels = Array(repeating: 0, count: Self.half)
         morphEnd = .distantPast
         set(.recording)
@@ -148,8 +150,9 @@ final class PillModel: ObservableObject {
         if phase != .streaming, !prompt.isEmpty { set(.streaming) }
     }
 
-    func showDone(terms: [String], note: String?, final: String? = nil) {
+    func showDone(terms: [String], note: String?, final: String? = nil, asSaid: Bool = false) {
         cancelPending()
+        self.asSaid = asSaid
         // A guard retry or a mid-stream failover can paste different text than what streamed in.
         // Keep the words both agree on, retype the rest, so the pill always shows what was pasted.
         if let final, final.trimmingCharacters(in: .whitespacesAndNewlines) != previewText.trimmingCharacters(in: .whitespacesAndNewlines) {
@@ -163,13 +166,13 @@ final class PillModel: ObservableObject {
         schedule(final: true)
         self.terms = terms
         self.note = note
-        if !Self.previewMode, !rawMode, note == nil, !Self.firstUnslopShown {
+        if !Self.previewMode, !rawMode, !asSaid, note == nil, !Self.firstUnslopShown {
             firstUnslop = true
             Self.firstUnslopShown = true
         }
         if !Self.previewMode {
             let said = transcript.joined(separator: " ")
-            egg = Personality.didPaste(said: said, score: slop, eligible: !rawMode && note == nil && !firstUnslop)
+            egg = Personality.didPaste(said: said, score: slop, eligible: !rawMode && !asSaid && note == nil && !firstUnslop)
             StreamerOverlay.shared.said(said, prompt: previewText)
         }
         // Let the visible lines finish typing (never raced), hold a beat on them, then collapse.
@@ -267,7 +270,8 @@ final class PillModel: ObservableObject {
     func stage(_ phase: Phase, partial: String = "", levels: [CGFloat]? = nil, prompt promptText: String = "",
                morphStart: Date? = nil, terms: [String] = [], note: String? = nil,
                kind: MessageKind = .info, raw: Bool = false, mode: Mode = .sharpen, firstUnslop: Bool = false,
-               dripAt: Date? = nil, egg: Egg? = nil) {
+               dripAt: Date? = nil, egg: Egg? = nil, asSaid: Bool = false) {
+        self.asSaid = asSaid
         self.partial = partial
         liveWords = Self.words(partial)
         if let levels { self.levels = levels }

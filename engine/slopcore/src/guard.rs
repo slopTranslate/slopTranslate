@@ -25,7 +25,20 @@ pub struct CheckInput {
     /// coding-agent | chat | image | video | music (optional; music may not name artists).
     #[serde(default)]
     pub target: Option<String>,
+    /// The route gate heard an explicit ask (default true). False: the output must not invent a request or
+    /// a question, and must stay close to what was said; on failure the caller retries, then falls back to clean.
+    #[serde(default)]
+    pub asks: Option<bool>,
 }
+
+/// Every issue about an invented request starts with this, so callers can fall back to the clean route.
+pub const NO_ASK_ISSUE: &str = "Nothing was asked here";
+
+const ASK_FORMS: &[&str] = &[
+    "can you", "could you", "would you", "please", "make sure", "what does", "what is", "how should", "how do", "how can", "explain",
+    "help me", "i want", "i need", "let's", "find", "fix", "add", "make", "implement", "update", "change", "create", "check", "investigate",
+    "review", "tell me", "show me", "suggest", "propose",
+];
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct CheckOutput {
@@ -674,6 +687,23 @@ pub fn check(input: &CheckInput) -> CheckOutput {
             } else if mode == "expand" && out.lines().filter(|l| { let t = l.trim_start(); t.starts_with("- ") || t.starts_with("* ") || t.starts_with("• ") }).count() >= 2 {
                 issues.push("Write it as prose paragraphs, not a bullet list.".into());
             }
+        }
+    }
+
+    // 4b. no ask in, no ask out: the press only reached the model out of caution.
+    if input.asks == Some(false) && mode != "literal" {
+        let said_l = said.to_lowercase();
+        let new_q = out.contains('?') && !said.contains('?');
+        let new_ask = ASK_FORMS.iter().copied().find(|w| crate::router::contains_word(&out_l, w) && !crate::router::contains_word(&said_l, w));
+        if new_q || new_ask.is_some() {
+            issues.push(format!(
+                "{NO_ASK_ISSUE}: the user stated something ({}). Don't turn it into a request or a question; clean up their words and keep them a statement.",
+                if new_q { "you added a question".to_string() } else { format!("you added \"{}\"", new_ask.unwrap_or("")) }
+            ));
+        }
+        let cap = said.chars().count() * 2 + 60;
+        if out.chars().count() > cap {
+            issues.push(format!("{NO_ASK_ISSUE}: keep it about as long as what was said (under {cap} characters)."));
         }
     }
 

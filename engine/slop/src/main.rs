@@ -30,6 +30,9 @@ OPTIONS:
   --json             print one JSON object (prompt, domains, target, terms, timings)
   --dry-run          print the built request; no API call
   --no-guard         skip the pre-paste guard's one retry
+  --no-gate          always translate (skip the as_said / clean route gate)
+  --route <r>        eval: only cases whose expected route is r (as_said | clean | translate)
+                     eval --dry-run prints each case's route against its expected `route` (default translate)
   --model <name>     default gpt-oss-120b      (env SLOP_MODEL)
   --base-url <url>   default https://api.cerebras.ai/v1   (env SLOP_BASE_URL)
 
@@ -345,7 +348,7 @@ struct Translated {
 }
 
 fn guard(said: &str, output: &str, req: &Value, context: &str) -> Vec<String> {
-    let inp = json!({"said": said, "output": output, "kind": req["kind"], "mode": req["mode"], "precision": req["precision"], "context": context, "target": req["target"]});
+    let inp = json!({"said": said, "output": output, "kind": req["kind"], "mode": req["mode"], "precision": req["precision"], "context": context, "target": req["target"], "asks": req["asks"]});
     let v: Value = serde_json::from_str(&slopcore::check_json(&inp.to_string())).unwrap_or(Value::Null);
     v["issues"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
 }
@@ -385,6 +388,28 @@ fn translate_guarded(client: &Llm, req: &Value, said: &str, ctx: &Value, retry: 
         t.text = b.text;
     }
     Ok(t)
+}
+
+/// The route decides: as_said = no call, clean = literal (already in `req`), translate = guarded rewrite.
+/// A translate answer that still invents a request after the retry falls back to the clean route.
+fn translate_routed(client: &Llm, input: &Value, req: &Value, said: &str, ctx: &Value, retry: bool) -> Result<(Translated, &'static str), String> {
+    if req["route"] == "as_said" {
+        let text = req["as_said"].as_str().unwrap_or(said).to_string();
+        return Ok((Translated { text, first_token_ms: 0.0, total_ms: 0.0, retry_ms: 0.0, first_issues: vec![], final_issues: vec![], usage: None }, "as_said"));
+    }
+    let t = translate_guarded(client, req, said, ctx, retry, |_| {})?;
+    let route = if req["route"] == "clean" { "clean" } else { "translate" };
+    if route == "translate" && t.final_issues.iter().any(|i| i.starts_with(slopcore::guard::NO_ASK_ISSUE)) {
+        let mut lit = input.clone();
+        lit["mode"] = json!("literal");
+        lit["gate"] = json!(false);
+        let (lreq, _) = build(&lit);
+        let mut c = translate_guarded(client, &lreq, said, ctx, false, |_| {})?;
+        c.first_issues = t.first_issues;
+        c.retry_ms += t.total_ms + t.retry_ms;
+        return Ok((c, "clean (guard fallback)"));
+    }
+    Ok((t, route))
 }
 
 fn build(input: &Value) -> (Value, f64) {
@@ -433,6 +458,8 @@ struct Opts {
     json: bool,
     dry_run: bool,
     no_guard: bool,
+    no_gate: bool,
+    route_filter: Option<String>,
     html: Option<String>,
     jsonl: Option<String>,
     models: Option<String>,
@@ -473,6 +500,8 @@ fn parse_args(args: &[String]) -> Opts {
             "--json" => o.json = true,
             "--dry-run" => o.dry_run = true,
             "--no-guard" => o.no_guard = true,
+            "--no-gate" => o.no_gate = true,
+            "--route" => o.route_filter = Some(val(&mut i, a)),
             "--html" => o.html = Some(val(&mut i, a)),
             "--jsonl" => o.jsonl = Some(val(&mut i, a)),
             "--models" => o.models = Some(val(&mut i, a)),
@@ -559,7 +588,7 @@ fn run_translate(o: Opts) {
         input["target"] = json!(t);
     }
     let (req, build_ms) = build(&input);
-    eprintln!("[slop] domains: {}  target: {}  mode: {}  (engine {:.2} ms)", domains_str(&req["domains"]), req["target"].as_str().unwrap_or("?"), req["mode"].as_str().unwrap_or("?"), build_ms);
+    eprintln!("[slop] route: {} ({})  domains: {}  target: {}  mode: {}  (engine {:.2} ms)", req["route"].as_str().unwrap_or("?"), req["route_reason"].as_str().unwrap_or(""), domains_str(&req["domains"]), req["target"].as_str().unwrap_or("?"), req["mode"].as_str().unwrap_or("?"), build_ms);
     if o.dry_run {
         println!("{}", serde_json::to_string_pretty(&req).unwrap());
         return;
@@ -567,7 +596,8 @@ fn run_translate(o: Opts) {
 
     let client = llm(&o);
     // The guard needs the whole text, so output is printed after the check (the app pastes only then, too).
-    let ans = translate_guarded(&client, &req, &text, &ctx, !o.no_guard, |_| {}).unwrap_or_else(|e| die(&e));
+    let (ans, route) = translate_routed(&client, &input, &req, &text, &ctx, !o.no_guard).unwrap_or_else(|e| die(&e));
+    eprintln!("[slop] pasted via {route}");
     let t = terms(&text, &ans.text, &req["domains"]);
     if o.json {
         println!(
@@ -668,6 +698,49 @@ fn run_check() {
     }
 }
 
+/// `slop eval cases.jsonl --dry-run`: the route per case (a case's `route`, default translate, is the expectation).
+/// Prints a markdown table, then the mismatches. Exit code 1 on any mismatch.
+fn eval_routes(cases: &[Value], o: &Opts) {
+    println!("| # | note | app | said | expected | got | reason | kind | pasted as said |");
+    println!("|---|---|---|---|---|---|---|---|---|");
+    let mut bad = Vec::new();
+    let mut ms = Vec::new();
+    for (i, c) in cases.iter().enumerate() {
+        let said = c["said"].as_str().unwrap_or("");
+        let mode = c["mode"].as_str().or(o.mode.as_deref()).unwrap_or("sharpen");
+        let mut input = json!({"transcript": said, "context": case_context(c), "mode": mode});
+        if o.no_gate {
+            input["gate"] = json!(false);
+        }
+        let (req, t) = build(&input);
+        ms.push(t);
+        let want = c["route"].as_str().unwrap_or("translate");
+        let got = req["route"].as_str().unwrap_or("?");
+        let mark = if want == got { "" } else { " **MISMATCH**" };
+        let cell = |s: &str| s.replace('|', "\\|");
+        println!(
+            "| {} | {} | {} | {} | {} | {}{} | {} | {} | {} |",
+            i + 1, cell(c["note"].as_str().unwrap_or("")), c["app"].as_str().unwrap_or(""), cell(said), want, got, mark,
+            cell(req["route_reason"].as_str().unwrap_or("")), req["kind"].as_str().unwrap_or(""), cell(req["as_said"].as_str().unwrap_or(""))
+        );
+        if want != got {
+            bad.push(format!("{}. {} ({want} -> {got}): {said}", i + 1, c["note"].as_str().unwrap_or("")));
+        }
+    }
+    let mut m = ms.clone();
+    let mut max = 0f64;
+    for x in &ms {
+        max = max.max(*x);
+    }
+    eprintln!("[slop] routes: {}/{} as expected, engine median {:.2} ms, max {:.2} ms", cases.len() - bad.len(), cases.len(), median(&mut m), max);
+    for b in &bad {
+        eprintln!("[slop] mismatch {b}");
+    }
+    if !bad.is_empty() {
+        std::process::exit(1);
+    }
+}
+
 fn run_eval(o: Opts) {
     let path = o.rest.first().unwrap_or_else(|| die("usage: slop eval <cases.jsonl> [--out results.md] [--html page.html] [--models a,b]"));
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| die(&format!("{path}: {e}")));
@@ -677,6 +750,14 @@ fn run_eval(o: Opts) {
         .filter(|(_, l)| !l.trim().is_empty() && !l.trim_start().starts_with("//"))
         .map(|(n, l)| serde_json::from_str(l).unwrap_or_else(|e| die(&format!("{path}:{}: {e}", n + 1))))
         .collect();
+    let cases: Vec<Value> = match &o.route_filter {
+        Some(r) => cases.into_iter().filter(|c| c["route"].as_str().unwrap_or("translate") == r).collect(),
+        None => cases,
+    };
+    if o.dry_run {
+        eval_routes(&cases, &o);
+        return;
+    }
     let base = o.base.clone().or_else(|| std::env::var("SLOP_BASE_URL").ok()).unwrap_or_else(|| DEFAULT_BASE.into());
     let model_specs: Vec<String> = match (&o.models, &o.model) {
         (Some(m), _) => split_list(m),
@@ -702,6 +783,9 @@ fn run_eval(o: Opts) {
         let mut shown_req = Value::Null;
         for (m, client) in clients.iter().enumerate() {
             let mut input = json!({"transcript": said, "context": ctx, "mode": mode});
+            if o.no_gate {
+                input["gate"] = json!(false);
+            }
             if c["after"].as_bool().unwrap_or(false) {
                 if let Some(p) = &prev[m] {
                     input["recent"] = json!([p]);
@@ -712,14 +796,17 @@ fn run_eval(o: Opts) {
                 engines.push(build_ms);
                 shown_req = req.clone();
             }
-            if calls > 0 && o.delay_ms > 0 {
+            if calls > 0 && o.delay_ms > 0 && req["route"] != "as_said" {
                 std::thread::sleep(Duration::from_millis(o.delay_ms));
             }
-            calls += 1;
+            if req["route"] != "as_said" {
+                calls += 1;
+            }
             eprint!("[{}/{}] {} | {} -> {} / {} / {} ... ", i + 1, cases.len(), client.label(), note, domains_str(&req["domains"]), req["target"].as_str().unwrap_or("?"), req["kind"].as_str().unwrap_or("?"));
             let _ = std::io::stderr().flush();
-            let run = match translate_guarded(client, &req, said, &ctx, !o.no_guard, |_| {}) {
-                Ok(t) => {
+            let run = match translate_routed(client, &input, &req, said, &ctx, !o.no_guard) {
+                Ok((t, route)) => {
+                    eprint!("[{route}] ");
                     eprintln!("{:.0} / {:.0} ms{}", t.first_token_ms, t.total_ms, if t.first_issues.is_empty() { String::new() } else { format!(" (guard retry {:.0} ms, {})", t.retry_ms, if t.final_issues.is_empty() { "fixed" } else { "still failing" }) });
                     prev[m] = Some(json!({"said": said, "output": t.text, "domains": req["domains"], "kind": req["kind"], "age_s": 30}));
                     Run {
