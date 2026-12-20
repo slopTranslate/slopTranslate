@@ -28,7 +28,10 @@ apps: [com.apple.dt.xcode]
 - "accessible" -> VoiceOver labels, Dynamic Type, full keyboard control, reduced motion respected
 
 ## Prompt skeleton
-A short brief. Say which window or screen, the feel, and the platform conventions that should carry it. Translate any reference into its real traits. Keep the screens and behavior unless asked. Ask the agent to check screenshots in light and dark mode.
+A short brief. Say which window or screen, the feel, and the platform conventions that should carry it. Translate any reference into its real traits. Keep the screens and behavior unless asked.
+
+## Check
+Run the app and look at the screen in light and dark mode before you call it done.
 
 ## Anti-slop
 - web-style cards, gradients and hero sections inside a native window

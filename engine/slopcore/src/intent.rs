@@ -9,8 +9,13 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "lowercase")]
 pub enum ReqKind {
     Fix,
+    /// Refine something that exists; keep what's outside the ask.
     #[default]
-    Create,
+    Tweak,
+    /// The current look is the problem ("cheap", "generic", "AI slop", "redo"): keep content and function only.
+    Redesign,
+    /// Nothing exists yet: nothing to keep.
+    Build,
     Question,
     Message,
     Agent,
@@ -20,7 +25,10 @@ impl ReqKind {
     pub fn parse(s: &str) -> Option<ReqKind> {
         match s.trim().to_ascii_lowercase().as_str() {
             "fix" => Some(ReqKind::Fix),
-            "create" => Some(ReqKind::Create),
+            // "create" is the old name (recent memory, older callers): a change to what exists.
+            "tweak" | "create" => Some(ReqKind::Tweak),
+            "redesign" => Some(ReqKind::Redesign),
+            "build" => Some(ReqKind::Build),
             "question" => Some(ReqKind::Question),
             "message" => Some(ReqKind::Message),
             "agent" => Some(ReqKind::Agent),
@@ -30,7 +38,9 @@ impl ReqKind {
     pub fn as_str(self) -> &'static str {
         match self {
             ReqKind::Fix => "fix",
-            ReqKind::Create => "create",
+            ReqKind::Tweak => "tweak",
+            ReqKind::Redesign => "redesign",
+            ReqKind::Build => "build",
             ReqKind::Question => "question",
             ReqKind::Message => "message",
             ReqKind::Agent => "agent",
@@ -115,7 +125,25 @@ const SOFT_FIX_WORDS: &[&str] = &[
 const BUILD_PHRASES: &[&str] = &[
     "from scratch", "build me", "build a", "build an", "create a", "create an", "make a", "make an", "make me a", "make me an", "design a",
     "design an", "start a", "new landing page", "new page", "new app", "new site", "new website", "new screen", "new game", "a landing page",
-    "a website for", "a site for", "an app for", "a page for", "generate a", "generate an", "set up a",
+    "a website for", "a site for", "an app for", "a page for", "generate a", "generate an", "set up a", "write me", "write a", "write an",
+    "draft a", "draft an", "draft me",
+];
+
+/// Upgrade 2: split create into tweak, redesign and build. Off = the old single create kind.
+pub const KINDS: bool = true;
+
+/// The current look is the problem: a redesign, not a tweak.
+const REDESIGN_WORDS: &[&str] = &[
+    "cheap", "cheap looking", "looks cheap", "generic", "ugly", "boring", "looks bad", "looks terrible", "looks awful", "looks off", "ai slop",
+    "slop", "looks like ai", "looks ai", "ai generated", "ai-generated", "ai made", "looks like a template", "templated", "cookie cutter", "cookie-cutter",
+    "redo", "revamp", "redesign", "restyle", "rethink", "overhaul", "outdated", "dated", "amateur", "amateurish", "bland", "lifeless", "hate how",
+    "hate the look", "start over", "from the ground up", "vibe coded", "vibecoded",
+];
+
+/// Real breakage: a request with these is a fix even when it also says "build" or "make a".
+const HARD_BUG_WORDS: &[&str] = &[
+    "broken", "bug", "bugs", "error", "errors", "crash", "crashes", "crashing", "exception", "undefined", "null", "white screen", "blank screen",
+    "404", "500", "not working", "doesn't work", "stopped working", "fails", "failing",
 ];
 
 const LOOK_WORDS: &[&str] = &[
@@ -189,7 +217,21 @@ pub fn detect_kind(t: &str, ctx: &Context, domains: &[String], target: &str) -> 
         return (ReqKind::Question, true);
     }
     if matches!(target, "image" | "video" | "music") {
-        return (ReqKind::Create, true);
+        return (ReqKind::Build, true);
+    }
+    if !KINDS {
+        let created = is_new_build(t) || starts_any(&c, &["make", "add", "give", "redesign", "restyle", "write", "animate"]);
+        if any_word(&c, FIX_WORDS) || (any_word(&c, SOFT_FIX_WORDS) && !look_given(&c) && !any_word(&c, &["look", "looks", "feel like", "feels like"])) {
+            return (ReqKind::Fix, true);
+        }
+        return (if is_new_build(t) { ReqKind::Build } else { ReqKind::Tweak }, created);
+    }
+    // Something new, unless it's really about breakage ("build me a fix for the crash").
+    if is_new_build(t) && !any_word(&c, HARD_BUG_WORDS) {
+        return (ReqKind::Build, true);
+    }
+    if any_word(&c, REDESIGN_WORDS) && !any_word(&c, HARD_BUG_WORDS) {
+        return (ReqKind::Redesign, true);
     }
     // Hard symptoms are fixes. Soft feel words ("smoother", "floaty") are fixes only when no look is being asked for.
     if any_word(&c, FIX_WORDS) {
@@ -198,8 +240,8 @@ pub fn detect_kind(t: &str, ctx: &Context, domains: &[String], target: &str) -> 
     if any_word(&c, SOFT_FIX_WORDS) && !look_given(&c) && !any_word(&c, &["look", "looks", "feel like", "feels like"]) {
         return (ReqKind::Fix, true);
     }
-    let created = is_new_build(t) || starts_any(&c, &["make", "add", "give", "redesign", "restyle", "write", "animate"]);
-    (ReqKind::Create, created)
+    let changed = starts_any(&c, &["make", "add", "give", "change", "turn", "move", "put", "swap", "write", "animate", "can you make", "could you make"]);
+    (ReqKind::Tweak, changed)
 }
 
 const HEDGE_TAILS: &[&str] = &["or something", "or whatever", "or anything", "or something like that", "or sth"];
@@ -272,7 +314,7 @@ pub fn anti_slop_tier(t: &str, kind: ReqKind, open_builds: bool) -> AntiSlop {
     if explicit_anti_slop(t) {
         return AntiSlop::Explicit;
     }
-    if open_builds && matches!(kind, ReqKind::Create | ReqKind::Agent) && is_new_build(t) && !look_given(t) {
+    if open_builds && matches!(kind, ReqKind::Build | ReqKind::Agent) && is_new_build(t) && !look_given(t) {
         return AntiSlop::OpenBuild;
     }
     AntiSlop::None

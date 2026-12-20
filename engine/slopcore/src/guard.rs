@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 pub struct CheckInput {
     pub said: String,
     pub output: String,
-    /// fix | create | question | message | agent (default create)
+    /// fix | tweak | redesign | build | question | message | agent (default tweak; "create" = tweak)
     #[serde(default)]
     pub kind: Option<String>,
     /// literal | sharpen | expand (default sharpen)
@@ -18,7 +18,8 @@ pub struct CheckInput {
     /// The user asked for values ("tune", "exact", "numbers"): numbers in the output are fine.
     #[serde(default)]
     pub precision: Option<bool>,
-    /// Text the user could see (selected text, window title): its numbers and names count as said.
+    /// Text the user could see (selected text, window title): its numbers and code names count as said.
+    /// File names do not: a file named only in the window title is rarely the right file, so it must not appear.
     #[serde(default)]
     pub context: Option<String>,
 }
@@ -149,12 +150,20 @@ fn said_facts(said: &str) -> Vec<String> {
             }
         }
     }
-    // file names
+    f.extend(file_names(said));
+    f.sort();
+    f.dedup();
+    f
+}
+
+/// File names ("Navbar.tsx", "src/app/page.tsx") in a text.
+pub fn file_names(s: &str) -> Vec<String> {
     const EXT: &[&str] = &[
         "ts", "tsx", "js", "jsx", "mjs", "py", "rs", "swift", "cs", "gd", "lua", "luau", "json", "md", "css", "scss", "html", "go", "rb", "java",
         "kt", "cpp", "c", "h", "yml", "yaml", "toml", "sql", "sh", "vue", "svelte", "png", "jpg", "svg", "env", "lock",
     ];
-    for tok in said.split(|c: char| c.is_whitespace() || c == ',' || c == '(' || c == ')' || c == '`' || c == '"') {
+    let mut f = Vec::new();
+    for tok in s.split(|c: char| c.is_whitespace() || c == ',' || c == '(' || c == ')' || c == '`' || c == '"' || c == '\'' || c == '*') {
         let tok = tok.trim_end_matches(['.', ':', ';', '!', '?']);
         if let Some((stem, ext)) = tok.rsplit_once('.') {
             if !stem.is_empty() && stem.chars().any(|c| c.is_alphabetic()) && EXT.contains(&ext.to_ascii_lowercase().as_str()) {
@@ -162,9 +171,34 @@ fn said_facts(said: &str) -> Vec<String> {
             }
         }
     }
-    f.sort();
-    f.dedup();
     f
+}
+
+/// The checks added with the kinds split (files, meta, root cause, keep). Off = the old guard.
+pub const GUARD2: bool = true;
+
+/// Talking about the tool or the prompt instead of to the tool.
+const META: &[&str] = &[
+    "the tool", "ask it to", "let the tool", "ask to preview", "the agent should", "let the agent", "ask the agent", "ask you to", "let you pick",
+    "let you choose", "ask for a screenshot", "the assistant should", "ask the assistant", "pro touch",
+];
+
+/// Root-cause and debugging talk: only for things that are broken.
+const ROOT_CAUSE: &[&str] = &["root cause", "find why", "identify why", "figure out why", "find out why", "investigate why", "diagnose", "what's causing", "what is causing"];
+
+/// "keep the hero unchanged" on something that doesn't exist yet.
+fn keeps_existing(out_l: &str) -> Option<String> {
+    let t = outside_code(out_l);
+    for sent in t.split(['.', '!', '?', '\n', ';']) {
+        let has_keep = ["keep", "leave", "preserve", "don't change", "do not change", "don't touch"].iter().any(|k| crate::router::contains_word(sent, k));
+        let has_same = ["unchanged", "as is", "as-is", "as it is", "as they are", "existing", "intact", "untouched", "alone", "don't change", "don't touch"]
+            .iter()
+            .any(|k| crate::router::contains_word(sent, k));
+        if has_keep && has_same {
+            return Some(sent.trim().chars().take(80).collect());
+        }
+    }
+    None
 }
 
 fn sentence_count(s: &str) -> usize {
@@ -264,7 +298,7 @@ pub fn impl_tokens(s: &str) -> Vec<String> {
 pub fn check(input: &CheckInput) -> CheckOutput {
     let said = input.said.trim();
     let out = input.output.trim();
-    let kind = input.kind.as_deref().unwrap_or("create").trim().to_ascii_lowercase();
+    let kind = input.kind.as_deref().unwrap_or("tweak").trim().to_ascii_lowercase();
     let mode = input.mode.as_deref().unwrap_or("sharpen").trim().to_ascii_lowercase();
     let precision = input.precision.unwrap_or(false) || mode == "expand";
     let ctx = input.context.as_deref().unwrap_or("");
@@ -367,10 +401,36 @@ pub fn check(input: &CheckInput) -> CheckOutput {
         issues.push("Drop the \"e.g.\" or \"for example\" aside; say the options plainly in the sentence.".into());
     }
 
+    // never name a file the user didn't say (window-title file names don't count as said)
+    if GUARD2 && kind != "message" {
+        let mut extra: Vec<String> = file_names(out).into_iter().filter(|f| !said.contains(f.as_str())).collect();
+        extra.dedup();
+        if !extra.is_empty() {
+            issues.push(format!(
+                "Don't name the file{} {}: the user didn't say {}. Name the part by its role (\"the navbar\", \"the hero\") and let the tool find the file.",
+                if extra.len() > 1 { "s" } else { "" },
+                extra.iter().map(|f| format!("\"{f}\"")).collect::<Vec<_>>().join(", "),
+                if extra.len() > 1 { "them" } else { "it" }
+            ));
+        }
+    }
+
+    // no debugging talk on changes, no "keep" on things that don't exist yet
+    if GUARD2 && matches!(kind.as_str(), "tweak" | "redesign" | "build" | "create") {
+        if let Some(p) = ROOT_CAUSE.iter().find(|p| crate::router::contains_word(&out_l, p)) {
+            issues.push(format!("Drop \"{p}\": nothing is broken, this is a change. Say the result wanted instead."));
+        }
+    }
+    if GUARD2 && kind == "build" {
+        if let Some(sent) = keeps_existing(&out_l) {
+            issues.push(format!("Drop \"{sent}\": this is a new build, so nothing exists yet to keep."));
+        }
+    }
+
     // voice: talk to the tool, never about it
-    const THIRD: &[&str] = &["let the agent", "the agent should", "ask the agent", "ask you to", "let you pick", "let you choose", "let the tool", "the tool should", "ask the tool", "ask for a screenshot"];
     if kind != "message" {
-        if let Some(p) = THIRD.iter().find(|p| out_l.contains(*p)) {
+        let old: &[&str] = &["let the agent", "the agent should", "ask the agent", "ask you to", "let you pick", "let you choose", "let the tool", "the tool should", "ask the tool", "ask for a screenshot"];
+        if let Some(p) = META.iter().filter(|p| GUARD2 || old.contains(p)).find(|p| crate::router::contains_word(&out_l, p)) {
             issues.push(format!("Fix the voice (\"{p}\"): talk to the tool as \"you\" in the user's voice, and don't write instructions about the prompt."));
         }
     }

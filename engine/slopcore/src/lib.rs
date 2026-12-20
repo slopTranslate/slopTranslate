@@ -80,7 +80,7 @@ pub struct BuildInput {
     /// Optional: force a target pack id instead of routing by app.
     #[serde(default)]
     pub target: Option<String>,
-    /// Optional: force the request kind (fix | create | question | message | agent).
+    /// Optional: force the request kind (fix | tweak | redesign | build | question | message | agent; "create" = tweak).
     #[serde(default)]
     pub kind: Option<String>,
     /// Last 2-3 requests in the same app within ~10 min, newest first or with `age_s`.
@@ -100,11 +100,13 @@ pub struct PromptOpts {
     pub anti_slop: AntiSlop,
     /// Example words the user hedged ("like morph or something").
     pub hedged: Vec<String>,
+    /// What was said (plus the previous request on a follow-up): dictionary rows and the example are matched against it.
+    pub said: String,
 }
 
 impl Default for PromptOpts {
     fn default() -> Self {
-        PromptOpts { kind: ReqKind::Create, kind_confident: false, precision: false, anti_slop: AntiSlop::None, hedged: vec![] }
+        PromptOpts { kind: ReqKind::Tweak, kind_confident: false, precision: false, anti_slop: AntiSlop::None, hedged: vec![], said: String::new() }
     }
 }
 
@@ -207,34 +209,15 @@ pub fn system_prompt(ps: &PackSet, target: &str, domains: &[String], mode: Mode,
     let mut ds: Vec<&String> = domains.iter().collect();
     ds.sort();
     ds.dedup();
-    for d in ds {
-        let Some(p) = ps.get(d).filter(|p| p.kind == Kind::Domain) else { continue };
+    let dpacks: Vec<&pack::Pack> = ds.iter().filter_map(|d| ps.get(d)).filter(|p| p.kind == Kind::Domain).collect();
+    for p in &dpacks {
         s.push_str(&format!("# Domain: {}\n\n", p.name));
-        if !p.dict.is_empty() {
-            s.push_str(if o.precision {
-                "## Vocabulary (vague -> expert words; a menu, pick only what fits; the user asked for values, so starting values are fine)\n"
-            } else {
-                "## Vocabulary (vague -> expert words; a menu, pick only what fits)\n"
-            });
-            for r in injected_rows(p, subject, o.precision) {
-                s.push_str(&r);
-                s.push('\n');
-            }
-            s.push('\n');
-        }
         if let Some(x) = p.section("prompt skeleton") {
             s.push_str("## Shape\n");
             s.push_str(x);
             s.push_str("\n\n");
         }
-        if o.anti_slop != AntiSlop::None {
-            if let Some(x) = p.section("anti-slop") {
-                s.push_str("## Default patterns to avoid (name only the few that fit)\n");
-                s.push_str(x);
-                s.push_str("\n\n");
-            }
-        }
-        if !p.examples.is_empty() {
+        if !EXAMPLE_PICK && !p.examples.is_empty() {
             s.push_str("## Examples (voice reference only: never copy their content or wording)\n");
             for e in p.examples.iter().take(2) {
                 s.push_str(e);
@@ -242,21 +225,70 @@ pub fn system_prompt(ps: &PackSet, target: &str, domains: &[String], mode: Mode,
             }
         }
     }
-    // Volatile switches last, so everything above stays byte-identical for prompt caching.
+    // Volatile part last, so everything above stays byte-identical for prompt caching.
     s.push_str("# This request\n");
+    let said_l = o.said.to_lowercase();
+    for p in &dpacks {
+        if p.dict.is_empty() || mode == Mode::Literal {
+            continue;
+        }
+        let rows = matched_rows(p, subject, &said_l, o.precision);
+        if rows.is_empty() {
+            continue;
+        }
+        s.push_str(&format!(
+            "## {} vocabulary for the words used (vague -> expert words; a menu: offer only the few that fit, never all{})\n",
+            p.name,
+            if o.precision { "; the user asked for values, so starting values are fine" } else { "" }
+        ));
+        for r in rows {
+            s.push_str(&r);
+            s.push('\n');
+        }
+        s.push('\n');
+    }
+    for p in &dpacks {
+        if o.anti_slop != AntiSlop::None {
+            if let Some(x) = p.section("anti-slop") {
+                s.push_str(&format!("## {}: Default patterns to avoid (name only the few that fit)\n", p.name));
+                s.push_str(x);
+                s.push_str("\n\n");
+            }
+        }
+        if EXAMPLE_PICK {
+            if let Some(e) = best_example(p, &said_l) {
+                s.push_str("## Example (voice reference only: never copy its content or wording)\n");
+                s.push_str(e);
+                s.push_str("\n\n");
+            }
+        }
+    }
     if mode != Mode::Literal {
         s.push_str(&format!(
             "Kind: {}{}. {}\n",
-            o.kind.as_str(),
+            if intent::KINDS { o.kind.as_str() } else if matches!(o.kind, ReqKind::Tweak | ReqKind::Redesign | ReqKind::Build) { "create" } else { o.kind.as_str() },
             if o.kind_confident { " (detected; if the transcript is clearly another kind, use that kind's shape)" } else { " (a guess; judge the kind yourself)" },
             match o.kind {
                 ReqKind::Fix => "Be precise: the symptom or goal, what to leave alone, one check. Ask for the root cause only when something is broken; a feel tweak gets the feel wanted and the fitting options instead.",
-                ReqKind::Create => "A brief of one to four sentences. Name what stays only when the thing already exists.",
+                ReqKind::Tweak | ReqKind::Redesign | ReqKind::Build if !intent::KINDS => "A brief of one to four sentences. Name what stays only when the thing already exists.",
+                ReqKind::Tweak if !o.kind_confident => "Use the create shape. If it changes something that exists, say the change and that the rest stays; if it's something new, there is nothing to keep. No root-cause talk unless something is broken.",
+                ReqKind::Tweak => "A change to something that exists: use the create shape. Say the change wanted in expert words and, in a few words, that the rest stays as it is. Nothing is broken, so no root-cause or debugging talk.",
+                ReqKind::Redesign => "The current look is the problem: use the create shape. Keep only the content and what it does; the layout, type, color and motion may all change. Say the feel wanted and the directions that fit. No root-cause talk.",
+                ReqKind::Build => "Nothing exists yet: use the create shape. Say what it is, who it's for when known, and the feel. There is nothing to keep, so never say keep, unchanged or as is. No root-cause talk.",
                 ReqKind::Question => "Keep it a question that asks for an explanation. No fixes, refactors or edits.",
                 ReqKind::Message => "Output the message itself, cleaned up and ready to send.",
                 ReqKind::Agent => "Directions for how the agent works. Invent no tasks.",
             }
         ));
+        if PRO_TOUCH && matches!(o.kind, ReqKind::Tweak | ReqKind::Redesign) {
+            s.push_str("Pro touch: add one detail a top professional would add that the user didn't say, when one clearly fits this exact change and makes it better, in its own short sentence. The kind of thing: a dropdown menu that also closes on a click outside it. Never a generic effect (a hover lift, a drop shadow), never a label like \"pro touch\", never a new deliverable or feature: no personas, style guides, SEO, docs or tests nobody asked for. If nothing clearly fits, add nothing.\n");
+        }
+        if CHECKS && target == "coding-agent" && matches!(o.kind, ReqKind::Fix | ReqKind::Tweak | ReqKind::Redesign | ReqKind::Build) {
+            // The routed domain with the best score names the check (domains arrive ranked).
+            if let Some(c) = domains.iter().filter_map(|d| ps.get(d)).filter(|p| p.kind == Kind::Domain).find_map(|p| p.section("check")) {
+                s.push_str(&format!("Check: end with this one check, in your own words: {}\n", c.trim()));
+            }
+        }
         if !o.hedged.is_empty() {
             s.push_str(&format!(
                 "Hedged: the user said {} as an example of what they mean, not as a requirement. Work out the want behind it and name the options that fit this subject. Keep a product name as a reference, but don't make a technique the default.\n",
@@ -346,6 +378,97 @@ fn clean_item(item: &str, precise: bool) -> Option<String> {
     Some(r)
 }
 
+/// Upgrade 3: allow one professional addition on tweaks, redesigns and builds.
+const PRO_TOUCH: bool = true;
+
+/// Upgrade 4: a check the coding agent can actually do, per domain.
+const CHECKS: bool = true;
+
+/// Send one example picked by word overlap (volatile) instead of the first two (static).
+const EXAMPLE_PICK: bool = false;
+
+/// Words that don't make a vague phrase specific ("looks cheap" is about "cheap").
+const VAGUE_STOP: &[&str] = &[
+    "a", "an", "the", "it", "its", "it's", "is", "are", "to", "of", "on", "in", "at", "for", "and", "or", "too", "so", "very", "like", "make",
+    "look", "looks", "feel", "feels", "kind", "kinda", "more", "less", "all", "over", "into", "from", "with", "my", "this", "that", "thing",
+    "things", "not", "no", "be", "get", "gets", "up", "out", "one", "just", "really", "same", "way", "something", "i", "me", "you",
+    "he", "him", "she", "her", "they", "them", "we", "can't", "doesn't", "don't", "isn't", "won't", "didn't", "wasn't", "even", "sometimes",
+    "work", "works", "when", "what", "there", "there's", "real", "every", "everything", "whole",
+];
+
+/// Subject nouns: they complete a phrase ("buttons all over the place") but two of them alone ("page" + "screen") are no match.
+const WEAK_NOUNS: &[&str] = &["page", "screen", "button", "text", "app", "site", "card", "section", "game", "hit", "jump", "sound", "light", "shot"];
+
+/// Crude stem so "jumps", "jumpy", "jumping" and "jump" meet, and "bouncier" meets "bouncy" and "bounce".
+pub fn stem(w: &str) -> String {
+    let mut w: String = w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+    for (suf, rep) in [("iest", "y"), ("ier", "y"), ("ies", "y"), ("ing", ""), ("ed", ""), ("er", ""), ("es", ""), ("s", "")] {
+        if w.len() > suf.len() + 3 && w.ends_with(suf) && !(suf == "s" && w.ends_with("ss")) {
+            w.truncate(w.len() - suf.len());
+            w.push_str(rep);
+            break;
+        }
+    }
+    while w.len() > 4 && (w.ends_with('y') || w.ends_with('e')) {
+        w.pop();
+    }
+    w
+}
+
+fn stems(s: &str) -> std::collections::HashSet<String> {
+    s.split(|c: char| !c.is_alphanumeric() && c != '\'').filter(|w| !w.is_empty()).map(stem).collect()
+}
+
+fn content_stems(phrase: &str) -> Vec<String> {
+    phrase
+        .split(|c: char| !c.is_alphanumeric() && c != '\'')
+        .filter(|w| !w.is_empty() && !VAGUE_STOP.contains(&w.to_lowercase().as_str()))
+        .map(stem)
+        .collect()
+}
+
+/// A row matches what was said when one of its vague phrases appears (word match, or all its content words
+/// by stem), or when two distinct content words of its phrases were said ("broken" + "phone").
+pub fn row_matches(e: &pack::DictEntry, said_l: &str, said_stems: &std::collections::HashSet<String>) -> bool {
+    let mut hit: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for v in &e.vague {
+        if router::contains_word(said_l, v) {
+            return true;
+        }
+        let cs = content_stems(v);
+        let weak = |c: &String| WEAK_NOUNS.iter().any(|w| stem(w) == *c);
+        if !cs.is_empty() && cs.iter().all(|c| said_stems.contains(c)) && !cs.iter().all(weak) {
+            return true;
+        }
+        hit.extend(cs.into_iter().filter(|c| said_stems.contains(c) && !WEAK_NOUNS.iter().any(|w| stem(w) == *c)));
+    }
+    hit.len() >= 2
+}
+
+/// The rows sent for this request: subject-applicable rows whose vague words were said. Empty when none matched.
+pub fn matched_rows(p: &pack::Pack, subject: &str, said_l: &str, precise: bool) -> Vec<String> {
+    let st = stems(said_l);
+    applicable_rows(p, subject).into_iter().filter(|e| row_matches(e, said_l, &st)).filter_map(|e| render_row(e, precise)).collect()
+}
+
+/// The example whose "Said" line shares the most content words with what was said (first on a tie).
+pub fn best_example<'a>(p: &'a pack::Pack, said_l: &str) -> Option<&'a String> {
+    let st = stems(said_l);
+    let score = |e: &String| {
+        let said_line = e.lines().find(|l| l.trim_start().to_lowercase().starts_with("said:")).unwrap_or("");
+        let cs: std::collections::HashSet<String> = content_stems(said_line.trim_start().get(5..).unwrap_or("").trim()).into_iter().collect();
+        cs.iter().filter(|c| st.contains(*c)).count()
+    };
+    let mut best: Option<(&String, usize)> = None;
+    for e in &p.examples {
+        let sc = score(e);
+        if best.map(|(_, b)| sc > b).unwrap_or(true) {
+            best = Some((e, sc));
+        }
+    }
+    best.map(|(e, _)| e)
+}
+
 /// Which rows of a pack's dictionary apply to this subject (lowercased transcript + context text).
 pub fn applicable_rows<'a>(p: &'a pack::Pack, subject: &str) -> Vec<&'a pack::DictEntry> {
     let matches = |e: &pack::DictEntry| e.subjects.iter().any(|k| k != "default" && router::contains_word(subject, k));
@@ -418,7 +541,9 @@ pub fn user_message(transcript: &str, ctx: &Context, previous: Option<&Recent>) 
         lines.push(format!("App: {a} (only decides the format; never mention it)"));
     }
     if let Some(w) = nonempty(&ctx.window_title) {
-        lines.push(format!("Window: {}", truncate_chars(w, 200).0));
+        // A file in the title is a subject hint, rarely the right file: the guard fails a prompt that names it.
+        let file_hint = guard::GUARD2 && guard::file_names(w).iter().any(|f| !transcript.contains(f.as_str()));
+        lines.push(format!("Window: {}{}", truncate_chars(w, 200).0, if file_hint { " (a hint at the subject only; never name its file)" } else { "" }));
     }
     if let Some(u) = nonempty(&ctx.url) {
         lines.push(format!("URL: {}", truncate_chars(u, 300).0));
@@ -501,12 +626,17 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
         }
     }
     if let Some(k) = input.kind.as_deref().filter(|k| !k.trim().is_empty()) {
-        kind = ReqKind::parse(k).ok_or_else(|| format!("unknown kind '{k}' (fix|create|question|message|agent)"))?;
+        kind = ReqKind::parse(k).ok_or_else(|| format!("unknown kind '{k}' (fix|tweak|redesign|build|question|message|agent)"))?;
         confident = true;
     }
     let precision = intent::wants_precision(transcript);
     let anti_slop = intent::anti_slop_tier(transcript, kind, input.anti_slop_open_builds.unwrap_or(true));
-    let opts = PromptOpts { kind, kind_confident: confident, precision, anti_slop, hedged: intent::hedged_words(transcript) };
+    let mut said = transcript.to_string();
+    if let Some(p) = previous {
+        said.push('\n');
+        said.push_str(&p.said);
+    }
+    let opts = PromptOpts { kind, kind_confident: confident, precision, anti_slop, hedged: intent::hedged_words(transcript), said };
     Ok(BuildOutput {
         system: system_prompt(ps, &target, &domains, mode, &opts, &{
             let mut subj = subject_text(transcript, &ctx);

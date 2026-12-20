@@ -23,7 +23,7 @@ extern "C" {
  *      "app_name": "Cursor", "bundle_id": "com.todesktop.230313mzl4w4u92",
  *      "window_title": "...", "url": "https://...", "selected_text": "...",
  *      "project": {"root": "/path", "stack_hints": ["next", "tailwind"]}},
- *    "kind": "fix",                                      (optional: force fix|create|question|message|agent)
+ *    "kind": "fix",                                      (optional: force fix|tweak|redesign|build|question|message|agent; create = tweak)
  *    "recent": [{"said": "...", "output": "...",         (optional short-term memory: the last 2-3
  *                "domains": ["game-dev"], "kind": "fix",   requests in the same app within ~10 min;
  *                "age_s": 40}],                             older than 600 s is ignored)

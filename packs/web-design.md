@@ -50,7 +50,10 @@ apps: [figma.com, com.figma.desktop, framer.com, webflow.com]
 - "loading feels slow" -> skeletons in the final layout, optimistic updates, no layout jump when data lands
 
 ## Prompt skeleton
-A short brief in plain sentences. Say what the thing is and the feel the user is after. Offer the options that fit this subject as a menu and let the agent choose. When the thing already exists, name what stays, such as its content or layout. For a vague or wide-open look, ask for two or three directions before building. Ask the agent to check a screenshot before it calls it done.
+A short brief in plain sentences. Say what the thing is and the feel the user is after. Offer the options that fit this subject as a menu and let the agent choose. When the thing already exists, name what stays, such as its content or layout. For a vague or wide-open look, ask for two or three directions before building.
+
+## Check
+Check it in the browser at phone and desktop width before you call it done.
 
 ## Anti-slop
 - purple or blue-violet gradients, glow blobs, gradient text

@@ -92,10 +92,11 @@ fn system_prompt_is_stable_and_user_has_the_volatile_parts() {
     let a = build("the jump feels floaty", serde_json::json!({"bundle_id": "com.apple.Terminal", "window_title": "zsh 1"}));
     let b = build("the jump feels weird, fix it", serde_json::json!({"bundle_id": "com.googlecode.iterm2", "window_title": "other", "selected_text": "fn jump()"}));
     assert_eq!((a.target.as_str(), &a.domains), (b.target.as_str(), &b.domains));
-    assert_eq!(a.system, b.system, "system prompt must not depend on transcript or context");
+    let head = |x: &str| x[..x.find("# This request").unwrap()].to_string();
+    assert_eq!(head(&a.system), head(&b.system), "the static prefix must not depend on transcript or context");
     assert!(!a.system.contains("zsh 1") && !a.system.contains("floaty\n</transcript>"));
     assert!(a.user.contains("Window: zsh 1") && a.user.contains("<transcript>\nthe jump feels floaty\n</transcript>"));
-    assert!(a.system.contains("## Vocabulary") && a.system.contains("coyote time") && a.system.contains("Mode: sharpen"));
+    assert!(a.system.contains("vocabulary for the words used") && a.system.contains("coyote time") && a.system.contains("Mode: sharpen"));
     assert!(a.system.contains("Target: Coding agent"));
     // domain order in the system prompt is by id, not by score
     let ps = ps();
@@ -223,7 +224,7 @@ fn vocab_lines(system: &str) -> Vec<String> {
     let mut on = false;
     for l in system.lines() {
         if l.starts_with("## ") {
-            on = l.starts_with("## Vocabulary");
+            on = l.contains("vocabulary for the words used");
             continue;
         }
         if on && l.starts_with("- ") {
@@ -268,14 +269,28 @@ fn request_kinds() {
     assert_eq!(k("make the morph animation smoother", serde_json::json!({})), ReqKind::Fix);
     assert_eq!(k("why is this so slow", serde_json::json!({})), ReqKind::Question);
     assert_eq!(k("um so how does the jump buffer work", serde_json::json!({})), ReqKind::Question);
-    assert_eq!(k("can you make the hero feel premium", serde_json::json!({})), ReqKind::Create);
-    assert_eq!(k("build me a landing page for my coffee subscription", serde_json::json!({})), ReqKind::Create);
+    assert_eq!(k("can you make the hero feel premium", serde_json::json!({})), ReqKind::Tweak);
+    assert_eq!(k("build me a landing page for my coffee subscription", serde_json::json!({})), ReqKind::Build);
+    assert_eq!(k("build me a landing page for my coffee subscription thing", serde_json::json!({})), ReqKind::Build);
+    assert_eq!(k("make the navbar sticky and blurry, actually no not blurry, just solid black when you scroll down", serde_json::json!({})), ReqKind::Tweak);
+    assert_eq!(k("ok so the hero section looks kinda cheap honestly, make it feel more premium", serde_json::json!({})), ReqKind::Redesign);
+    assert_eq!(k("make the landing page not look like AI slop, it looks so generic", serde_json::json!({})), ReqKind::Redesign);
+    assert_eq!(k("this settings screen is so boring, redo it", serde_json::json!({})), ReqKind::Redesign);
+    assert_eq!(k("make it pop", serde_json::json!({})), ReqKind::Tweak);
+    assert_eq!(k("the checkout page looks generic and the button is broken", serde_json::json!({})), ReqKind::Fix);
+    assert_eq!(ReqKind::parse("create"), Some(ReqKind::Tweak), "old stored kind still parses");
+    let b = build("build me a landing page for my coffee subscription thing", serde_json::json!({}));
+    assert!(b.system.contains("Kind: build") && b.system.contains("nothing to keep") && !b.system.contains("Kind: tweak"));
+    let r = build("the hero looks cheap", serde_json::json!({}));
+    assert!(r.system.contains("Kind: redesign") && !r.system.contains("Nothing exists yet"));
+    let j = build_request_json(r#"{"transcript": "build me a site for my band"}"#);
+    assert!(j.contains("\"kind\":\"build\""), "{j}");
     assert_eq!(k("hey Sam the demo moved to Thursday at 3", serde_json::json!({"bundle_id": "com.tinyspeck.slackmacgap"})), ReqKind::Message);
     assert_eq!(
         k("just make the app great, swarm, do subagents, your job is to execute the code, be fast, I want to see what's going on", serde_json::json!({})),
         ReqKind::Agent
     );
-    assert_eq!(k("cozy cafe at night", serde_json::json!({"url": "https://www.midjourney.com/imagine"})), ReqKind::Create);
+    assert_eq!(k("cozy cafe at night", serde_json::json!({"url": "https://www.midjourney.com/imagine"})), ReqKind::Build);
     let o = build("why is this slow", serde_json::json!({}));
     assert!(o.system.contains("Kind: question"), "kind goes in the last lines");
     let forced: BuildInput = serde_json::from_value(serde_json::json!({"transcript": "make it pop", "kind": "fix"})).unwrap();
@@ -456,4 +471,74 @@ fn slop_score_transcripts() {
     let back = unsafe { std::ffi::CStr::from_ptr(r) }.to_string_lossy().to_string();
     crate::slop_free(r);
     assert!(back.contains("\"hype\""), "{back}");
+}
+
+#[test]
+fn only_matching_vocabulary_rows_are_sent_after_the_static_prefix() {
+    let ctx = serde_json::json!({"bundle_id": "com.todesktop.230313mzl4w4u92", "project": {"stack_hints": ["next", "tailwind"]}});
+    let a = build("the hero looks kinda cheap and the buttons are all over the place", ctx.clone());
+    let rows = vocab_lines(&a.system);
+    assert!(rows.iter().any(|r| r.contains("\"looks cheap\"")), "{rows:?}");
+    assert!(rows.iter().any(|r| r.contains("misaligned")), "two content words (buttons, place): {rows:?}");
+    assert!(rows.len() <= 4, "only the matching rows: {rows:?}");
+    assert!(!a.system.contains("like stripe"), "an unrelated row leaked");
+    // stems: "jumps"/"jumpy" meet "jump"; "phone" + "broken" meet the mobile row
+    let b = build("the cards jump in weird when I scroll, so janky", ctx.clone());
+    assert!(vocab_lines(&b.system).iter().any(|r| r.contains("janky")), "{:?}", vocab_lines(&b.system));
+    let c = build("on my phone the pricing page is totally broken", ctx.clone());
+    assert!(vocab_lines(&c.system).iter().any(|r| r.contains("broken on mobile")), "{:?}", vocab_lines(&c.system));
+    // nothing vague said: no vocabulary block at all
+    let d = build("build me a landing page for my coffee subscription thing", ctx.clone());
+    assert!(vocab_lines(&d.system).is_empty(), "{:?}", vocab_lines(&d.system));
+    // vocabulary sits below the static prefix; the prefix is byte-identical across requests
+    let i = a.system.find("# This request").unwrap();
+    assert!(a.system.find("vocabulary for the words used").unwrap() > i);
+    assert_eq!(&a.system[..i], &d.system[..d.system.find("# This request").unwrap()]);
+    // the examples are static (first two, in the cached prefix); literal mode gets no vocabulary
+    assert_eq!(a.system[..i].matches("Said:").count(), 2);
+    assert_eq!(a.system[i..].matches("Said:").count(), 0);
+    let lit: BuildInput = serde_json::from_value(serde_json::json!({"transcript": "the hero looks cheap", "mode": "literal"})).unwrap();
+    assert!(vocab_lines(&build_request_with(&ps(), &lit).unwrap().system).is_empty());
+    assert_eq!(stem("bouncier"), stem("bouncy"));
+    assert_eq!(stem("jumps"), stem("jumpy"));
+}
+
+#[test]
+fn guard_new_checks_files_meta_rootcause_keep() {
+    let g = |said: &str, out: &str, kind: &str, ctx: &str| guard::check(&guard::CheckInput { said: said.into(), output: out.into(), kind: Some(kind.into()), context: Some(ctx.into()), ..Default::default() });
+    // a file from the window title is not "said"
+    let r = g("make the navbar sticky", "Make the navbar in Navbar.tsx sticky.", "tweak", "Navbar.tsx — portfolio");
+    assert!(!r.ok && r.issues.iter().any(|i| i.contains("Navbar.tsx") && i.contains("by its role")), "{:?}", r.issues);
+    assert!(g("fix the jump in PlayerController.cs", "Fix the jump in PlayerController.cs so it feels tight.", "fix", "").ok, "a file the user said may stay");
+    assert!(g("make the navbar sticky", "Make the navbar stick to the top when you scroll, and keep the rest of the page as it is.", "tweak", "Navbar.tsx — portfolio").ok);
+    // meta leaks
+    for out in ["Ask it to preview the hero.", "Let the tool choose the motion.", "The agent should check the result.", "Ask to preview it first.", "Make it pop; the tool decides."] {
+        let r = g("make it pop", out, "tweak", "");
+        assert!(!r.ok && r.issues.iter().any(|i| i.contains("Fix the voice")), "{out}: {:?}", r.issues);
+    }
+    assert!(g("make it pop", "Use the tools that fit: one strong focal point.", "tweak", "").ok, "\"the tools\" is not \"the tool\"");
+    assert!(g("tell sam the tool is ready", "Hey Sam, the tool is ready.", "message", "").ok, "messages may talk about tools");
+    // root cause only for broken things
+    let r = g("make the navbar sticky and solid black", "Find the root cause of the current non-sticky behavior and make it solid black.", "tweak", "");
+    assert!(!r.ok && r.issues.iter().any(|i| i.contains("root cause")), "{:?}", r.issues);
+    assert!(!g("the hero looks cheap", "Identify why the hero looks cheap, then make it premium.", "redesign", "").ok);
+    assert!(g("the login is broken", "Login sends me back to the login page. Find the root cause, fix it and show how you checked.", "fix", "").ok);
+    // nothing to keep on a new build
+    let r = g("build me a landing page for my coffee subscription thing", "Build a landing page for my coffee subscription. Keep the hero image unchanged.", "build", "");
+    assert!(!r.ok && r.issues.iter().any(|i| i.contains("new build")), "{:?}", r.issues);
+    assert!(!g("build me a landing page", "Build a landing page and leave the existing footer as is.", "build", "").ok);
+    assert!(g("build me a landing page", "Build a landing page that keeps the copy short and warm.", "build", "").ok);
+    assert!(g("make the hero premium", "Make the hero premium and keep the copy unchanged.", "tweak", "").ok, "keeping is right on a tweak");
+    // the window line warns the model about its file
+    let o = build("make the navbar sticky", serde_json::json!({"window_title": "Navbar.tsx — portfolio"}));
+    assert!(o.user.contains("never name its file"), "{}", o.user);
+    assert!(!build("make it sticky", serde_json::json!({"window_title": "portfolio — Chrome"})).user.contains("never name its file"));
+}
+
+#[test]
+fn unconfident_tweak_gets_a_neutral_line_and_writing_is_a_build() {
+    let o = build("when you click a project i want it to like morph into the page or something", serde_json::json!({}));
+    assert_eq!(o.kind, ReqKind::Tweak);
+    assert!(o.system.contains("a guess") && o.system.contains("there is nothing to keep") && !o.system.contains("that the rest stays as it is"));
+    assert_eq!(build("write me a short email to an investor I met last week", serde_json::json!({})).kind, ReqKind::Build);
 }

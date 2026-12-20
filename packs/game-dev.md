@@ -30,7 +30,10 @@ apps: [com.unity3d.unityeditor5.x, com.unity3d.unityhub, org.godotengine.godot, 
 - "UI is ugly" / "menus look bad" -> clear readable HUD, consistent style, feedback on every button
 
 ## Prompt skeleton
-Game feel is a menu. Say what the player feels now and what they should feel, then offer the tools that fit and let the agent choose. Bugs get the symptom and when it happens. Keep everything else about the mechanic as it is. Ask for a play-test before it's done.
+Game feel is a menu. Say what the player feels now and what they should feel, then offer the tools that fit and let the agent choose. Bugs get the symptom and when it happens. Keep everything else about the mechanic as it is.
+
+## Check
+Playtest it and tell me how it feels before you call it done.
 
 ## Anti-slop
 - screen shake on everything

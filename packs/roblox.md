@@ -22,7 +22,10 @@ apps: [com.roblox.robloxstudio]
 - "map looks empty" / "map looks bad" -> lighting and atmosphere, landmarks, paths that guide the player
 
 ## Prompt skeleton
-Say what the player sees now and what they should feel, in game-feel words. For feel, offer the fitting tools as a menu. For bugs, give the symptom and ask the assistant to find the cause. Keep everything else about the tool or system. Ask it to test in Play mode, with two players when it's multiplayer.
+Say what the player sees now and what they should feel, in game-feel words. For feel, offer the fitting tools as a menu. For bugs, give the symptom and ask the assistant to find the cause. Keep everything else about the tool or system.
+
+## Check
+Test it in Play mode, with two players when it's multiplayer, before you call it done.
 
 ## Anti-slop
 - extra systems the user didn't ask for: leaderboards, shops, pets
