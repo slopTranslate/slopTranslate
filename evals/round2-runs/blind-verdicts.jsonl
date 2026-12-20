@@ -1,0 +1,56 @@
+{"id":"up1","winner":"a","severity":"small","why":"A makes Linear concrete (dark, dense, quiet precise motion); B's generous whitespace and single accent is generic premium rather than Linear."}
+{"id":"up2","winner":"b","severity":"small","why":"A contradicts itself (redesign, keep only content, then preserve the layout) and its directions are vague; B gives a real menu of directions."}
+{"id":"up3","winner":"b","severity":"big","why":"A invents page sections (plans, box contents, reviews, pause/skip FAQ) and slips into meta 'let you pick'; B stays at feel plus a style menu."}
+{"id":"up4","winner":"a","severity":"small","why":"Near-identical; A reads cleaner, B's 'keep colors otherwise' muddles the single-accent ask."}
+{"id":"up5","winner":"b","severity":"big","why":"Janky reveal is a feel tweak; A adds root-cause talk, B gives the wanted feel and motion options."}
+{"id":"up6","winner":"a","severity":"big","why":"B drops the table fact and invents tap targets, and doubles the check line; A keeps every fact with one check."}
+{"id":"up7","winner":"tie","severity":"none","why":"Both keep the final decision (solid black, not blurry) and are equivalent."}
+{"id":"up8","winner":"a","severity":"small","why":"A treats hedged 'morph' as a category with a clean menu; B commits to shared-element then repeats it as options."}
+{"id":"up9","winner":"b","severity":"small","why":"A lowercases the reference to 'the linear style' with contradictory clean/dense plus fluff; B names Linear clearly."}
+{"id":"up10","winner":"tie","severity":"none","why":"Essentially the same content and check line."}
+{"id":"up11","winner":"b","severity":"big","why":"B splits feel (no oomph gets game-feel tools) from bug (unfair deaths get root cause); A applies root-cause to the feel part and forbids touching combat logic it must fix."}
+{"id":"up12","winner":"b","severity":"small","why":"In expand mode both fine; A has awkward wording and redundant verify lines plus an invented 'stays centered', B is tighter with a dead-zone option."}
+{"id":"up13","winner":"tie","severity":"none","why":"Both frame the redirect loop as a bug with cause/fix/check; both drop the cookie hint and 'again'."}
+{"id":"up14","winner":"tie","severity":"none","why":"Nearly identical wording and checks."}
+{"id":"up15","winner":"b","severity":"big","why":"Literal mode: A loses the correction 'fails only on CI'; B keeps it."}
+{"id":"up16","winner":"a","severity":"big","why":"B's parameter is an en dash ('\u2013ar') so Midjourney won't parse it, and it invents a street view; A is clean with --ar 16:9."}
+{"id":"up17","winner":"a","severity":"small","why":"A is a single coherent image prompt; B asks an image tool for 2-3 compositional styles, which is awkward."}
+{"id":"up18","winner":"a","severity":"big","why":"B drops the Blade Runner reference for generic cyberpunk; A keeps it by name."}
+{"id":"up19","winner":"tie","severity":"none","why":"Identical tags in different order."}
+{"id":"up20","winner":"b","severity":"small","why":"Both ask for a Spanish email; B keeps 'show the demo' intent more directly, A is redundant (concise, brief, clear)."}
+{"id":"up21","winner":"tie","severity":"none","why":"Identical text."}
+{"id":"up22","winner":"a","severity":"big","why":"B drops the Wispr Flow reference entirely; A keeps it and makes it concrete (floating dictation pill)."}
+{"id":"up23","winner":"b","severity":"small","why":"'Make it feel like a real game' is mainly feel; A layers root-cause and a second check line on it, B stays on feel with one check."}
+{"id":"up24","winner":"a","severity":"small","why":"Equivalent; A reads more naturally, B's 'keep colors unchanged' conflicts with adding an accent."}
+{"id":"up25","winner":"a","severity":"small","why":"A keeps more of what was said (you execute, go end to end, skip ceremony) while staying short."}
+{"id":"up26","winner":"b","severity":"big","why":"A invents the page's sections (product showcase, proof points, explanation) with no context; B keeps existing content generically."}
+{"id":"up27","winner":"b","severity":"small","why":"Both give feel options; B's are more fitting (scale-pop, crisp sound) and scoped to coin behavior."}
+{"id":"up28","winner":"a","severity":"small","why":"A is grammatical and scoped; B's opening sentence is garbled."}
+{"id":"up29","winner":"b","severity":"small","why":"B restates what the selected code does so the explanation is grounded; A is generic."}
+{"id":"up30","winner":"a","severity":"small","why":"A gives clear feel options; B's 'keep the existing motion setup unchanged' is vague and half-contradicts the ask."}
+{"id":"up31","winner":"b","severity":"small","why":"Both good; B states the look once and offers the morph menu in tighter prose, A is longer and repetitive."}
+{"id":"up32","winner":"a","severity":"big","why":"B invents a 'main emblem' and says keep Tailwind styling unchanged (implementation, contradicts the redesign); A is a clean menu."}
+{"id":"up33","winner":"b","severity":"small","why":"A mentions keeping Tailwind styling (implementation, contradicts the restyle); otherwise equivalent."}
+{"id":"ho1","winner":"b","severity":"big","why":"A says keep Tailwind classes unchanged (implementation detail that blocks the redesign) and invents per-plan accent colors; B keeps Stripe concrete and brief."}
+{"id":"ho2","winner":"a","severity":"big","why":"B drops the Apple Settings app reference for generic 'native conventions'; A keeps it by name."}
+{"id":"ho3","winner":"a","severity":"small","why":"Both keep Notion, sidebar, search; B's 'light design' could read as forcing a light theme and its check says 'app'."}
+{"id":"ho4","winner":"b","severity":"big","why":"A drops the Hollow Knight reference; B keeps it."}
+{"id":"ho5","winner":"b","severity":"small","why":"A invents a chandelier and natural light; B adds fewer specifics while keeping symmetry, pink, bellboy, poster ratio."}
+{"id":"ho6","winner":"tie","severity":"none","why":"Both are close and both lose the night-driving theme (misread as driving tempo)."}
+{"id":"ho7","winner":"tie","severity":"none","why":"Both ask for a short, not-pushy German email offering a demo."}
+{"id":"ho8","winner":"a","severity":"big","why":"B never asks for Russian, so the post would come out in English; A specifies Russian."}
+{"id":"ho9","winner":"b","severity":"small","why":"A adds 'explain the next steps', which invites invented commitments; B keeps exactly what was asked."}
+{"id":"ho10","winner":"a","severity":"small","why":"Both give click-feel options; B mislabels scale-up as 'hit-stop'."}
+{"id":"ho11","winner":"a","severity":"small","why":"Both treat it as a regression bug with a check; A keeps 'it used to work' explicitly."}
+{"id":"ho12","winner":"a","severity":"big","why":"A splits feel (knockback feel options) from bug (crash root cause); B applies root-cause/fix to the floaty feel too."}
+{"id":"ho13","winner":"a","severity":"big","why":"B uses labelled 'Acceptance criteria'/edge-case sections, invents a third step, a click-count number and analytics verification; A stays in prose."}
+{"id":"ho14","winner":"b","severity":"small","why":"B keeps the 'just a photo and a price' fact and Shopify; A drops it and invents a warm feel."}
+{"id":"ho15","winner":"b","severity":"small","why":"B addresses 'nobody knows what to look at' with a clear focus (key numbers first); A invents a single-column layout."}
+{"id":"ho16","winner":"a","severity":"small","why":"A is short and not needy as asked; B is longer and pushes for a call."}
+{"id":"ho17","winner":"a","severity":"small","why":"B repeats 'avoid buzzwords' twice and is list-heavy; A is cleaner."}
+{"id":"ho18","winner":"b","severity":"small","why":"Both proper bug briefs; A doubles the verification line, B has one."}
+{"id":"ho19","winner":"a","severity":"small","why":"B adds a redundant how-to line about restoring on page load; A is brief."}
+{"id":"ho20","winner":"b","severity":"small","why":"B keeps 'Apple ad' more concretely as an Apple commercial and has a cleaner camera description."}
+{"id":"ho21","winner":"a","severity":"small","why":"A maps 'not boring' to fresh; B invents 'premium' and bans minimal icons, which works against reading at small sizes."}
+{"id":"ho22","winner":"a","severity":"small","why":"A hits the 8 seconds with a clear fast cut; B invents a coffee pot and glass and blurs the beat timing."}
+{"id":"ho23","winner":"a","severity":"small","why":"A keeps boss fight and halfway acceleration but adds orchestral/choir; B is too thin and drops boss fight."}
