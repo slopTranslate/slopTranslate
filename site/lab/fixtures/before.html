@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskFlow, before</title>
+<style>
+@font-face { font-family: "InterX"; src: url("../../vendor/InterVariable.woff2") format("woff2"); font-weight: 100 900; }
+/* fixture:before  The preview pane's two states. site/lab/fixtures/build.mjs renders each one standalone for the slop detector. */
+/* BEFORE: the landing page every AI builder ships. Every tell is on purpose. */
+@font-face { font-family: "Inter"; src: url("../../vendor/InterVariable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+.slop { font-family: "Inter", sans-serif; color: #ece9ff; padding: 16px 24px; text-align: center; }
+.slop > div { position: relative; }
+.slop h1, .slop h3, .slop p { margin: 0; font-family: inherit; }
+.slop .sbg, .slop .halo, .slop .cgrid, .slop .washf { position: absolute; inset: 0; }
+.slop .sbg { background: radial-gradient(60% 45% at 50% 0%, rgba(139,92,246,.45), transparent 70%), linear-gradient(135deg, #1d1046 0%, #312e81 50%, #0b3d63 100%); }
+.slop .cgrid { background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px); background-size: 26px 26px; -webkit-mask-image: radial-gradient(75% 65% at 50% 30%, #000, transparent); mask-image: radial-gradient(75% 65% at 50% 30%, #000, transparent); }
+.slop .halo { opacity: .6; background: radial-gradient(40% 34% at 50% 30%, #a855f7, transparent 70%), radial-gradient(30% 30% at 88% 88%, #22d3ee, transparent 70%); }
+.slop .nav-s { display: flex; align-items: center; font-size: 13px; text-align: left; }
+.slop .nav-s b { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; margin-right: auto; }
+.slop .lg { width: 18px; height: 18px; border-radius: 6px; background: linear-gradient(135deg, #a855f7, #22d3ee); box-shadow: 0 0 14px rgba(168,85,247,.85); }
+.slop sup { font-size: 9px; font-weight: 600; padding: 1px 5px; border-radius: 99px; background: linear-gradient(90deg, #a855f7, #6366f1); }
+.slop .nav-s u { text-decoration: none; color: #c4c1e6; margin-right: 16px; }
+.slop .nb { padding: 6px 13px; border-radius: 99px; background: linear-gradient(90deg, #8b5cf6, #06b6d4); font-size: 12px; font-weight: 600; box-shadow: 0 0 18px rgba(139,92,246,.75); }
+.slop .hero-s { display: flex; flex-direction: column; align-items: center; }
+.slop .chip { display: inline-flex; gap: 6px; margin-top: 28px; padding: 5px 13px; border-radius: 99px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; background: rgba(139,92,246,.18); border: 1px solid rgba(168,85,247,.6); color: #e4dcff; box-shadow: 0 0 20px rgba(168,85,247,.5); }
+.slop .chip em { font-style: normal; }
+.slop .h-s { margin-top: 16px; max-width: 15.5em; font-size: 36px; line-height: 1.12; font-weight: 800; letter-spacing: -.02em; }
+.slop .h-s span { background: linear-gradient(90deg, #fff 0%, #c4b5fd 45%, #67e8f9 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 22px rgba(139,92,246,.6)); }
+.slop .s-s { margin-top: 14px; max-width: 31em; font-size: 14px; line-height: 1.5; color: #c9c5ea; }
+.slop .bt-s { display: flex; align-items: flex-start; margin-top: 22px; }
+.slop .bt-s > * { white-space: nowrap; }
+.slop .b1s { padding: 11px 22px; border-radius: 99px; background: linear-gradient(90deg, #8b5cf6, #ec4899); font-size: 14px; font-weight: 600; color: #fff; box-shadow: 0 0 28px rgba(236,72,153,.6), 0 0 60px rgba(139,92,246,.45); rotate: -1.5deg; }
+.slop .b2s { margin: 10px 0 0 22px; padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 500; background: rgba(255,255,255,.08); border: 1px solid rgba(103,232,249,.55); color: #cffafe; box-shadow: 0 0 20px rgba(34,211,238,.5); }
+.slop .b3s { margin: -3px 0 0 30px; font-size: 11px; color: #a5b4fc; text-decoration: underline; }
+.slop .st-s { display: flex; align-items: center; gap: 16px; margin-top: 20px; font-size: 12.5px; color: #bdb8e6; }
+.slop .st-s b { background: linear-gradient(90deg, #c4b5fd, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700; }
+.slop .lv { display: inline-flex; align-items: center; gap: 6px; color: #6ee7b7; }
+.slop .live { position: relative; width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 10px #34d399; }
+.slop .live { animation: slop-pulse 1.4s ease-in-out infinite; }
+@keyframes slop-pulse { 50% { transform: scale(1.6); opacity: .35; } }
+.slop .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; text-align: left; }
+.slop .cd { padding: 16px; border-radius: 16px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-left: 3px solid #a855f7; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 8px 32px rgba(76,29,149,.4); }
+.slop .cd:nth-child(2) { border-left-color: #22d3ee; } .slop .cd:nth-child(3) { border-left-color: #ec4899; }
+.slop .tile { display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 12px; border-radius: 10px; font-size: 16px; font-style: normal; background: #4c2a8f; border: 1px solid rgba(196,181,253,.35); box-shadow: 0 0 16px rgba(168,85,247,.55); }
+.slop .cd h3 { display: block; font-size: 14px; font-weight: 600; color: #fff; }
+.slop .cd p { display: block; margin-top: 6px; font-size: 13px; line-height: 1.45; color: #bdb8e6; }
+@media (max-width: 700px) {
+  .slop { padding: 12px 14px; } .slop .nav-s u, .slop .nb { display: none; }
+  .slop .chip { margin-top: 18px; font-size: 11px; padding: 4px 10px; }
+  .slop .h-s { margin-top: 12px; font-size: 23px; } .slop .s-s { margin-top: 10px; font-size: 12px; }
+  .slop .bt-s { margin-top: 16px; } .slop .b1s { padding: 9px 15px; font-size: 12px; } .slop .b2s { margin-left: 12px; font-size: 11px; padding: 6px 10px; } .slop .b3s { display: none; }
+  .slop .st-s { gap: 10px; margin-top: 16px; font-size: 11px; }
+  .slop .cards { gap: 8px; margin-top: 18px; } .slop .cd { padding: 10px; border-radius: 12px; } .slop .cd p { display: none; } .slop .cd h3 { font-size: 11px; }
+  .slop .tile { width: 28px; height: 28px; margin-bottom: 8px; font-size: 14px; border-radius: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .slop .live { animation: none; } }
+
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #151515; }
+.site { position: relative; width: 786px; height: 586px; overflow: hidden; border-radius: 10px; background: #1d1046; }
+.site > * { position: absolute; inset: 0; }
+</style></head>
+<body><main class="site"><div class="slop"><div class="sbg"><i class="cgrid"></i></div><div class="halo"></div><div class="nav-s"><b data-k="n"><i class="lg"></i>TaskFlow<sup>AI</sup></b><span data-k="l"><u>Features</u><u>Pricing</u><u>Docs</u><u>Blog</u></span><span class="pop nb">Sign up free</span></div><div class="hero-s"><span class="pop chip">✨ Introducing TaskFlow AI <em>→</em></span><h1 data-k="h" class="h-s"><span>Supercharge Your Workflow with AI‑Powered Productivity</span></h1><p data-k="s" class="s-s">Unlock seamless collaboration and unleash your team’s full potential.</p><div class="bt-s"><span data-k="b1" class="b1s">Get Started Free 🚀</span><span data-k="b2" class="b2s">▶ Watch Demo</span><span class="pop b3s">Learn more →</span></div><div class="pop st-s"><span class="lv"><i class="live"></i>Live</span><span><b>10x</b> faster</span><span><b>99.9%</b> uptime</span><span><b>50k+</b> teams</span></div></div><div class="cards"><div data-k="r1" class="cd"><i class="pop tile">🚀</i><h3>Lightning Fast</h3><p>Blazing‑fast performance that scales with your team.</p></div><div data-k="r2" class="cd"><i class="pop tile">⚡</i><h3>AI‑Powered Insights</h3><p>Smart automation that works while you sleep.</p></div><div data-k="r3" class="cd"><i class="pop tile">🔒</i><h3>Enterprise Security</h3><p>Bank‑grade encryption keeps your data safe.</p></div></div></div></main></body></html>

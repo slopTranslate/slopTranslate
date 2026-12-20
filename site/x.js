@@ -120,12 +120,46 @@
       L.mat = L.card + 0.42 * k; L.matD = 1.1 * k;
       L.terms = L.mat + L.matD - 0.25 * k; L.termsD = 0.85 * k;
       L.paste = L.terms + L.termsD + (first ? 0.45 : 0.25); L.pasteD = first ? 0.8 : 0.5;
-      L.res = L.paste + L.pasteD + (first ? 0.1 : 0); L.resD = [3.6, 1.9, 1.6, 1.4, 1.2][i];
+      L.res = L.paste + L.pasteD + (first ? 0.1 : 0); L.resD = [4.0, 1.9, 1.6, 1.4, 1.2][i];
       L.end = L.res + L.resD + (first ? 0.9 : 0.5);
       s.L = L; s.t0 = T; T += L.end;
     });
     END.t0 = T; END.d = 3.9; TOTAL = T + END.d;
   }
+
+  // ---------- scene 1 preview pane: the two states of the TaskFlow hero
+  // fixture:begin  (site/lab/fixtures/build.mjs renders SLOP and CLEAN standalone for the slop detector; keep them plain strings)
+  // SLOP is the landing page every AI builder ships, with every tell on purpose. CLEAN is the same hero after the translated prompt.
+  // Elements with the same data-k morph into each other; .pop elements are stripped off; .fin elements only exist after.
+  var SLOP = '<div class="slop"><div class="sbg"><i class="cgrid"></i></div><div class="halo"></div>' +
+    '<div class="nav-s"><b data-k="n"><i class="lg"></i>TaskFlow<sup>AI</sup></b><span data-k="l"><u>Features</u><u>Pricing</u><u>Docs</u><u>Blog</u></span><span class="pop nb">Sign up free</span></div>' +
+    '<div class="hero-s"><span class="pop chip">\u2728 Introducing TaskFlow AI <em>\u2192</em></span>' +
+    '<h1 data-k="h" class="h-s"><span>Supercharge Your Workflow with AI\u2011Powered Productivity</span></h1>' +
+    '<p data-k="s" class="s-s">Unlock seamless collaboration and unleash your team\u2019s full potential.</p>' +
+    '<div class="bt-s"><span data-k="b1" class="b1s">Get Started Free \ud83d\ude80</span><span data-k="b2" class="b2s">\u25b6 Watch Demo</span><span class="pop b3s">Learn more \u2192</span></div>' +
+    '<div class="pop st-s"><span class="lv"><i class="live"></i>Live</span><span><b>10x</b> faster</span><span><b>99.9%</b> uptime</span><span><b>50k+</b> teams</span></div></div>' +
+    '<div class="cards">' +
+    '<div data-k="r1" class="cd"><i class="pop tile">\ud83d\ude80</i><h3>Lightning Fast</h3><p>Blazing\u2011fast performance that scales with your team.</p></div>' +
+    '<div data-k="r2" class="cd"><i class="pop tile">\u26a1</i><h3>AI\u2011Powered Insights</h3><p>Smart automation that works while you sleep.</p></div>' +
+    '<div data-k="r3" class="cd"><i class="pop tile">\ud83d\udd12</i><h3>Enterprise Security</h3><p>Bank\u2011grade encryption keeps your data safe.</p></div>' +
+    '</div></div>';
+  var ST = {
+    prog: '<svg class="st on" viewBox="0 0 14 14" aria-label="In progress"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 3.6a3.4 3.4 0 0 1 0 6.8z" fill="currentColor"/></svg>',
+    todo: '<svg class="st" viewBox="0 0 14 14" aria-label="Todo"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+    done: '<svg class="st" viewBox="0 0 14 14" aria-label="Done"><circle cx="7" cy="7" r="6.4" fill="currentColor"/><path d="M4.4 7.2l1.8 1.8 3.4-3.6" fill="none" stroke="#0c0c0d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  function ROW(k, id, st, t, who, d) { return '<div' + (k ? ' data-k="' + k + '" class="tr"' : ' class="tr fin"') + '><span class="id">' + id + '</span>' + ST[st] + '<span class="tt">' + t + '</span><span class="as">' + who + '</span><span class="dt">' + d + '</span></div>'; }
+  var CLEAN = '<div class="clean"><div class="nav-c"><b data-k="n">TaskFlow</b><span data-k="l"><a>Product</a><a>Pricing</a><a>Changelog</a><a>Sign in</a></span></div>' +
+    '<h1 data-k="h" class="h-c">Plan the work.<br>Ship it.</h1>' +
+    '<p data-k="s" class="s-c">One quiet list for what your team ships this week: owners, dates, status. Nothing else.</p>' +
+    '<div class="bt-c"><span data-k="b1" class="b-c b1c"><em>Get started</em><i class="acc"><em>Get started</em></i></span><span data-k="b2" class="b-c b2c">Watch demo</span></div>' +
+    '<div class="list"><i class="fin frm"></i><div class="fin lh"><b>Cycle 14</b><span>Dec 16\u201322</span><em>12 open</em></div>' +
+    ROW("r1", "TF\u2011128", "prog", "Ship the onboarding checklist", "AK", "Dec 22") +
+    ROW("r2", "TF\u2011131", "todo", "Invite email breaks in Safari", "MR", "Dec 23") +
+    ROW("r3", "TF\u2011117", "done", "Rewrite the pricing page", "JL", "Dec 19") +
+    ROW("", "TF\u2011140", "todo", "Empty state for new projects", "SN", "Jan 06") +
+    '</div></div>';
+  // fixture:end
 
   // ---------- app panes (generic chrome, app names as plain text)
   function phIn(s, ph) { return '<div class="inp ph-in" data-in><span class="ph">' + ph + '</span><span class="typed">' + esc(s.prompt) + "</span></div>"; }
@@ -136,15 +170,9 @@
       '<div class="msg old">' + lines([68, 92, 44]) + '</div><div class="msg user"><p>' + P + '</p></div><div class="think"><span>Thinking</span><i class="gl"></i></div>' +
       '<div class="msg ai"><em>Editing</em> hero.tsx<br><em>Editing</em> globals.css</div></div>' +
       '<div class="inp dk-in" data-in><span class="ph">Message the agent</span><span class="typed">' + P + '</span></div></div>' +
-      '<div class="main"><div class="tabs"><span class="tab">hero.tsx</span><span class="tab on">Preview</span></div><div class="prev"><div class="url">localhost:3000</div><div class="site">' +
-      '<div class="cheap"><div class="nav-c"><b data-k="n">TaskFlow</b><span data-k="l"><u>Home</u><u>Features</u><u>Pricing</u><u>Contact</u></span></div>' +
-      '<div data-k="h" class="h-c">The smarter way to manage projects</div><span data-k="s" class="s-c">Plan, track and ship your work with your whole team in one place.</span>' +
-      '<div><span data-k="b1" class="b-c b1c">Get started</span><span data-k="b2" class="b-c b2c">Learn more</span></div><span data-k="i" class="i-c">screenshot.png</span></div>' +
-      '<div class="washf"><div class="wash"></div></div><div class="glow"></div>' +
-      '<div class="prem"><div class="nav-p"><b data-k="n">TaskFlow</b><span data-k="l"><a>Features</a><a>Pricing</a><a>Contact</a></span></div>' +
-      '<div data-k="h" class="h-p">The smarter way to manage projects</div><span data-k="s" class="s-p">Plan, track and ship your work with your whole team in one place.</span>' +
-      '<div class="btns"><span data-k="b1" class="b-p b1p"><em>Get started</em><i class="acc"><em>Get started</em></i></span><span data-k="b2" class="b-p b2p">Learn more</span></div>' +
-      '<span data-k="i" class="i-p"><span class="ip-side">' + lines([70, 50, 60, 40]) + '</span><span class="ip-main">' + lines([34, 92, 80, 88, 70, 84, 60]) + '</span></span></div>' +
+      '<div class="main"><div class="tabs"><span class="tab">hero.tsx</span><span class="tab on">Preview</span></div><div class="prev"><div class="url">localhost:3000</div><div class="site" aria-hidden="true">' +
+      // the solid ground sweeps in above the draining gradient but under the slop's own elements, so each one can still morph
+      SLOP.replace('<div class="halo"></div>', '<div class="halo"></div><div class="washf"><div class="wash"></div></div>') + CLEAN +
       '<div class="gridov"></div><div class="shim"></div></div></div>' + phIn(s, "Message the agent") + "</div>";
     if (i === 1) {
       var sp = ""; for (var k = 0; k < 7; k++) sp += '<i style="transform:rotate(' + (k * 51 - 20) + 'deg)"></i>';
@@ -313,8 +341,8 @@
       });
     });
     // payoff elements (scene 1 preview)
-    G.k = QA(".cheap [data-k]", panes[0]).map(function (c) {
-      var k = c.getAttribute("data-k"), p = Q('.prem [data-k="' + k + '"]', panes[0]); return { k: k, c: c, p: p, C: rel(c), P: rel(p) };
+    G.k = QA(".slop [data-k]", panes[0]).map(function (c) {
+      var k = c.getAttribute("data-k"), p = Q('.clean [data-k="' + k + '"]', panes[0]); return { k: k, c: c, p: p, C: rel(c), P: rel(p), box: k[0] === "b" || k[0] === "r" };
     });
     var lg = rel(endLogo); G.logo = { x: lg.x - 44, y: lg.y - 24, w: lg.w + 88, h: lg.h + 48, r: (lg.h + 48) / 2 };
     G.endCap = { x: W / 2 - 118, y: lg.y + lg.h / 2 - 23, w: 236, h: 46, r: 23 };
@@ -481,29 +509,36 @@
     });
   }
 
-  // ---------- scene 1 payoff: the cheap hero re-sets itself, element by element
+  // ---------- scene 1 payoff: the slop is stripped off the hero, tell by tell, and the crafted page sets in
   var P0 = Q(".msg.user", panes[0]), PT = Q(".think", panes[0]), PTg = Q(".think .gl", panes[0]), PA = Q(".msg.ai", panes[0]),
-    wash = Q(".wash", panes[0]), washf = Q(".washf", panes[0]), prem = Q(".prem", panes[0]), gridov = Q(".gridov", panes[0]), shim = Q(".shim", panes[0]), glow = Q(".glow", panes[0]), acc = Q(".acc", panes[0]);
-  var KT = { n: [.04, .3], l: [.06, .3], h: [.08, .34], s: [.16, .3], b1: [.34, .3], b2: [.38, .3], i: [.48, .32] };
+    wash = Q(".wash", panes[0]), washf = Q(".washf", panes[0]), clean = Q(".clean", panes[0]), gridov = Q(".gridov", panes[0]), shim = Q(".shim", panes[0]),
+    sbg = Q(".slop .sbg", panes[0]), halo = Q(".slop .halo", panes[0]), acc = Q(".acc", panes[0]), pops = QA(".slop .pop", panes[0]), fins = QA(".clean .fin", panes[0]);
+  // order: emoji, chips and glows pop off; the gradient drains to grey; the solid ground sweeps in; type re-sets;
+  // the buttons snap onto the grid; the three cards collapse into the task rows; last, the one accent fills the primary button.
+  var KT = { n: [.18, .3], l: [.2, .3], h: [.22, .34], s: [.28, .3], b1: [.40, .24], b2: [.44, .24], r1: [.52, .3], r2: [.57, .3], r3: [.62, .3] };
   function payoff(t, L) {
     var send = seg(t, L.res, 0.25); op(P0, send); tf(P0, 0, 10 * (1 - send));
     var th = seg(t, L.res + 0.2, .15) * (1 - seg(t, L.res + 1.05, .15)); op(PT, th); S(PTg, "transform", "translateX(" + (-100 + 260 * frac((t - L.res) * 1.3)).toFixed(1) + "%)");
     op(PA, seg(t, L.res + 1.0, .25));
     op(shim, th * 0.9); tf(shim, -0.6 * 900 + 1800 * frac((t - L.res) * 0.9), 0);
-    var q = (t - (L.res + 1.0)) / 2.6;
-    var wq = E.io(seg(q, 0, .42)); S(wash, "clipPath", "circle(" + (150 * wq).toFixed(1) + "% at 0% 50%)");
+    var q = (t - (L.res + 1.0)) / 3.0;
+    pops.forEach(function (p, i) { var e = E.o3(seg(q, .012 * i, .16)); tf(p, 0, -6 * e, 1 - .45 * e); op(p, 1 - e); blur(p, 6 * e); });
+    op(halo, 1 - E.o3(seg(q, 0, .25)));
+    var dr = seg(q, .02, .3); S(sbg, "filter", dr > 0.001 ? "saturate(" + (1 - E.io(dr)).toFixed(3) + ") brightness(" + (1 - .35 * E.io(dr)).toFixed(3) + ")" : "none");
+    var wq = E.io(seg(q, .12, .38)); S(wash, "clipPath", "circle(" + (150 * wq).toFixed(1) + "% at 0% 50%)");
     // feathered leading edge: the clipped disc is blurred by its wrapper while it travels, sharp once it covers
     var wf = wq > 0 && wq < 1 ? 46 * (1 - seg(wq, .7, .3)) : 0; S(washf, "filter", wf > 0.5 ? "blur(" + wf.toFixed(1) + "px)" : "none");
-    op(prem, q > 0 ? 1 : 0);
+    op(clean, q > 0 ? 1 : 0);
     G.k.forEach(function (o) {
-      var tm = KT[o.k], e = seg(q, tm[0], tm[1]), btn = o.k[0] === "b", ee = btn ? E.back(e) : E.io(e), C = o.C, P = o.P;
+      var tm = KT[o.k], e = seg(q, tm[0], tm[1]), ee = E.expo(e), C = o.C, P = o.P;
       var dx = (P.x + P.w / 2) - (C.x + C.w / 2), dy = (P.y + P.h / 2) - (C.y + C.h / 2);
-      var sx = btn || o.k === "i" ? P.w / C.w : P.h / C.h, sy = P.h / C.h;
-      tf(o.c, dx * ee, dy * ee, mix(1, sx, ee), mix(1, sy, ee)); op(o.c, 1 - seg(e, 0.2, 0.4)); blur(o.c, bell(e) * 2);
-      tf(o.p, -dx * (1 - ee), -dy * (1 - ee), mix(1 / sx, 1, ee), mix(1 / sy, 1, ee)); op(o.p, seg(e, 0.12, 0.4)); blur(o.p, (1 - seg(e, 0.3, 0.6)) * 3);
+      var sx = o.box ? P.w / C.w : P.h / C.h, sy = P.h / C.h;
+      tf(o.c, dx * ee, dy * ee, mix(1, sx, ee), mix(1, sy, ee)); op(o.c, 1 - seg(e, o.k[0] === "r" ? 0.04 : 0.15, 0.3)); blur(o.c, bell(e) * (o.k[0] === "r" ? 4 : 2));
+      tf(o.p, -dx * (1 - ee), -dy * (1 - ee), mix(1 / sx, 1, ee), mix(1 / sy, 1, ee)); op(o.p, seg(e, 0.1, 0.35)); blur(o.p, (1 - seg(e, 0.25, 0.5)) * 3);
     });
-    op(gridov, bell(seg(q, .3, .5)));
-    op(acc, seg(q, .74, .18)); op(glow, seg(q, .76, .24));
+    fins.forEach(function (f) { var e = E.o3(seg(q, .55, .3)); op(f, e); blur(f, 3 * (1 - e)); });
+    op(gridov, bell(seg(q, .34, .5)));
+    op(acc, E.o3(seg(q, .86, .14)));
   }
   // ---------- Roblox: a dead swing, then the prompt's game feel: hit-stop, hit flash, knockback, shake
   var RB = { cam: Q(".cam", panes[1]), en: Q(".fig.e", panes[1]), fl: Q(".flash", panes[1]), sw: Q(".sword", panes[1]), sp: QA(".spark i", panes[1]), ring: Q(".ring", panes[1]) };

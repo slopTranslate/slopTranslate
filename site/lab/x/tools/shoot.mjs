@@ -1,11 +1,12 @@
 // Stills of option X at given timeline times (seconds), via headless Chrome + CDP. Usage:
 //   node shoot.mjs <desktop|phone> <outDir> <t1,t2,...|page:y1,y2> [scratchDir]
+// PAGE=<path/to/index.html> picks the page (default: ../index.html), e.g. PAGE=site/index.html for the live site.
 // Times are story timeline seconds (window.__X); "page:" values are absolute scrollY in px after the story.
 import { spawn } from "node:child_process";
 import fs from "node:fs"; import path from "node:path"; import url from "node:url";
 const [dev, outDir, list, scratch = "/tmp"] = process.argv.slice(2);
 const here = path.dirname(url.fileURLToPath(import.meta.url));
-const page = url.pathToFileURL(path.join(here, "..", "index.html")).href + "?noauto&nosmooth" + (process.env.QS || "");
+const page = url.pathToFileURL(process.env.PAGE ? path.resolve(process.env.PAGE) : path.join(here, "..", "index.html")).href + "?noauto&nosmooth" + (process.env.QS || "");
 const V = dev === "phone" ? { w: 390, h: 844, dsf: 2, mobile: true } : { w: 1440, h: 900, dsf: 1, mobile: false };
 const prof = path.join(scratch, `prof-xshoot-${dev}`); fs.rmSync(prof, { recursive: true, force: true }); fs.mkdirSync(prof, { recursive: true }); fs.mkdirSync(outDir, { recursive: true });
 const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "--hide-scrollbars", "--mute-audio", "--no-first-run", "--disable-extensions", `--window-size=${V.w},${V.h}`, "--allow-file-access-from-files", "about:blank"], { stdio: "ignore" });
@@ -27,7 +28,7 @@ if (process.env.REDUCE) await send("Emulation.setEmulatedMedia", { features: [{ 
 if (process.env.NOJS) await send("Emulation.setScriptExecutionDisabled", { value: true });
 const loaded = new Promise((r) => (H["Page.loadEventFired"] = r)); await send("Page.navigate", { url: page }); await loaded;
 if (!process.env.NOJS) for (let i = 0; i < 50; i++) { if (await ev("!!(window.__X&&__X.ready)")) break; await sleep(100); }
-const info = process.env.NOJS ? {} : await ev("({total: __X.total, scenes: __X.scenes.map(s=>[s.app, +s.t0.toFixed(2), +s.end.toFixed(2)]), end: __X.end})");
+const info = process.env.NOJS ? {} : await ev("({site: (r=>[r.x,r.y,r.width,r.height].map(Math.round))(document.querySelector('.site').getBoundingClientRect()), total: __X.total, scenes: __X.scenes.map(s=>[s.app, +s.t0.toFixed(2), +s.end.toFixed(2)]), end: __X.end})");
 const isPage = list.startsWith("page:"); const vals = (isPage ? list.slice(5) : list).split(",").map(Number);
 for (const v of vals) {
   if (isPage) await ev(`scrollTo(0, ${v})`); else await ev(`scrollTo(0, __X.scrollFor(${v}))`);

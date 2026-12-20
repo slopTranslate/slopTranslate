@@ -42,6 +42,9 @@ refs += re.findall(r'"(assets/[^"]+)"', open(os.path.join(here, 'x.js')).read())
 missing = [r for r in refs if not r.startswith('data:') and not os.path.exists(os.path.join(dist, r))]
 if missing:
     sys.exit(f'prelaunch: missing assets: {missing}')
+# lab/ (option builds, the detector fixtures, recordings) never ships
+if any(os.path.exists(os.path.join(dist, d)) for d in ['lab', 'fixtures']):
+    sys.exit('prelaunch: lab files leaked into dist')
 open(os.path.join(dist, 'index.html'), 'w').write(s)
 css = open(os.path.join(dist, 'style.css')).read()
 # filter, not opacity: the story's end frame animates the buttons' opacity

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskFlow, after</title>
+<style>
+/* fixture:after  AFTER: the translated prompt, followed. One typeface, one accent, a 12-column grid, a real product glimpse. */
+@font-face { font-family: "Schibsted Grotesk"; src: url("../../vendor/SchibstedGrotesk.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+.clean { --ink: #f3f2ee; --ink-2: #a5a49e; --ink-3: #8a8983; --rule: #232325; --signal: #ff6b2c;
+  font-family: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif; color: var(--ink); padding: 18px 32px 0; text-align: left; opacity: 0; }
+.clean [data-k] { display: inline-block; }
+.clean h1, .clean p { margin: 0; font-family: inherit; font-variation-settings: normal; }
+.clean .nav-c { display: flex; align-items: center; font-size: 13px; color: var(--ink-2); }
+.clean .nav-c b { margin-right: auto; font-size: 15px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
+.clean .nav-c span { display: flex; gap: 22px; }
+.clean .h-c { display: block; width: max-content; margin-top: 52px; font-size: 54px; font-weight: 600; line-height: .96; letter-spacing: -.04em; }
+.clean .s-c { display: block; width: fit-content; max-width: 36ch; margin-top: 18px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.clean .bt-c { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 10px; margin-top: 28px; }
+.clean .b-c { grid-column: span 2; display: flex; align-items: center; justify-content: center; padding: 9px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 500; position: relative; overflow: hidden; }
+.clean .b1c { background: var(--ink); color: #0c0c0d; }
+.clean .b1c .acc { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 9px 16px; background: var(--signal); color: #1a0a02; opacity: 0; }
+.clean .b-c em { position: relative; font-style: normal; }
+.clean .b2c { border: 1px solid #3b3b3e; color: var(--ink); }
+.clean .list { position: relative; margin-top: 44px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.clean .frm { position: absolute; inset: 0; border: 1px solid var(--rule); border-bottom: 0; border-radius: 10px 10px 0 0; }
+.clean .lh { display: flex; gap: 12px; padding: 10px 14px; font-size: 12px; color: var(--ink-3); border-bottom: 1px solid var(--rule); }
+.clean .lh b { font-weight: 500; color: var(--ink); } .clean .lh em { margin-left: auto; font-style: normal; }
+.clean .tr { display: grid; grid-template-columns: 58px 14px 1fr 24px 52px; align-items: center; column-gap: 14px; padding: 11px 14px; border-bottom: 1px solid var(--rule); }
+.clean .id, .clean .dt { color: var(--ink-3); } .clean .dt { text-align: right; }
+.clean .st { width: 14px; height: 14px; color: #6c6b66; } .clean .st.on { color: var(--signal); }
+.clean .as { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #262628; color: #cfcec8; font-size: 11px; font-weight: 600; }
+@media (max-width: 700px) {
+  .clean { padding: 14px 18px 0; } .clean .nav-c span a:nth-child(-n+2) { display: none; } .clean .nav-c span { gap: 16px; }
+  .clean .h-c { margin-top: 30px; font-size: 38px; } .clean .s-c { margin-top: 12px; font-size: 13px; }
+  .clean .bt-c { margin-top: 20px; } .clean .b-c { grid-column: span 6; padding: 8px 12px; font-size: 13px; }
+  .clean .list { margin-top: 28px; } .clean .lh { padding: 8px 10px; }
+  .clean .tr { grid-template-columns: 50px 14px 1fr 24px; column-gap: 10px; padding: 8px 10px; } .clean .dt { display: none; }
+}
+.clean, .clean .acc { opacity: 1; }
+
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #151515; }
+.site { position: relative; width: 786px; height: 586px; overflow: hidden; border-radius: 10px; background: #0c0c0d; }
+.site > * { position: absolute; inset: 0; }
+</style></head>
+<body><main class="site"><div class="clean"><div class="nav-c"><b data-k="n">TaskFlow</b><span data-k="l"><a>Product</a><a>Pricing</a><a>Changelog</a><a>Sign in</a></span></div><h1 data-k="h" class="h-c">Plan the work.<br>Ship it.</h1><p data-k="s" class="s-c">One quiet list for what your team ships this week: owners, dates, status. Nothing else.</p><div class="bt-c"><span data-k="b1" class="b-c b1c"><em>Get started</em><i class="acc"><em>Get started</em></i></span><span data-k="b2" class="b-c b2c">Watch demo</span></div><div class="list"><i class="fin frm"></i><div class="fin lh"><b>Cycle 14</b><span>Dec 16–22</span><em>12 open</em></div><div data-k="r1" class="tr"><span class="id">TF‑128</span><svg class="st on" viewBox="0 0 14 14" aria-label="In progress"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 3.6a3.4 3.4 0 0 1 0 6.8z" fill="currentColor"/></svg><span class="tt">Ship the onboarding checklist</span><span class="as">AK</span><span class="dt">Dec 22</span></div><div data-k="r2" class="tr"><span class="id">TF‑131</span><svg class="st" viewBox="0 0 14 14" aria-label="Todo"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="tt">Invite email breaks in Safari</span><span class="as">MR</span><span class="dt">Dec 23</span></div><div data-k="r3" class="tr"><span class="id">TF‑117</span><svg class="st" viewBox="0 0 14 14" aria-label="Done"><circle cx="7" cy="7" r="6.4" fill="currentColor"/><path d="M4.4 7.2l1.8 1.8 3.4-3.6" fill="none" stroke="#0c0c0d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tt">Rewrite the pricing page</span><span class="as">JL</span><span class="dt">Dec 19</span></div><div class="tr fin"><span class="id">TF‑140</span><svg class="st" viewBox="0 0 14 14" aria-label="Todo"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="tt">Empty state for new projects</span><span class="as">SN</span><span class="dt">Jan 06</span></div></div></div></main></body></html>

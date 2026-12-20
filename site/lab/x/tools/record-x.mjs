@@ -1,12 +1,13 @@
 // Records one lab option in headless Chrome via the CDP screencast, then encodes an MP4 whose frame timing
 // follows the real screencast timestamps (so any jank shows). Usage:
+// PAGE=<path/to/index.html> picks the page (default: ../index.html), e.g. PAGE=site/index.html for the live site.
 //   node record-x.mjs <desktop|phone> <out.mp4> <scratchDir>
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs"; import path from "node:path"; import url from "node:url";
 
 const [dev, outMp4, scratch] = process.argv.slice(2); const opt = "x";
 const here = path.dirname(url.fileURLToPath(import.meta.url));
-const page = url.pathToFileURL(path.join(here, "..", "index.html")).href + "?noauto" + (process.env.QS || "");
+const page = url.pathToFileURL(process.env.PAGE ? path.resolve(process.env.PAGE) : path.join(here, "..", "index.html")).href + "?noauto" + (process.env.QS || "");
 const V = dev === "phone" ? { w: 390, h: 844, dsf: 2, mobile: true } : { w: 1440, h: 900, dsf: 1, mobile: false };
 const prof = path.join(scratch, `prof-${opt}-${dev}`), frames = path.join(scratch, `frames-${opt}-${dev}`);
 fs.rmSync(prof, { recursive: true, force: true }); fs.rmSync(frames, { recursive: true, force: true });
