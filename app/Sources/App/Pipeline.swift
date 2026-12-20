@@ -86,7 +86,7 @@ struct Pipeline {
                                      secondIssues: secondIssues, secondCut: second.cutOff) {
                     pick = second
                     out.guardFinal = secondIssues
-                    out.servedBy = second.servedBy
+                    if second.endpoint != first.endpoint { out.servedBy = second.servedBy }
                 }
             } else {
                 Log.info("guard retry failed, keeping the first answer")

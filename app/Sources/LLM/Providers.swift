@@ -17,18 +17,20 @@ enum ProviderID: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    /// Short line under the name in the picker.
+    /// Short line under the name in the picker (replaced by "key saved" once there is one).
     var blurb: String {
         switch self {
-        case .cerebras: "fastest, free tier"
-        case .groq: "fast, free tier"
+        case .cerebras: "fastest"
+        case .groq: "fast, free"
         case .openrouter: "many models"
-        case .openai: "your OpenAI key"
-        case .ollama: "local, no key"
-        case .lmstudio: "local, no key"
-        case .custom: "any OpenAI-style API"
+        case .openai: "gpt-5.4 mini"
+        case .ollama, .lmstudio: "local"
+        case .custom: "your server"
         }
     }
+
+    /// Picker order: hosted, local, custom last. (`allCases` order is the failover order.)
+    static let pickerOrder: [ProviderID] = [.cerebras, .groq, .openrouter, .openai, .ollama, .lmstudio, .custom]
 
     var defaultBaseURL: String {
         switch self {

@@ -77,6 +77,12 @@ struct SettingsView: View {
                         Text("cancels.").foregroundStyle(Ink.tertiary)
                     }
                     .font(Ink.text(13))
+                    HStack(spacing: 6) {
+                        Keycap(label: settings.hotkey == .fn ? "fn" : "⌥", size: 10)
+                        Keycap(label: "z", size: 10)
+                        Text("within 10 s puts back your own words.").foregroundStyle(Ink.tertiary)
+                    }
+                    .font(Ink.text(13))
                     if settings.hotkey == .fn && !globeOK {
                         HStack(spacing: 12) {
                             Text("The Globe key also opens emoji or switches input.")
@@ -98,7 +104,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             labeled("Provider") {
                                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
-                                    ForEach(ProviderID.allCases) { p in providerTile(p) }
+                                    ForEach(ProviderID.pickerOrder) { p in providerTile(p) }
                                 }
                             }
                             if settings.provider == .cerebras {
@@ -252,17 +258,10 @@ struct SettingsView: View {
     }
 
     /// Same tile language as the hotkey tiles: hairline card, wash + ink border when picked.
-    private func choiceTile(title: String, detail: String, on: Bool, dot: Bool? = nil, action: @escaping () -> Void) -> some View {
+    private func choiceTile(title: String, detail: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button { withAnimation(Ink.quick) { action() } } label: {
             VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 5) {
-                    Text(title).font(Ink.text(12, .medium)).foregroundStyle(Ink.ink).lineLimit(1)
-                    if let dot {
-                        Circle().fill(dot ? Ink.ink : Color.clear)
-                            .overlay(Circle().strokeBorder(Ink.tertiary, lineWidth: dot ? 0 : 1))
-                            .frame(width: 5, height: 5)
-                    }
-                }
+                Text(title).font(Ink.text(12, .medium)).foregroundStyle(Ink.ink).lineLimit(1)
                 Text(detail).font(Ink.text(10)).foregroundStyle(Ink.tertiary).lineLimit(1)
             }
             .padding(.horizontal, 9)
@@ -277,8 +276,8 @@ struct SettingsView: View {
 
     private func providerTile(_ p: ProviderID) -> some View {
         _ = keyTick
-        let ready = p.isLocal ? nil : Optional(KeyStore.hasKey(p))  // filled dot = key saved
-        return choiceTile(title: p.name, detail: p.blurb, on: settings.provider == p, dot: ready) {
+        let detail = !p.isLocal && KeyStore.hasKey(p) ? "key saved" : p.blurb
+        return choiceTile(title: p.name, detail: detail, on: settings.provider == p) {
             settings.provider = p
             testResult = ""
             localModels = nil
