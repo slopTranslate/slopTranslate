@@ -1,7 +1,4 @@
-<p align="center">
-  <img src="brand/wordmark.svg#gh-light-mode-only" alt="slopTranslate" width="420">
-  <img src="brand/wordmark-white.svg#gh-dark-mode-only" alt="slopTranslate" width="420">
-</p>
+<p align="center"><img src="docs/banner.png" alt="slopTranslate" width="720"></p>
 
 <h3 align="center">You write the slop. We do the rest.</h3>
 
