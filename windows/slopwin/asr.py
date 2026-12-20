@@ -71,7 +71,7 @@ class CloudPushToTalk:
     The vocabulary prompt nudges Whisper towards the names people say to coding and media tools.
     """
     URL = "https://api.groq.com/openai/v1/audio/transcriptions"
-    VOCAB = ("Claude Code, Cursor, Codex, Claude, ChatGPT, Midjourney, Suno, Roblox, Luau, subagents, "
+    VOCAB = ("Claude Code, Cursor, Codex, Claude, ChatGPT, Groq, Gemini, Midjourney, Suno, Roblox, Luau, subagents, "
              "repo, git, commit, PR, API, CLI, React, Tailwind, Next.js, TypeScript, Python, Rust.")
 
     def __init__(self, key, model="whisper-large-v3-turbo", language="en"):
