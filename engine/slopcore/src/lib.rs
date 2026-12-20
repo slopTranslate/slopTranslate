@@ -194,7 +194,16 @@ pub fn override_dir() -> Option<PathBuf> {
     if let Ok(d) = std::env::var("SLOPTRANSLATE_PACKS_DIR") {
         return if d.is_empty() { None } else { Some(PathBuf::from(d)) };
     }
-    std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config/sloptranslate/packs"))
+    home_dir().map(|h| h.join(".config/sloptranslate/packs"))
+}
+
+/// The home folder: `$HOME`, else `%USERPROFILE%` (Windows sets no HOME outside Git Bash).
+pub fn home_dir() -> Option<PathBuf> {
+    ["HOME", "USERPROFILE"]
+        .iter()
+        .filter_map(|k| std::env::var_os(k))
+        .find(|v| !v.is_empty())
+        .map(PathBuf::from)
 }
 
 static CACHE: Mutex<Option<(Option<PathBuf>, pack::DirSig, Arc<PackSet>)>> = Mutex::new(None);

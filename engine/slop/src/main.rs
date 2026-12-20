@@ -103,7 +103,7 @@ fn terminal_bundle() -> (&'static str, &'static str) {
 /// Walk up from cwd to a project root; derive stack hints from its manifest files.
 fn detect_project() -> Option<(PathBuf, Vec<String>)> {
     const MARKERS: &[&str] = &["package.json", "Cargo.toml", "pyproject.toml", "go.mod", "project.godot", "Package.swift", ".git"];
-    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let home = slopcore::home_dir();
     let mut dir = std::env::current_dir().ok()?;
     loop {
         if Some(&dir) == home.as_ref() {
@@ -150,7 +150,7 @@ fn read_key() -> String {
             return k.trim().to_string();
         }
     }
-    let path = std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config/sloptranslate/key"));
+    let path = slopcore::home_dir().map(|h| h.join(".config/sloptranslate/key"));
     match path.and_then(|p| std::fs::read_to_string(p).ok()) {
         Some(k) if !k.trim().is_empty() => k.trim().to_string(),
         _ => die("no API key: set SLOP_API_KEY or write it to ~/.config/sloptranslate/key"),
