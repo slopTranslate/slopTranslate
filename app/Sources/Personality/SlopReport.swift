@@ -156,6 +156,8 @@ extension StruckText {
 struct SlopReportView: View {
     @ObservedObject private var store = HistoryStore.shared
     var previewStats: SlopStats? = nil
+    /// Card scale. The main window fits it to the pane's height; nil = the standalone window (0.8, fixed size).
+    var fit: CGFloat? = nil
     @State private var copied = false
     @State private var anchor = ShareAnchor.Holder()
 
@@ -165,23 +167,25 @@ struct SlopReportView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            let scale = fit ?? Self.scale
             SlopReportCard(stats: stats)
-                .scaleEffect(Self.scale)
-                .frame(width: SlopReportCard.size.width * Self.scale, height: SlopReportCard.size.height * Self.scale)
+                .scaleEffect(scale)
+                .frame(width: SlopReportCard.size.width * scale, height: SlopReportCard.size.height * scale)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Ink.hairline, lineWidth: 1))
                 .shadow(color: .black.opacity(0.18), radius: 16, y: 6)
-                .padding(.top, 44)
+                .padding(.top, fit == nil ? 44 : 0)
             HStack(spacing: 10) {
                 Button("Save…") { save() }.buttonStyle(InkButtonStyle())
                 Button(copied ? "Copied" : "Copy") { copy() }.buttonStyle(InkButtonStyle(prominent: false))
                 Button("Share") { share() }.buttonStyle(InkButtonStyle(prominent: false))
                     .background(ShareAnchor(holder: anchor))
             }
-            .padding(.top, 24)
+            .padding(.top, fit == nil ? 24 : 20)
             Spacer(minLength: 0)
         }
-        .frame(width: Self.windowSize.width, height: Self.windowSize.height)
+        .frame(width: fit == nil ? Self.windowSize.width : nil, height: fit == nil ? Self.windowSize.height : nil)
+        .frame(maxWidth: .infinity)
         .background(Ink.surface)
     }
 

@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             PillModel.hintPending = true
             self.windows.shrinkAway(.onboarding, toward: self.statusBar.iconFrame) { self.pill.showHint() }
         }
+        windows.installMainMenu()
         controller.prepareAudio()
 
         hotkey.choice = Settings.shared.hotkey
@@ -90,4 +91,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func openSettingsWindow() { windows.show(.settings) }
+
+    /// Dock icon clicked (it only shows while the main window is open), or the app opened again from Finder.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !windows.isHubOpen { windows.show(.main(nil)) }
+        return true
+    }
 }

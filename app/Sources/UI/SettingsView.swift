@@ -16,6 +16,9 @@ struct SettingsView: View {
     @State private var localModels: [String]? = nil
     @State private var probing = false
     var previewEditing = false
+    /// nil = the standalone all-in-one scroll; a page = one group inside the main window.
+    var page: SettingsPage? = nil
+    var previewStreamerUnlocked: Bool? = nil
 
     private var provider: String { settings.provider.name }
     private var hasKey: Bool { _ = keyTick; return settings.provider.isLocal || KeyStore.hasKey(settings.provider) }
@@ -63,175 +66,258 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Settings").inkHeading(24).padding(.bottom, 16)
-
-                section("Hold to talk") {
-                    HStack(spacing: 8) {
-                        ForEach(HotkeyChoice.allCases) { choice in hotkeyTile(choice) }
-                    }
-                    HStack(spacing: 6) {
-                        Text("Let go to paste.").foregroundStyle(Ink.secondary)
-                        Text("Add").foregroundStyle(Ink.tertiary)
-                        Keycap(label: "ctrl", size: 10)
-                        Text("for raw words,").foregroundStyle(Ink.tertiary)
-                        Keycap(label: "esc", size: 10)
-                        Text("cancels.").foregroundStyle(Ink.tertiary)
-                    }
-                    .font(Ink.text(13))
-                    HStack(spacing: 6) {
-                        Keycap(label: settings.hotkey == .fn ? "fn" : "⌥", size: 10)
-                        Keycap(label: "z", size: 10)
-                        Text("within 10 s puts back your own words.").foregroundStyle(Ink.tertiary)
-                    }
-                    .font(Ink.text(13))
-                    if settings.hotkey == .fn && !globeOK {
-                        HStack(spacing: 12) {
-                            Text("The Globe key also opens emoji or switches input.")
-                                .font(Ink.text(13)).foregroundStyle(Ink.secondary)
-                            Spacer(minLength: 8)
-                            Button("Turn off Globe shortcut") { GlobeKeySetting.setDoNothing(); globeOK = GlobeKeySetting.isDoNothing }
-                                .buttonStyle(InkButtonStyle(prominent: false, compact: true))
-                        }
-                    }
-                }
-
-                section("Mode") {
-                    ModeSwitch(mode: $settings.mode)
-                }
-
-                section("Model") {
-                    modelRow
-                    if editingModel {
-                        VStack(alignment: .leading, spacing: 10) {
-                            labeled("Provider") {
-                                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
-                                    ForEach(ProviderID.pickerOrder) { p in providerTile(p) }
-                                }
-                            }
-                            if settings.provider == .cerebras {
-                                labeled("Tier") {
-                                    HStack(spacing: 6) { ForEach(CerebrasTier.allCases) { tierTile($0) } }
-                                }
-                            }
-                            if !settings.provider.isLocal {
-                                labeled("API key") {
-                                    HStack(spacing: 8) {
-                                        InkField(placeholder: hasKey ? "Paste a key to replace it" : "Paste your \(provider) key",
-                                                 text: $key, secure: true, onSubmit: saveKey)
-                                        Button("Save", action: saveKey)
-                                            .buttonStyle(InkButtonStyle(prominent: !key.isEmpty, compact: true))
-                                            .disabled(key.isEmpty)
-                                    }
-                                }
-                            }
-                            labeled("Base URL") {
-                                InkField(placeholder: settings.provider.defaultBaseURL.isEmpty ? "https://…/v1" : settings.provider.defaultBaseURL,
-                                         text: urlBinding(settings.provider))
-                            }
-                            labeled("Model") {
-                                HStack(spacing: 8) {
-                                    InkField(placeholder: settings.provider == .cerebras ? settings.cerebrasTier.model : settings.provider.modelPlaceholder,
-                                             text: modelBinding(settings.provider))
-                                    if settings.provider.isLocal {
-                                        Button(probing ? "Looking…" : "Find", action: probeLocal)
-                                            .buttonStyle(InkButtonStyle(prominent: false, compact: true))
-                                            .disabled(probing)
-                                    }
-                                }
-                            }
-                            if settings.provider.isLocal, let models = localModels {
-                                Text(models.isEmpty ? "\(provider) isn't running at \(settings.baseURL)."
-                                                    : "Running · \(models.prefix(4).joined(separator: ", "))\(models.count > 4 ? " …" : "")")
-                                    .font(Ink.text(12)).foregroundStyle(Ink.secondary).lineLimit(2)
-                                    .padding(.leading, 76)
-                            }
-                            HStack(spacing: 12) {
-                                Color.clear.frame(width: 64, height: 1)
-                                Button(testing ? "Testing…" : "Test connection", action: test)
-                                    .buttonStyle(InkButtonStyle(prominent: false, compact: true))
-                                    .disabled(testing)
-                                Text(testResult).font(Ink.text(13)).foregroundStyle(Ink.secondary).lineLimit(2)
-                                Spacer(minLength: 0)
-                                if settings.provider != .cerebras || settings.baseURL != Settings.defaultBaseURL || settings.hasCustomModel(.cerebras) {
-                                    Button("Reset to Cerebras") {
-                                        settings.setBaseURL("", for: .cerebras)
-                                        settings.setModel("", for: .cerebras)
-                                        settings.provider = .cerebras
-                                        testResult = ""
-                                    }
-                                    .buttonStyle(.plain).font(Ink.text(13)).foregroundStyle(Ink.secondary)
-                                }
-                            }
-                            HStack(alignment: .top) {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("Fail over when busy").font(Ink.text(13)).foregroundStyle(Ink.ink)
-                                    Text(failoverNames.isEmpty
-                                         ? "Add a second key (Groq is free) and a rate limit never costs you a prompt."
-                                         : "On a rate limit or outage, tries \(failoverNames.joined(separator: ", ")).")
-                                        .font(Ink.text(12)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
-                                }
-                                Spacer(minLength: 16)
-                                InkSwitch(isOn: $settings.failover)
-                            }
-                            .padding(.leading, 76)
-                            if !settings.provider.isLocal {
-                                Text("Key stored in \(Text(keyPath).font(Ink.mono(12)))")
-                                    .font(Ink.text(13)).foregroundStyle(Ink.tertiary)
-                                    .padding(.leading, 76)
-                            }
-                        }
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                    }
-                }
-
-                section("General", last: true) {
-                    HStack {
-                        Text("Launch at login").font(Ink.text(13)).foregroundStyle(Ink.ink)
-                        Spacer()
-                        InkSwitch(isOn: $launchAtLogin)
-                    }
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Read project files").font(Ink.text(13)).foregroundStyle(Ink.ink)
-                            Text("Looks at a project's settings files for better context. macOS will ask for file access. Off by default.")
-                                .font(Ink.text(12)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 16)
-                        InkSwitch(isOn: $settings.readProjectFiles)
-                    }
-                    if Personality.streamerUnlocked {
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Streamer mode").font(Ink.text(13)).foregroundStyle(Ink.ink)
-                                Text("A window OBS can capture: what you said next to what the AI got.")
-                                    .font(Ink.text(12)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
-                            }
-                            Spacer(minLength: 16)
-                            InkSwitch(isOn: $streamerOn)
-                        }
+                if let page {
+                    pageContent(page)
+                } else {
+                    Text("Settings").inkHeading(24).padding(.bottom, 16)
+                    talkSection
+                    modeSection
+                    modelSection
+                    section("General", last: true) {
+                        launchRow
+                        projectFilesRow
+                        if streamerUnlocked { streamerRow }
                     }
                 }
             }
             .padding(.horizontal, 32)
-            .padding(.top, 40)
+            .padding(.top, page == nil ? 40 : 0)
             .padding(.bottom, 32)
         }
-        .scrollIndicators(.never)
-        .frame(width: 520, height: 640)
+        .scrollIndicators(page == nil ? .never : .automatic)
+        .frame(width: page == nil ? 520 : nil, height: page == nil ? 640 : nil)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Ink.surface)
         .onChange(of: streamerOn) { _, on in on ? StreamerOverlay.shared.show() : StreamerOverlay.shared.hide() }
         .onChange(of: launchAtLogin) { _, on in
             do { on ? try SMAppService.mainApp.register() : try SMAppService.mainApp.unregister() }
             catch { launchAtLogin = !on }
         }
-        .onAppear { if previewEditing { editingModel = true } }
+        .onAppear {
+            // On its own page the model editor is the whole point, so it opens expanded.
+            if previewEditing || page == .model { editingModel = true }
+            // The menu bar can toggle Streamer mode while this view lives in the main window: re-read it.
+            if previewStreamerUnlocked == nil { streamerOn = Personality.streamerOn }
+        }
+    }
+
+    /// One Settings page inside the main window (the window draws the "Settings" heading and the page strip).
+    @ViewBuilder private func pageContent(_ page: SettingsPage) -> some View {
+        switch page {
+        case .shortcut:
+            talkSection
+            modeSection
+        case .model:
+            modelSection
+        case .privacy:
+            section("", last: true) {
+                projectFilesRow
+                infoRow("History", "Kept on this Mac only.", path: "~/Library/Application Support/slopTranslate/history.json")
+                infoRow("API keys", "Plain files only your user can read.", path: "~/.config/sloptranslate/")
+                infoRow("Speech", "Turned into text by macOS. Only the text goes to your model.", path: nil)
+            }
+        case .personality:
+            section("", last: true) {
+                if streamerUnlocked {
+                    streamerRow
+                } else {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Streamer mode").font(Ink.text(13)).foregroundStyle(Ink.tertiary)
+                            Text("Locked. It unlocks when you say the right words.")
+                                .font(Ink.text(12)).foregroundStyle(Ink.tertiary).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 16)
+                        Image(systemName: "lock").font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.tertiary)
+                            .frame(width: 36, height: 20)
+                    }
+                }
+            }
+        case .general:
+            section("", last: true) {
+                launchRow
+                infoRow("Version", Self.version, path: nil)
+            }
+        }
+    }
+
+    private var streamerUnlocked: Bool { previewStreamerUnlocked ?? Personality.streamerUnlocked }
+    static var version: String {
+        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        return v.map { "slopTranslate \($0)" } ?? "slopTranslate (dev build)"
+    }
+
+    private func infoRow(_ label: String, _ value: String, path: String?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(label).font(Ink.text(13)).foregroundStyle(Ink.tertiary).frame(width: 64, alignment: .leading)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(value).font(Ink.text(13)).foregroundStyle(Ink.ink).fixedSize(horizontal: false, vertical: true)
+                if let path { Text(path).font(Ink.mono(11)).foregroundStyle(Ink.tertiary).textSelection(.enabled) }
+            }
+        }
+    }
+
+    private var talkSection: some View {
+        section("Hold to talk") {
+            HStack(spacing: 8) {
+                ForEach(HotkeyChoice.allCases) { choice in hotkeyTile(choice) }
+            }
+            HStack(spacing: 6) {
+                Text("Let go to paste.").foregroundStyle(Ink.secondary)
+                Text("Add").foregroundStyle(Ink.tertiary)
+                Keycap(label: "ctrl", size: 10)
+                Text("for raw words,").foregroundStyle(Ink.tertiary)
+                Keycap(label: "esc", size: 10)
+                Text("cancels.").foregroundStyle(Ink.tertiary)
+            }
+            .font(Ink.text(13))
+            HStack(spacing: 6) {
+                Keycap(label: settings.hotkey == .fn ? "fn" : "⌥", size: 10)
+                Keycap(label: "z", size: 10)
+                Text("within 10 s puts back your own words.").foregroundStyle(Ink.tertiary)
+            }
+            .font(Ink.text(13))
+            if settings.hotkey == .fn && !globeOK {
+                HStack(spacing: 12) {
+                    Text("The Globe key also opens emoji or switches input.")
+                        .font(Ink.text(13)).foregroundStyle(Ink.secondary)
+                    Spacer(minLength: 8)
+                    Button("Turn off Globe shortcut") { GlobeKeySetting.setDoNothing(); globeOK = GlobeKeySetting.isDoNothing }
+                        .buttonStyle(InkButtonStyle(prominent: false, compact: true))
+                }
+            }
+        }
+    }
+
+    private var modeSection: some View {
+        section("Mode") { ModeSwitch(mode: $settings.mode) }
+    }
+
+    private var modelSection: some View {
+        section(page == nil ? "Model" : "") {
+            modelRow
+            if editingModel {
+                VStack(alignment: .leading, spacing: 10) {
+                    labeled("Provider") {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
+                            ForEach(ProviderID.pickerOrder) { p in providerTile(p) }
+                        }
+                    }
+                    if settings.provider == .cerebras {
+                        labeled("Tier") {
+                            HStack(spacing: 6) { ForEach(CerebrasTier.allCases) { tierTile($0) } }
+                        }
+                    }
+                    if !settings.provider.isLocal {
+                        labeled("API key") {
+                            HStack(spacing: 8) {
+                                InkField(placeholder: hasKey ? "Paste a key to replace it" : "Paste your \(provider) key",
+                                         text: $key, secure: true, onSubmit: saveKey)
+                                Button("Save", action: saveKey)
+                                    .buttonStyle(InkButtonStyle(prominent: !key.isEmpty, compact: true))
+                                    .disabled(key.isEmpty)
+                            }
+                        }
+                    }
+                    labeled("Base URL") {
+                        InkField(placeholder: settings.provider.defaultBaseURL.isEmpty ? "https://…/v1" : settings.provider.defaultBaseURL,
+                                 text: urlBinding(settings.provider))
+                    }
+                    labeled("Model") {
+                        HStack(spacing: 8) {
+                            InkField(placeholder: settings.provider == .cerebras ? settings.cerebrasTier.model : settings.provider.modelPlaceholder,
+                                     text: modelBinding(settings.provider))
+                            if settings.provider.isLocal {
+                                Button(probing ? "Looking…" : "Find", action: probeLocal)
+                                    .buttonStyle(InkButtonStyle(prominent: false, compact: true))
+                                    .disabled(probing)
+                            }
+                        }
+                    }
+                    if settings.provider.isLocal, let models = localModels {
+                        Text(models.isEmpty ? "\(provider) isn't running at \(settings.baseURL)."
+                                            : "Running · \(models.prefix(4).joined(separator: ", "))\(models.count > 4 ? " …" : "")")
+                            .font(Ink.text(12)).foregroundStyle(Ink.secondary).lineLimit(2)
+                            .padding(.leading, 76)
+                    }
+                    HStack(spacing: 12) {
+                        Color.clear.frame(width: 64, height: 1)
+                        Button(testing ? "Testing…" : "Test connection", action: test)
+                            .buttonStyle(InkButtonStyle(prominent: false, compact: true))
+                            .disabled(testing)
+                        Text(testResult).font(Ink.text(13)).foregroundStyle(Ink.secondary).lineLimit(2)
+                        Spacer(minLength: 0)
+                        if settings.provider != .cerebras || settings.baseURL != Settings.defaultBaseURL || settings.hasCustomModel(.cerebras) {
+                            Button("Reset to Cerebras") {
+                                settings.setBaseURL("", for: .cerebras)
+                                settings.setModel("", for: .cerebras)
+                                settings.provider = .cerebras
+                                testResult = ""
+                            }
+                            .buttonStyle(.plain).font(Ink.text(13)).foregroundStyle(Ink.secondary)
+                        }
+                    }
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Fail over when busy").font(Ink.text(13)).foregroundStyle(Ink.ink)
+                            Text(failoverNames.isEmpty
+                                 ? "Add a second key (Groq is free) and a rate limit never costs you a prompt."
+                                 : "On a rate limit or outage, tries \(failoverNames.joined(separator: ", ")).")
+                                .font(Ink.text(12)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 16)
+                        InkSwitch(isOn: $settings.failover)
+                    }
+                    .padding(.leading, 76)
+                    if !settings.provider.isLocal {
+                        Text("Key stored in \(Text(keyPath).font(Ink.mono(12)))")
+                            .font(Ink.text(13)).foregroundStyle(Ink.tertiary)
+                            .padding(.leading, 76)
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+    }
+
+    private var launchRow: some View {
+        HStack {
+            Text("Launch at login").font(Ink.text(13)).foregroundStyle(Ink.ink)
+            Spacer()
+            InkSwitch(isOn: $launchAtLogin)
+        }
+    }
+
+    private var projectFilesRow: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Read project files").font(Ink.text(13)).foregroundStyle(Ink.ink)
+                Text("Looks at a project's settings files for better context. macOS will ask for file access. Off by default.")
+                    .font(Ink.text(12)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 16)
+            InkSwitch(isOn: $settings.readProjectFiles)
+        }
+    }
+
+    private var streamerRow: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Streamer mode").font(Ink.text(13)).foregroundStyle(Ink.ink)
+                Text("A window OBS can capture: what you said next to what the AI got.")
+                    .font(Ink.text(12)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 16)
+            InkSwitch(isOn: $streamerOn)
+        }
     }
 
     // MARK: - Pieces
 
     private func section<C: View>(_ title: String, last: Bool = false, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(Ink.text(13, .semibold)).foregroundStyle(Ink.ink)
+            // An empty title: the page strip above already names the group.
+            if !title.isEmpty { Text(title).font(Ink.text(13, .semibold)).foregroundStyle(Ink.ink) }
             VStack(alignment: .leading, spacing: 12) { content() }
         }
         .padding(.vertical, 16)

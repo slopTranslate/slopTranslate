@@ -240,6 +240,44 @@ enum DesignPreview {
         save("onboarding-0-loop-drip", window(OnboardingView(onDone: {}, preview: .init(mic: false, ax: false, hadKey: false),
                                                              loopTime: MorphLoop.dripAt + 0.22),
                                               size: NSSize(width: 640, height: OnboardingView.height), dark: true))
+        // The main window: every tab, both appearances, on sample data (never the real history or defaults).
+        let hubEntries = week
+        func hubData(mic: Bool = true, ax: Bool = true, hasModel: Bool = true, entries: [HistoryEntry]? = nil,
+                     streamer: Bool = true) -> HubData {
+            let es = entries ?? hubEntries
+            return HubData(entries: es, termsLearned: Set(es.flatMap(\.terms)).count, now: now, mic: mic, ax: ax,
+                           hasModel: hasModel, hotkey: .fn, weekStats: SlopStats.week(es, now: now),
+                           streamerUnlocked: streamer, isPreview: true)
+        }
+        func hub(_ name: String, _ tab: HubTab, page: SettingsPage = .shortcut, dark: Bool, data: HubData,
+                 size: NSSize = HubView.size) {
+            let r = HubRouter(defaults: nil)
+            r.tab = tab
+            r.settingsPage = page
+            save(name, window(HubView(router: r, data: data), size: size, dark: dark))
+        }
+        for dark in [true, false] {
+            let sfx = dark ? "dark" : "light"
+            hub("hub-1-home-\(sfx)", .home, dark: dark, data: hubData())
+            hub("hub-2-history-\(sfx)", .history, dark: dark, data: hubData())
+            hub("hub-3-slop-report-\(sfx)", .slopReport, dark: dark, data: hubData())
+            hub("hub-4-settings-shortcut-\(sfx)", .settings, page: .shortcut, dark: dark, data: hubData())
+            hub("hub-5-setup-\(sfx)", .setup, dark: dark, data: hubData(ax: false))
+        }
+        for (k, page) in SettingsPage.allCases.enumerated() where page != .shortcut {
+            hub("hub-4\(Character(UnicodeScalar(UInt8(97 + k))))-settings-\(page.rawValue)-dark", .settings, page: page, dark: true, data: hubData())
+        }
+        hub("hub-4f-settings-personality-locked-light", .settings, page: .personality, dark: false, data: hubData(streamer: false))
+        hub("hub-1b-home-empty-no-key-light", .home, dark: false, data: hubData(hasModel: false, entries: []))
+        hub("hub-1c-home-needs-permissions-dark", .home, dark: true, data: hubData(mic: false, ax: false))
+        hub("hub-5b-setup-all-done-light", .setup, dark: false, data: hubData())
+        hub("hub-6-min-size-settings-model-light", .settings, page: .model, dark: false, data: hubData(), size: HubView.minSize)
+        hub("hub-6b-large-slop-report-dark", .slopReport, dark: true, data: hubData(), size: NSSize(width: 1100, height: 820))
+        do {
+            let r = ImageRenderer(content: AppIcon.view.frame(width: 1024, height: 1024)); r.scale = 0.25
+            save("hub-dock-icon", r.cgImage.flatMap { NSBitmapImageRep(cgImage: $0).representation(using: .png, properties: [:]) })
+        }
+
         // Word spacing: SwiftUI's own line vs the per-word layout the morph uses. They must match.
         do {
             let line = "Make the jump feel tight and responsive, like Celeste. Use"

@@ -1,6 +1,6 @@
 import AppKit
 
-/// Menu bar icon + menu: mode, stats, copy last result, History, Settings, Setup, Quit.
+/// Menu bar icon + menu: open the main window, mode, stats, copy last result, each tab of the main window, Quit.
 @MainActor
 final class StatusBarController: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -27,8 +27,21 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         item.button?.image = MenuBarGlyph.image(recording: on)
     }
 
+    /// Every menu item that opens a window, and where it lands. All of them open the one main window at a tab;
+    /// none opens onboarding (that runs on first launch, or from Setup's "Run setup again").
+    static let windowItems: [(title: String, target: AppWindow, key: String)] = [
+        ("Open slopTranslate", .main(nil), "o"),
+        ("History…", .history, "y"),
+        ("Slop Report…", .slopReport, ""),
+        ("Settings…", .settings, ","),
+        ("Setup & Permissions…", .setup, ""),
+    ]
+    static func target(_ title: String) -> AppWindow? { windowItems.first { $0.title == title }?.target }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        menu.addItem(windowItem("Open slopTranslate"))
+        menu.addItem(.separator())
         if let line = statusLine() { menu.addItem(disabled(line)) }
         let h = HistoryStore.shared
         menu.addItem(disabled("\(h.entries.count) prompts · \(h.termsLearned) terms learned"))
@@ -44,15 +57,15 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         let copy = action("Copy Last Result", #selector(copyLast), "c")
         copy.isEnabled = h.entries.first != nil
         menu.addItem(copy)
-        menu.addItem(action("History…", #selector(history), "y"))
-        menu.addItem(action("Slop Report…", #selector(slopReport), ""))
+        menu.addItem(windowItem("History…"))
+        menu.addItem(windowItem("Slop Report…"))
         if Personality.streamerUnlocked {
             let s = action("Streamer Mode", #selector(toggleStreamer), "")
             s.state = StreamerOverlay.shared.isOn ? .on : .off
             menu.addItem(s)
         }
-        menu.addItem(action("Settings…", #selector(prefs), ","))
-        menu.addItem(action("Setup & Permissions…", #selector(setup), ""))
+        menu.addItem(windowItem("Settings…"))
+        menu.addItem(windowItem("Setup & Permissions…"))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit slopTranslate", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
@@ -80,9 +93,14 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(last.output, forType: .string)
     }
-    @objc private func history() { openWindow?(.history) }
-    @objc private func slopReport() { openWindow?(.slopReport) }
     @objc private func toggleStreamer() { StreamerOverlay.shared.toggle() }
-    @objc private func prefs() { openWindow?(.settings) }
-    @objc private func setup() { openWindow?(.onboarding) }
+    @objc private func openItem(_ sender: NSMenuItem) {
+        if let title = sender.representedObject as? String, let target = Self.target(title) { openWindow?(target) }
+    }
+
+    private func windowItem(_ title: String) -> NSMenuItem {
+        let mi = action(title, #selector(openItem(_:)), Self.windowItems.first { $0.title == title }?.key ?? "")
+        mi.representedObject = title
+        return mi
+    }
 }

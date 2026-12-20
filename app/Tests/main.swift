@@ -231,6 +231,8 @@ let task = Task {
     check(UndoPaste.rangeBeforeCaret(value: field, caret: caret, selectionLength: 3, pasted: pasted) == nil, "  a selection -> no select-back")
     check(UndoPaste.isTerminal("com.apple.Terminal") && !UndoPaste.isTerminal("com.todesktop.230313mzl4w4u92"), "terminals get the copy path")
 
+    await hubChecks()
+
     try? FileManager.default.removeItem(at: tmp)
     UserDefaults.standard.removePersistentDomain(forName: "slopUnitTests")
     print("\n\(passes) passed, \(failures) failed")
