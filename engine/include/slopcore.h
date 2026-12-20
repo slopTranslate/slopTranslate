@@ -58,6 +58,16 @@ char *slop_terms_added(const char *input_json);
  * after the model's answer and paste the revised text. */
 char *slop_check(const char *input_json);
 
+/* Slop score of a transcript (personality features, weekly Slop Report). Pure, well under 1 ms.
+ * Input:  {"said": "yo chat, the sword is so bad bro"}
+ * Output: {"score": 0-100,                   weighted share of words that are slop
+ *          "fillers": {"like": 3, "bro": 1},  normalized phrase -> count (repeats not listed)
+ *          "removed_words": 7,               words covered by spans
+ *          "spans": [{"start": 0, "end": 7, "kind": "audience"}]}
+ * start/end are UTF-8 *character* offsets into said (end exclusive), sorted by start.
+ * kind: filler | restart | repeat | audience | swear | hype | vague (vague counts half). */
+char *slop_score(const char *input_json);
+
 /* Free a string returned above. NULL is a no-op. */
 void slop_free(char *ptr);
 

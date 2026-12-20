@@ -318,6 +318,11 @@ fn guard_checks() {
     assert!(!c("make it pop", "Goal: make it pop.\nDone when: it pops.", "create").ok);
     assert!(!c("make it pop", "You are an expert designer. Make it pop.", "create").ok);
     assert!(!c("make it pop", "Here's the prompt: make it pop.", "create").ok);
+    // voice slips and precision false positives
+    assert!(!c("the hero looks cheap", "Make the hero premium. Let the agent choose the approach.", "create").ok);
+    assert!(!c("the hero looks cheap", "Make the hero premium. Ask you to show a screenshot.", "create").ok);
+    assert!(!intent::wants_precision("make it clear, intuitive, conveys value"));
+    assert!(intent::wants_precision("tune the jump, give me the exact values"));
     // short asks stay short
     let r = c("make it pop", "One. Two. Three. Four. Five.", "create");
     assert!(!r.ok && r.issues.iter().any(|i| i.contains("three sentences")), "{:?}", r.issues);
@@ -406,4 +411,49 @@ fn same_vague_ask_gets_different_vocabulary_per_subject() {
     let common: Vec<&String> = sets[0].iter().filter(|t| sets[1].contains(*t) && sets[2].contains(*t)).collect();
     assert!(common.is_empty(), "a term was injected for every subject: {common:?}");
     assert!(sets[0] != sets[1] && sets[1] != sets[2]);
+    let o = build(said, ctxs[0].clone());
+    assert_eq!(o.hedged, vec!["morph"]);
+    assert!(o.system.contains("Hedged: the user said \"morph\""));
+    assert_eq!(intent::hedged_words("more like linear or something, and kinda like a bounce, you know"), vec!["bounce", "linear"]);
+    assert!(intent::hedged_words("add a morph transition between these two screens").is_empty());
+}
+
+#[test]
+fn slop_score_transcripts() {
+    let s = |t: &str| score::score(t);
+    let streamer = s("yo chat look at this, the sword is so bad bro, like when I hit the guy nothing happens, make it feel like a real game, like actually good, it's so bad");
+    assert!(streamer.score >= 35, "streamer {}: {:?}", streamer.score, streamer.fillers);
+    assert!(streamer.fillers.get("bro") == Some(&1) && streamer.fillers.contains_key("look at this"), "{:?}", streamer.fillers);
+    // "feel like a real game" is a comparison, not filler: exactly two filler likes (+ "like actually")
+    assert_eq!(streamer.fillers.get("like"), Some(&1), "{:?}", streamer.fillers);
+    let clean = s("Add a dark mode toggle to the settings page and remember the choice.");
+    assert!(clean.score <= 3 && clean.spans.is_empty(), "clean {}: {:?}", clean.score, clean.spans);
+    let um = s("um so uh the jump feels, like, super floaty, you know, and the the landing is kinda meh");
+    assert!(um.score >= 30 && um.fillers.get("um") == Some(&1) && um.fillers.get("uh") == Some(&1) && um.fillers.get("like") == Some(&1), "{:?}", um);
+    assert!(um.spans.iter().any(|x| x.kind == "repeat"));
+    let restart = s("make the button blue, no wait, green, the bu- the button on the left");
+    assert!(restart.spans.iter().filter(|x| x.kind == "restart").count() >= 2, "{:?}", restart.spans);
+    let vague = s("make it good or something, I like the colors");
+    let v = vague.spans.iter().filter(|x| x.kind == "vague").count();
+    assert!(v == 2 && !vague.fillers.contains_key("like"), "{:?}", vague);
+    assert!(vague.score > 0 && vague.score < 40);
+    let swear = s("this fucking login is broken again, wtf");
+    assert!(swear.spans.iter().filter(|x| x.kind == "swear").count() == 2 && swear.score >= 20);
+    // char offsets, not bytes: a multi-byte char before the span
+    let u = s("café, um, the menu");
+    let sp = &u.spans[0];
+    let chars: Vec<char> = "café, um, the menu".chars().collect();
+    assert_eq!(chars[sp.start..sp.end].iter().collect::<String>(), "um");
+    // fast, JSON, FFI
+    let t = Instant::now();
+    for _ in 0..100 {
+        let _ = s("yo chat look at this, the sword is so bad bro, like when I hit the guy nothing happens, make it feel like a real game, like actually good, it's so bad");
+    }
+    assert!(t.elapsed().as_micros() / 100 < 1000);
+    assert!(crate::score_json(r#"{"said":"uh hi"}"#).contains("\"score\":50"));
+    let cs = std::ffi::CString::new(r#"{"said":"bro"}"#).unwrap();
+    let r = crate::slop_score(cs.as_ptr());
+    let back = unsafe { std::ffi::CStr::from_ptr(r) }.to_string_lossy().to_string();
+    crate::slop_free(r);
+    assert!(back.contains("\"hype\""), "{back}");
 }

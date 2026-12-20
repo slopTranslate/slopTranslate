@@ -17,6 +17,7 @@ const USAGE: &str = "slop: say it sloppy, get the expert prompt.
 USAGE:
   slop [OPTIONS] [TEXT...]          (reads stdin when TEXT is absent)
   slop eval <cases.jsonl> [--out results.md] [--html page.html] [--models m1,m2:medium] [--mode M] [--delay ms]
+  slop score <TEXT>                  slop score of what was said: {score, fillers, removed_words, spans}
   slop check                         reads JSON lines {said, output, kind, mode} on stdin, prints {ok, issues}
 
 OPTIONS:
@@ -167,6 +168,8 @@ struct Answer {
     first_token_ms: Option<f64>,
     total_ms: f64,
     usage: Option<Value>,
+    /// finish_reason was "length": the answer was cut off.
+    cut_off: bool,
 }
 
 impl Llm {
@@ -215,7 +218,7 @@ impl Llm {
             body["reasoning_effort"] = json!(r);
         } else {
             // models without reasoning control still think out loud: give them room
-            body["max_completion_tokens"] = json!(max_tokens.as_u64().unwrap_or(1200) * 2);
+            body["max_completion_tokens"] = json!(max_tokens.as_u64().unwrap_or(1200) * 3);
         }
         let body = body.to_string();
         // Rate limits (429) and overload (503): honor Retry-After, else back off 2, 4, 8, 16 s. Timing restarts per try.
@@ -269,6 +272,9 @@ impl Llm {
             if v.get("usage").map(|u| !u.is_null()).unwrap_or(false) {
                 ans.usage = Some(v["usage"].clone());
             }
+            if v["choices"][0]["finish_reason"].as_str() == Some("length") {
+                ans.cut_off = true;
+            }
             let d = &v["choices"][0]["delta"];
             for f in ["reasoning", "reasoning_content"] {
                 reasoning_chars += d[f].as_str().map(|x| x.len()).unwrap_or(0);
@@ -319,7 +325,7 @@ fn visible_text(raw: &str) -> String {
             }
             None => {
                 // hold back a partial "<think" tag at the end
-                let keep = (1..=6).find(|k| rest.len() >= *k && "<think>".starts_with(&rest[rest.len() - k..])).unwrap_or(0);
+                let keep = (1..=6).find(|k| rest.len() >= *k && rest.is_char_boundary(rest.len() - k) && "<think>".starts_with(&rest[rest.len() - k..])).unwrap_or(0);
                 out.push_str(&rest[..rest.len() - keep]);
                 return out;
             }
@@ -350,7 +356,10 @@ fn context_text(ctx: &Value) -> String {
 
 fn translate_guarded(client: &Llm, req: &Value, said: &str, ctx: &Value, retry: bool, on_text: impl FnMut(&str)) -> Result<Translated, String> {
     let a = client.stream(req, on_text)?;
-    let first_issues = guard(said, &a.text, req, &context_text(ctx));
+    let mut first_issues = guard(said, &a.text, req, &context_text(ctx));
+    if a.cut_off {
+        first_issues.insert(0, "Your answer was cut off. Write the complete prompt, shorter.".into());
+    }
     let mut t = Translated {
         text: a.text.clone(),
         first_token_ms: a.first_token_ms.unwrap_or(0.0),
@@ -370,6 +379,9 @@ fn translate_guarded(client: &Llm, req: &Value, said: &str, ctx: &Value, retry: 
         let b = client.stream_messages(&messages, &req["max_tokens"], |_| {})?;
         t.retry_ms = b.total_ms;
         t.final_issues = guard(said, &b.text, req, &context_text(ctx));
+        if b.cut_off {
+            t.final_issues.insert(0, "Still cut off.".into());
+        }
         t.text = b.text;
     }
     Ok(t)
@@ -913,6 +925,7 @@ fn main() {
     match args.first().map(|a| a.as_str()) {
         Some("eval") => run_eval(parse_args(&args[1..])),
         Some("check") => run_check(),
+        Some("score") => println!("{}", slopcore::score_json(&json!({"said": args[1..].join(" ")}).to_string())),
         _ => run_translate(parse_args(&args)),
     }
 }

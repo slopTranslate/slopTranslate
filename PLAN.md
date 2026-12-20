@@ -125,3 +125,18 @@ Hosting: static site in `site/` (Vercel or GitHub Pages), domain pointed at it.
 ## Open
 - Later, if needed: paid version (hosted proxy + license keys, pricing).
 - Apple Developer enrollment (user).
+
+
+## Handoff (2026-12-20, end of day 1)
+**State:** app works end to end and the founder dictates with it daily. Running copy: `app/build-ink2` (Ink design, compact 440 pt pill, engine v2 packs, no file access by default). `app/build` is the old copy.
+**Done today:** research x3; Rust engine + packs (brief voice, what-not-how, vocab as menu); engine v2 (request kinds, guard `slop_check`, `slop_score`, memory field, 18 tests); model bake-off (keep gpt-oss-120b low, ~465 ms; qwen-3.8-27b = optional quality mode ~1.1 s); Ink design + review fixes; Unslop/Cracked/Tryhard; new onboarding; compact pill; file reading opt-in + build check. Evidence: `engine/REPORT.md`, `evals/ab-v2.html`, `app/DESIGN-REPORT.md`.
+**Next, in order:**
+1. App wiring for v2: call `slop_check` before paste (one retry), pass `recent` memory, use `slop_score` spans.
+2. Personality: slop drip in the morph, "-N slop" + slop score in pill, History stats, Slop Report card, easter eggs, Streamer mode; tagline "You write the slop. We do the rest." on the onboarding opener.
+3. Providers: Settings menu (Cerebras default, Groq, OpenRouter, OpenAI, Ollama/LM Studio) + automatic failover on rate limit; "Quality" mode on qwen-3.8-27b.
+4. Speech vocab hints, Fn+Z undo to raw words, tap-a-chip explainer.
+5. Fix onboarding demo word spacing; verify shrink-to-menu-bar animation live.
+6. Release: slop test on real builds -> benchmarks, README + demo GIF, LICENSE, DMG, sloptranslate.com (`site/`), public repo. Needs founder: Apple Developer enrollment ($99) for notarization.
+**Open taste picks for the founder:** prompt font in pill (Text vs Mono, recommend Text); done state (one line vs chips, recommend one line); tagline wording.
+**Engine open items:** gpt-oss sometimes says "keep the existing content" on brand-new pages; orchestration eval case overlaps the agents pack example; detection is English-only.
+**Flag:** PR #1 from BatuCani (org branch, 19 files) is open and untouched; founder to confirm that account should have access.

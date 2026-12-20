@@ -51,6 +51,12 @@ pub extern "C" fn slop_check(input_json: *const c_char) -> *mut c_char {
     call(input_json, crate::check_json)
 }
 
+/// Slop score of what was said: {"said"} -> {"score","fillers","removed_words","spans"}.
+#[no_mangle]
+pub extern "C" fn slop_score(input_json: *const c_char) -> *mut c_char {
+    call(input_json, crate::score_json)
+}
+
 /// Free a string returned by this library. NULL is a no-op.
 #[no_mangle]
 pub extern "C" fn slop_free(ptr: *mut c_char) {

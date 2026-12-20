@@ -6,9 +6,10 @@ pub mod guard;
 pub mod intent;
 pub mod pack;
 pub mod router;
+pub mod score;
 
 mod ffi;
-pub use ffi::{slop_build_request, slop_check, slop_free, slop_terms_added};
+pub use ffi::{slop_build_request, slop_check, slop_free, slop_score, slop_terms_added};
 pub use intent::{AntiSlop, Recent, ReqKind};
 
 use pack::{Kind, PackSet};
@@ -55,7 +56,7 @@ impl Mode {
     fn instruction(self) -> &'static str {
         match self {
             Mode::Literal => "Mode: literal. Clean up only: fix grammar and punctuation, remove filler words, false starts and repeats, keep only the final version of self-corrections. Keep the user's own words, order and structure. Do not add expert terms, headings, bullets, requirements or an assumption line. Output the cleaned request.",
-            Mode::Sharpen => "Mode: sharpen (default). Translate vague words into the precise expert terms from the vibe dictionaries where they clearly fit what the user described, and shape the result with the target's skeleton. Keep it as short as the request allows. Never add features or scope.",
+            Mode::Sharpen => "Mode: sharpen (default). Use the vocabulary as a menu where it fits this subject, follow the kind's shape, keep it as short as the request allows, and add no scope.",
             Mode::Expand => "Mode: expand. Everything in sharpen, plus: spell out acceptance criteria, the relevant edge cases and how to verify the result, all strictly inside the scope the user stated. Still no new features. Mark anything you inferred in the assumption line.",
         }
     }
@@ -91,17 +92,19 @@ pub struct BuildInput {
 }
 
 /// Per-request switches that shape the end of the system prompt.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct PromptOpts {
     pub kind: ReqKind,
     pub kind_confident: bool,
     pub precision: bool,
     pub anti_slop: AntiSlop,
+    /// Example words the user hedged ("like morph or something").
+    pub hedged: Vec<String>,
 }
 
 impl Default for PromptOpts {
     fn default() -> Self {
-        PromptOpts { kind: ReqKind::Create, kind_confident: false, precision: false, anti_slop: AntiSlop::None }
+        PromptOpts { kind: ReqKind::Create, kind_confident: false, precision: false, anti_slop: AntiSlop::None, hedged: vec![] }
     }
 }
 
@@ -120,6 +123,9 @@ pub struct BuildOutput {
     pub anti_slop: AntiSlop,
     /// The transcript reads as a follow-up to `recent[..]`: domains stuck, previous request included.
     pub follow_up: bool,
+    /// Example words the user hedged ("like morph or something" -> ["morph"]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hedged: Vec<String>,
     /// Domain scores, for debugging and evals.
     pub scores: Vec<(String, f32)>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -240,10 +246,23 @@ pub fn system_prompt(ps: &PackSet, target: &str, domains: &[String], mode: Mode,
     s.push_str("# This request\n");
     if mode != Mode::Literal {
         s.push_str(&format!(
-            "Kind: {}{}\n",
+            "Kind: {}{}. {}\n",
             o.kind.as_str(),
-            if o.kind_confident { " (detected; if the transcript is clearly another kind, use that kind's shape)" } else { " (a guess; judge the kind yourself)" }
+            if o.kind_confident { " (detected; if the transcript is clearly another kind, use that kind's shape)" } else { " (a guess; judge the kind yourself)" },
+            match o.kind {
+                ReqKind::Fix => "Be precise: the symptom or goal, what to leave alone, one check. Ask for the root cause only when something is broken; a feel tweak gets the feel wanted and the fitting options instead.",
+                ReqKind::Create => "A brief of one to four sentences. Name what stays only when the thing already exists.",
+                ReqKind::Question => "Keep it a question that asks for an explanation. No fixes, refactors or edits.",
+                ReqKind::Message => "Output the message itself, cleaned up and ready to send.",
+                ReqKind::Agent => "Directions for how the agent works. Invent no tasks.",
+            }
         ));
+        if !o.hedged.is_empty() {
+            s.push_str(&format!(
+                "Hedged: the user said {} as an example of what they mean, not as a requirement. Work out the want behind it and name the options that fit this subject. Keep a product name as a reference, but don't make a technique the default.\n",
+                o.hedged.iter().map(|h| format!("\"{h}\"")).collect::<Vec<_>>().join(" and ")
+            ));
+        }
         s.push_str(match o.anti_slop {
             AntiSlop::Explicit => "Anti-slop: the user asked for it not to look generic or AI-made. In one sentence, name 2-4 specific default patterns from the domain's avoid list that fit this request.\n",
             AntiSlop::OpenBuild => "Anti-slop: a new build with the look left open. Add one short sentence naming 2-3 defaults to avoid, from the domain's avoid list.\n",
@@ -487,7 +506,7 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
     }
     let precision = intent::wants_precision(transcript);
     let anti_slop = intent::anti_slop_tier(transcript, kind, input.anti_slop_open_builds.unwrap_or(true));
-    let opts = PromptOpts { kind, kind_confident: confident, precision, anti_slop };
+    let opts = PromptOpts { kind, kind_confident: confident, precision, anti_slop, hedged: intent::hedged_words(transcript) };
     Ok(BuildOutput {
         system: system_prompt(ps, &target, &domains, mode, &opts, &{
             let mut subj = subject_text(transcript, &ctx);
@@ -506,6 +525,7 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
         precision,
         anti_slop,
         follow_up: previous.is_some(),
+        hedged: opts.hedged.clone(),
         scores: scores.into_iter().filter(|(_, s)| *s > 0.0).take(4).map(|(i, s)| (i, (s * 100.0).round() / 100.0)).collect(),
         warnings: ps.warnings.clone(),
     })
@@ -575,6 +595,10 @@ pub fn build_request_json(input: &str) -> String {
             Err(e) => err_json(&e),
         },
     }
+}
+
+pub fn score_json(input: &str) -> String {
+    score::score_json(input)
 }
 
 pub fn check_json(input: &str) -> String {

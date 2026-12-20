@@ -363,6 +363,18 @@ pub fn check(input: &CheckInput) -> CheckOutput {
         }
     }
 
+    if mode != "expand" && (out_l.contains("e.g.") || out_l.contains("e.g ") || out_l.contains("for example,")) {
+        issues.push("Drop the \"e.g.\" or \"for example\" aside; say the options plainly in the sentence.".into());
+    }
+
+    // voice: talk to the tool, never about it
+    const THIRD: &[&str] = &["let the agent", "the agent should", "ask the agent", "ask you to", "let you pick", "let you choose", "let the tool", "the tool should", "ask the tool", "ask for a screenshot"];
+    if kind != "message" {
+        if let Some(p) = THIRD.iter().find(|p| out_l.contains(*p)) {
+            issues.push(format!("Fix the voice (\"{p}\"): talk to the tool as \"you\" in the user's voice, and don't write instructions about the prompt."));
+        }
+    }
+
     // 4. no persona, no preamble, no wrapping
     if PERSONA.iter().any(|p| out_l.contains(p)) || out_l.starts_with("you are ") {
         issues.push("Remove the persona line (\"You are an expert...\"); address the tool directly.".into());

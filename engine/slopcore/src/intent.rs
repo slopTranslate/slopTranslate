@@ -95,7 +95,7 @@ const AGENT_WORDS: &[&str] = &[
 
 const QUESTION_STARTS: &[&str] = &[
     "why", "what", "what's", "whats", "how come", "how do", "how does", "how is", "how can i", "how should", "how would", "is", "are", "does",
-    "did", "should", "which", "where", "when", "who", "explain", "can you explain", "could you explain", "can you tell me", "any idea",
+    "did", "should", "which", "where is", "where does", "where do", "when is", "when does", "when do", "when should", "when will", "who", "explain", "can you explain", "could you explain", "can you tell me", "any idea",
     "is there", "do you think", "would it", "wondering",
 ];
 
@@ -127,17 +127,19 @@ const LOOK_WORDS: &[&str] = &[
 const LIKE_FILLER: &[&str] = &[
     "the", "that", "this", "it", "it's", "you", "just", "really", "kind", "kinda", "sort", "sorta", "something", "some", "um", "uh", "and",
     "so", "i", "i'm", "when", "maybe", "actually", "literally", "a", "an", "if", "to", "he", "she", "they", "we", "make", "not", "there",
-    "what", "how", "is",
+    "what", "how", "is", "jump", "jumps", "go", "goes", "hit", "hits", "when", "where", "make", "do", "does", "have", "has", "get", "gets",
+    "want", "need", "feel", "feels", "look", "looks", "he's", "she's", "they", "was", "were", "click", "move", "moves", "just", "super",
+    "totally", "nothing", "everything", "all", "every", "one", "two", "three", "stuff", "things",
 ];
 
 const EXPLICIT_SLOP: &[&str] = &[
-    "ai slop", "slop", "not generic", "too generic", "generic", "looks generic", "unique", "not template", "template", "templated",
+    "ai slop", "not slop", "looks like slop", "less slop", "sloppy looking", "not generic", "too generic", "generic", "looks generic", "unique", "not template", "template", "templated",
     "looks like a template", "cookie cutter", "cookie-cutter", "looks ai", "looks like ai", "ai-generated", "ai generated", "ai made",
     "vibe coded", "vibecoded", "not boring", "stand out", "original",
 ];
 
 const PRECISION_WORDS: &[&str] = &[
-    "tune", "tuning", "exact", "exactly", "values", "value", "numbers", "number", "how much", "how many", "precise", "precisely", "pixels",
+    "tune", "tuning", "exact", "exactly", "exact values", "the values", "numbers", "what numbers", "how much", "how many", "precise", "precisely", "pixels",
     "milliseconds", "in ms", "in px", "measurements", "specific values", "by how much",
 ];
 
@@ -198,6 +200,69 @@ pub fn detect_kind(t: &str, ctx: &Context, domains: &[String], target: &str) -> 
     }
     let created = is_new_build(t) || starts_any(&c, &["make", "add", "give", "redesign", "restyle", "write", "animate"]);
     (ReqKind::Create, created)
+}
+
+const HEDGE_TAILS: &[&str] = &["or something", "or whatever", "or anything", "or something like that", "or sth"];
+const HEDGE_HEADS: &[&str] = &["kinda like", "kind of like", "sort of like", "sorta like", "something like", "some kind of", "some sort of", "maybe like"];
+const HEDGE_SKIP: &[&str] = &["like", "a", "an", "the", "some", "kinda", "just", "maybe", "um", "uh", "more", "and", "it", "that", "this"];
+
+/// Example words the user hedged ("like morph or something", "kinda like a bounce"): hints of a category, not orders.
+pub fn hedged_words(t: &str) -> Vec<String> {
+    let l = t.to_lowercase();
+    let toks: Vec<&str> = l.split(|c: char| c.is_whitespace()).filter(|w| !w.is_empty()).collect();
+    let clean = |w: &str| w.trim_matches(|c: char| !c.is_alphanumeric() && c != '-' && c != '\'').to_string();
+    let mut out: Vec<String> = Vec::new();
+    for i in 0..toks.len() {
+        // "... X or something": up to two words before, stopping at a comma or skip word
+        for tail in HEDGE_TAILS {
+            let tw: Vec<&str> = tail.split(' ').collect();
+            if i + tw.len() <= toks.len() && (0..tw.len()).all(|k| clean(toks[i + k]) == tw[k]) && i > 0 {
+                let mut words: Vec<String> = Vec::new();
+                let mut j = i;
+                while j > 0 && words.len() < 2 {
+                    j -= 1;
+                    let w = clean(toks[j]);
+                    if HEDGE_SKIP.contains(&w.as_str()) || w.is_empty() || toks[j].ends_with(',') && !words.is_empty() {
+                        break;
+                    }
+                    words.insert(0, w);
+                    if toks[j].ends_with(',') {
+                        break;
+                    }
+                }
+                if !words.is_empty() {
+                    out.push(words.join(" "));
+                }
+            }
+        }
+        // "kinda like X": up to two words after, stopping at a comma
+        for head in HEDGE_HEADS {
+            let hw: Vec<&str> = head.split(' ').collect();
+            if i + hw.len() < toks.len() && (0..hw.len()).all(|k| clean(toks[i + k]) == hw[k]) {
+                let mut words: Vec<String> = Vec::new();
+                let mut j = i + hw.len();
+                while j < toks.len() && words.len() < 2 {
+                    let w = clean(toks[j]);
+                    if w.is_empty() || (HEDGE_SKIP.contains(&w.as_str()) && !words.is_empty()) || w == "or" {
+                        break;
+                    }
+                    if !HEDGE_SKIP.contains(&w.as_str()) {
+                        words.push(w);
+                    }
+                    if toks[j].ends_with(',') {
+                        break;
+                    }
+                    j += 1;
+                }
+                if !words.is_empty() {
+                    out.push(words.join(" "));
+                }
+            }
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
 }
 
 pub fn anti_slop_tier(t: &str, kind: ReqKind, open_builds: bool) -> AntiSlop {
