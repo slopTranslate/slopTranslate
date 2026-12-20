@@ -220,7 +220,7 @@ fn bug_reports_ask_for_the_root_cause_and_feel_asks_do_not() {
     ] {
         let b = press(t, "terminal", "sharpen");
         let c = b.check.clone().unwrap_or_default();
-        assert!(c.starts_with("Find the root cause first, then "), "{t}: {c}");
+        assert!(c.starts_with("Find the root cause and fix it, then "), "{t}: {c}");
         assert!(b.system.contains(&c));
     }
     // A feel ask and a speed ask have no broken thing: no root-cause clause.
@@ -228,7 +228,7 @@ fn bug_reports_ask_for_the_root_cause_and_feel_asks_do_not() {
         let c = press(t, "cursor", "sharpen").check.unwrap_or_default();
         assert!(!c.contains("root cause"), "{t}: {c}");
     }
-    assert_eq!(root_cause_check("Playtest it and tell me how it feels before you call it done."), "Find the root cause first, then playtest it and tell me how it feels before you call it done.");
+    assert_eq!(root_cause_check("Playtest it and tell me how it feels before you call it done.", "the game crashes"), "Find the root cause and fix it, then playtest it and tell me how it feels before you call it done.");
 }
 
 #[test]
@@ -350,7 +350,7 @@ fn cleaning_settles_self_corrections_and_drops_hedge_filler() {
 fn expert_line_is_one_sentence_of_options_that_agree_with_the_ask() {
     let b = press("when I hit the enemies it doesn't feel like anything, there's no oomph", "cursor", "sharpen");
     assert_eq!(b.plus, Plus::Line);
-    assert!(b.system.contains("one full sentence") && b.system.contains("\"Options that fit:"), "{}", b.system);
+    assert!(b.system.contains("one full sentence") && b.system.contains("options that fit:") && b.system.contains("start with Avoid"), "{}", b.system);
     assert!(b.system.contains("nothing they ruled out or want kept"));
     assert!(b.system.contains("bare noun fragments"));
     // up12: a bullet list instead of the sentence is caught; the sentence passes.
@@ -368,7 +368,7 @@ fn expert_line_is_one_sentence_of_options_that_agree_with_the_ask() {
 fn questions_keep_their_shape_and_the_tag_comma() {
     // rp35: "it wasn't at all, right?" became "wasn't at all right?".
     let b = press("So let me get this straight, uh, right now the processing of what happened, it, uh, Like, it wasn't at all, right? It was straight up. uh, or what dictation, right?", "terminal", "sharpen");
-    assert!(b.system.contains("\"it wasn't at all, right?\" keeps the comma"));
+    assert!(b.system.contains("\"it wasn't at all, right?\" keeps the comma") && b.system.contains("is a tic"));
     let said = "so let me get this straight, uh, right now the processing of what happened, it, uh, like, it wasn't at all, right? it was straight up. uh, or what dictation, right?";
     let bad = "Let me get this straight: the processing of what happened wasn't at all right? It was straight up. Or what dictation?";
     assert!(issues(said, bad, "coding-agent", "sharpen", false, "none").iter().any(|i| i.contains("comma before the tag question")));
@@ -397,4 +397,7 @@ fn root_cause_clause_does_not_echo_fix_it() {
     let b = press("the csv export is wrong, the dates are all shifted by like a day for people in the US, fix it", "terminal", "sharpen");
     let c = b.check.unwrap_or_default();
     assert!(c.starts_with("Find the root cause first, then ") && !c.contains("fix it"), "{c}");
+    // Neon's re-judge (ho11, up13): with no "fix" said, "first, then run the tests" never asked for the fix.
+    let c = press("the modal doesn't close when you click outside anymore, it used to work", "terminal", "sharpen").check.unwrap_or_default();
+    assert!(c.starts_with("Find the root cause and fix it, then "), "{c}");
 }

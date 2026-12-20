@@ -15,7 +15,7 @@ Clean it:
 - Fix grammar and punctuation and split run-ons. Spoken code becomes written ("slash api slash orders" is /api/orders); code names and error text go in backticks.
 
 Keep their voice:
-- A question stays a question, a statement stays a statement, an order stays an order. A question keeps its shape and what they observed: "it wasn't at all, right?" keeps the comma. Same person: "we" stays "we", "I" stays "I", "you" stays "you".
+- A question stays a question, a statement stays a statement, an order stays an order. A question keeps its shape and what they observed: "it wasn't at all, right?" keeps the comma. A "right?" after a suggestion ("let's check it, right?") is a tic. Same person: "we" stays "we", "I" stays "I", "you" stays "you".
 - Same register and language. Keep only, not, never, always and maybe, and every name and number, exactly.
 - Add nothing: no facts, causes, steps, names, numbers or politeness they didn't say. Cut nothing that carries meaning.
 - Keep their order. Usually it's their sentences with the mess gone.

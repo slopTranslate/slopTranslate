@@ -146,3 +146,25 @@ My read: on fixes and feel asks the new output is as useful to a frontier agent 
 - Remaining new-engine losses are mostly cleaning polish. The next fixes, in order: (1) a deterministic tidy after the model (capitalize the first letter, collapse trailing spaces), wired into the CLI and the app. (2) The Line instruction asks for a full sentence that reads as options, not a fragment. (3) The root-cause clause should become "Find the root cause first, then ..." so it doesn't echo "fix it" (ho18).
 - ho06 (Suno drops "about driving at night") is both bad: the music target has no slot for the song's topic.
 - No in-app run with a microphone.
+
+
+## Polish pass (2026-12-20)
+Branch `worktree-agent-aff2d6962db70ff72`. Judge totals and per-case reasons are in `evals/frontier-judgement.md` (Polish pass) and `.jsonl` (`round` polish).
+
+**Result:** final vs the previous new outputs on the 83 changed cases: 24 wins, 15 losses, 41 ties, 3 both bad. All 93 against the old engine: 67 / 12 / 12 tie / 2 both bad, up from 60 / 17 / 11 / 5.
+
+**Fixes** (each has a unit test in `tests_clean.rs`):
+1. A deterministic tidy after the model (`slopcore::tidy`, C ABI `slop_tidy`, `slop tidy`). It capitalizes sentence starts, collapses doubled and trailing spaces and extra blank lines, and ends a mid-text line that runs into the next sentence with a period. It leaves code in backticks, file names, identifiers and command names (npm, git) alone, and drops exact duplicate tags from a music style line. Wired into the CLI's `translate_routed` and the app's `Pipeline` (also on the clean fallback), through `PromptEngine.tidy`.
+2. Cleaning: "kinda" and "or something" are filler, and self-corrections come with an example ("sticky and blurry, actually no not blurry, just solid black" is "sticky and solid black").
+3. The expert line is one full sentence of options that starts with what they're for ("Jump-feel options that fit: ..."). Avoid lists start with "Avoid". The options must agree with what was said, with no lists or bare noun fragments. The guard flags a bullet list or one option per line.
+4. Questions keep their shape: a tag question keeps its comma, and a "right?" after a suggestion is a tic. The guard flags ", right?" turning into " right?" (rp35, now fixed live).
+5. Music: six to ten descriptors, each sound once, every mood said, and the song's topic at the end ("about driving at night"). The guard flags a missing topic (ho06, now kept live).
+6. Root cause: "Find the root cause first, then ..." when they said fix, "Find the root cause and fix it, then ..." when they didn't (the first wording alone lost ho11 and up13).
+
+Tests: `cargo test --release` gives 40 slopcore and 4 CLI tests passing. `cargo build --release` is clean. `make -C app BUILD=build-polish unit` gives 93 passed (2 new: tidy in the pipeline, and code left alone). The new guard checks fire only on their target cases (ho06, rp35, up12) across all 93 previous outputs.
+
+**Unverified / open:**
+- One model sample per case, and the judge varies. 41 ties against the previous output show how much is noise.
+- The three follow-up tweaks were re-run on 17 cases only. The other 66 changed cases ran with the first wording of the Line instruction and the base prompt, so their small wording change is live-unverified.
+- "right?" tics on talk still stay sometimes (rp11, rp16). The options label reads as a template on chat and image targets (ho17, up17), so the next fix is a plainer sentence for non-coding targets. up19 drops "cozy".
+- No in-app run with a microphone. The app was not launched.
