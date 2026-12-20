@@ -56,7 +56,13 @@ sign: $(BIN)
 run: all
 	@open $(APP)
 
-test: all
+.PHONY: unit
+unit:
+	@mkdir -p build
+	@xcrun swiftc Sources/LLM/CompletionStream.swift Tests/CompletionStreamTests.swift -o build/stream-tests
+	@build/stream-tests
+
+test: all unit
 	@mkdir -p build/test
 	@say -o build/test/t1.aiff "uh so the jump in my game feels kinda floaty, make it feel good like celeste, it's unity 2d"
 	@$(BIN) --pipeline-test build/test/t1.aiff

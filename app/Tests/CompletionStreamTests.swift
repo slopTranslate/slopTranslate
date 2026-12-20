@@ -1,6 +1,5 @@
 import Foundation
 
-// swiftc -typecheck Sources/LLM/CompletionStream.swift Tests/CompletionStreamTests.swift
 @main
 enum CompletionStreamTests {
     static func main() throws {
