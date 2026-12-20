@@ -21,9 +21,24 @@ Free and MIT. A Mac menu bar app in Swift with a Rust engine. Your words are hea
 
 ---
 
-## Say it like this. Get this.
+## Try saying
 
-Every row is real output from the shipped engine (`gpt-oss-120b` on Cerebras), copied from [`evals/round2-runs`](evals/round2-runs). The time is from letting go of Fn to the finished prompt.
+| where you are | what you say |
+|---|---|
+| Cursor | *"make it pop"* |
+| Roblox Studio | *"yo chat, the sword feels so bad bro"* |
+| Claude Code | *"it logs me in then kicks me straight back out"* |
+| Midjourney | *"cozy cafe at night, rainy, kinda moody"* |
+| Flow | *"drone shot over tokyo at night, kinda blade runner"* |
+| Suno | *"sounds kinda like daft punk, about driving at night"* |
+| Slack | *"tell Sam the demo moved to Thursday at 3"* |
+| anywhere | *"1, 2, 3"*, and it's pasted as you said it |
+
+It reads which app you're in. A coding agent gets a brief, Midjourney an image prompt, Suno a style line, Slack the message itself, and a plain answer gets its grammar fixed and nothing more.
+
+## What comes out
+
+Real output from the shipped engine (`gpt-oss-120b` on Cerebras). The time runs from letting go of Fn to the finished prompt.
 
 **Streaming a Roblox game, in Roblox Studio** · 259 ms
 > 🎙 *yo chat look at this, the sword is so bad bro, like when I hit the guy nothing happens, make it feel like a real game, like actually good, it's so bad*
@@ -42,73 +57,6 @@ Chat, bro and "it's so bad" twice all drip away. What's left is the problem plus
 
 > Redesign the hero section to feel premium and in the spirit of Linear, using restraint, generous whitespace, considered typography, and a single accent color. Align the buttons into a clear hierarchy with one primary and one secondary style, shared size, and grid-aligned placement. Keep the existing content and functionality unchanged. Check it in the browser at phone and desktop width before you call it done.
 
-**Changing your mind halfway, in Cursor** · 391 ms
-> 🎙 *make the navbar sticky and blurry, actually no not blurry, just solid black when you scroll down*
-
-> Make the navbar become sticky and switch its background to solid black when the page is scrolled. Keep all other styles and content unchanged. Check it in the browser at phone and desktop width before you call it done.
-
-**A bug, in the terminal** · 409 ms
-> 🎙 *the login thing is broken again, it like logs me in and then just sends me straight back to the login page, I think it's the cookie thing maybe? not sure*
-
-> After I log in, the app sends me straight back to the login page. Find the root cause and fix the redirect loop without altering any other authentication behavior, and run the failing case to show the result before you call it done.
-
-Your guess about the cookie is dropped on purpose. The agent can read the code and you can't see it from here, so it gets the symptom and finds the cause itself.
-
-**Game feel, in Cursor** · 424 ms
-> 🎙 *the movement feels kinda stiff, I want it more like hollow knight you know, tight and responsive, but the dash is fine leave the dash*
-
-> The movement feels stiff; make it tight and responsive like Hollow Knight, adding a little acceleration, easing, and anticipation before big moves. Keep the dash unchanged. Playtest it and tell me how it feels before you call it done.
-
-**A song, in Suno** · 778 ms
-> 🎙 *make a song that sounds kinda like daft punk, like french house, robot vocals, about driving at night, upbeat*
-
-> french house, upbeat, robotic vocals, bright synths, driving tempo
-
-Suno's style field wants tags, so it gets tags.
-
-**Speaking Russian, in Telegram's AI helper** · 319 ms
-> 🎙 *напиши короткий пост в телеграм про запуск моего приложения, оно переводит голос в промпты, без пафоса*
-
-> Write a short Telegram post in Russian announcing my app that converts voice to prompts. Keep the tone straightforward and avoid hype.
-
-**A message to a person, in Slack** · 280 ms
-> 🎙 *hey um tell Sam that the demo is moved to Thursday at 3, and he should bring the new build, thanks*
-
-> Hey Sam, the demo has been moved to Thursday at 3. Please bring the new build. Thanks.
-
-In a chat app it writes the message itself.
-
-## Does it actually help?
-
-We don't grade our own homework. Each round of changes is run on the same saved requests, then a reviewer that didn't write the engine compares old and new output blind, without knowing which is which.
-
-| | new wins | old wins | tie |
-|---|---|---|---|
-| Latest round, all 56 requests | **28** | 20 | 8 |
-| The 23 requests written before any tuning | **13** | 8 | 2 |
-
-The median is about 0.38 s from letting go to the finished prompt, and about 2,300 tokens a request, which is around a tenth of a cent. Every output and the blind verdicts are in [`evals/round2-runs`](evals/round2-runs).
-
-## How it works
-
-1. **Hold Fn and talk.** Apple's on-device speech model writes your words live in a small pill at the bottom of the screen. No audio leaves your Mac.
-2. **Let go.** The filler (um, like, bro, chat) is struck through and drips off the pill. The Rust engine works out four things in under a millisecond:
-   - which app you're in
-   - which field this is (web design, coding, game dev, Roblox, native apps, writing, image, video, music, agents)
-   - what kind of ask it is (fix, tweak, redesign, build, question, message)
-   - which expert words fit what you said
-3. **One model call** to your provider writes a short brief. It says what you want, the expert words that change the result, what to leave alone, and one check the tool can actually run.
-4. **A local check runs before the paste.** It catches made-up facts, file names you never said, implementation details, a reference that got dropped, and the wrong language. When something fails, it retries once.
-5. **Paste.** The prompt goes into the field you were in, and your clipboard is put back. Fn+Z within 10 seconds swaps in your own words. Esc cancels.
-
-## Modes
-
-| mode | what it does |
-|---|---|
-| **Unslop** | Cleans up your words. Nothing added. |
-| **Cracked** (default) | Says it like an expert: your intent plus the words people in that field use. |
-| **Tryhard** | The full detailed version, for big jobs. |
-
 ## For streamers
 
 <p align="center"><img src="docs/streamer-overlay.png" alt="Streamer mode: what you said, slop struck through, next to what the AI got" width="640"></p>
@@ -121,6 +69,14 @@ Every week there's a **Slop Report**: how much slop you said, your most-used fil
 
 <p align="center"><img src="docs/slop-report.png" alt="The weekly Slop Report card" width="360"></p>
 
+## Modes
+
+| mode | what it does |
+|---|---|
+| **Unslop** | Cleans up your words. Nothing added. |
+| **Cracked** (default) | Says it like an expert: your intent plus the words people in that field use. |
+| **Tryhard** | The full detailed version, for big jobs. |
+
 ## The app
 
 <p align="center"><img src="docs/app-home.png" alt="The slopTranslate window: Home, History, Slop Report, Settings, Setup" width="720"></p>
@@ -131,12 +87,21 @@ One window holds Home, History, Slop Report, Settings and Setup. It only asks fo
 
 Needs macOS 26 on Apple silicon.
 
-1. Download the DMG from [Releases](https://github.com/slopTranslate/slopTranslate/releases/latest), open it and drag slopTranslate to Applications.
+1. Download the DMG from [Releases](https://github.com/slopTranslate/slopTranslate/releases/latest) and drag slopTranslate to Applications.
 2. Open it. The setup asks for **Microphone** (to hear you) and **Accessibility** (to paste into other apps).
 3. Paste an API key. [Cerebras](https://cloud.cerebras.ai) with `gpt-oss-120b` is the fastest setup we measured.
 4. Hold Fn and talk.
 
-## Packs
+About 0.4 s from letting go to the prompt, and about a tenth of a cent a prompt on your own key.
+
+## Privacy
+
+- Speech is turned into text on your Mac. No audio leaves it.
+- Each prompt is one request to the AI provider you picked, with your key. There's no account, no analytics and no server of ours.
+- No file access by default, and password fields are skipped.
+- The key stays in `~/.config/sloptranslate/key`, readable only by you.
+
+## For developers: packs
 
 What it knows lives in [`packs/`](packs): plain markdown, one file per field. Built in: coding, web design, native UI, game dev, Roblox, image, video, music, writing, agents, plus target packs for coding agents, chat, image, video and music tools.
 
@@ -188,15 +153,6 @@ echo "make the jump less floaty" | engine/target/release/slop
 engine/target/release/slop --app midjourney "cozy cafe at night"
 engine/target/release/slop score "um so like the jump is kinda floaty"   # filler score, no API call
 ```
-
-## Privacy
-
-- Speech is turned into text on your Mac by Apple's on-device model. No audio leaves the machine.
-- Each prompt is one request from your Mac to the provider you chose, with your own key. It carries what you said, the app name, the window title and any selected text.
-- No account, no analytics, no server of ours.
-- No file access by default. Reading a project's settings files (package.json and friends) for context is a switch in Settings, off until you turn it on.
-- The key is stored in `~/.config/sloptranslate/key` with owner-only permissions.
-- Password fields are skipped, and pasted text is marked so clipboard managers ignore it.
 
 ## License
 
