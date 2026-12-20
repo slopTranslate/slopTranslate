@@ -10,3 +10,13 @@
 {"note": "native: app UI like Wispr Flow (founder failure)", "app": "terminal", "stack": ["swift", "rust"], "said": "make the app's UI minimal and clean like Wispr Flow, Swift style, clear, intuitive, conveys value"}
 {"note": "roblox: streamer sword", "app": "com.roblox.RobloxStudio", "said": "yo chat look at this, the sword is so bad bro, like when I hit the guy nothing happens, make it feel like a real game, like actually good, it's so bad"}
 {"note": "web: make it pop (short)", "app": "cursor", "stack": ["react", "tailwind"], "said": "make it pop"}
+{"note": "agent: streamer orchestration", "app": "terminal", "stack": ["swift", "rust"], "said": "just make the app great, swarm, do subagents, your job is to execute the code, my job is to write slop prompts, be fast, I want to see what's going on"}
+{"note": "web: not AI slop", "app": "cursor", "stack": ["next", "tailwind"], "said": "make the landing page not look like AI slop, it looks so generic"}
+{"note": "web: new landing page from scratch", "app": "cursor", "stack": ["next", "tailwind"], "said": "build me a landing page for my coffee subscription thing"}
+{"note": "memory 1/2: coin pickup", "app": "cursor", "stack": ["godot"], "said": "the coin pickup feels kinda flat, make it satisfying"}
+{"note": "memory 2/2: follow-up", "app": "cursor", "stack": ["godot"], "after": true, "said": "now make it bouncier"}
+{"note": "question: why slow", "app": "cursor", "selected": "const orders = await db.order.findMany();\nfor (const o of orders) { o.customer = await db.customer.findUnique({ where: { id: o.customerId } }); }", "said": "why is this so slow"}
+{"note": "web: smoother morph", "app": "cursor", "stack": ["react", "framer-motion"], "said": "make the morph animation smoother"}
+{"note": "variety 1/3: fintech dashboard", "group": "variety", "app": "cursor", "stack": ["next", "tailwind"], "window": "Ledger - fintech dashboard", "said": "make it look premium and smooth, like morph or something"}
+{"note": "variety 2/3: game landing page", "group": "variety", "app": "cursor", "stack": ["next", "tailwind"], "window": "Starfall - game landing page", "said": "make it look premium and smooth, like morph or something"}
+{"note": "variety 3/3: portfolio", "group": "variety", "app": "cursor", "stack": ["next", "tailwind"], "window": "my portfolio site - home", "said": "make it look premium and smooth, like morph or something"}

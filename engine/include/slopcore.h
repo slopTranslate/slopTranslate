@@ -22,7 +22,13 @@ extern "C" {
  *    "context": {                                        (optional, every field optional)
  *      "app_name": "Cursor", "bundle_id": "com.todesktop.230313mzl4w4u92",
  *      "window_title": "...", "url": "https://...", "selected_text": "...",
- *      "project": {"root": "/path", "stack_hints": ["next", "tailwind"]}}}
+ *      "project": {"root": "/path", "stack_hints": ["next", "tailwind"]}},
+ *    "kind": "fix",                                      (optional: force fix|create|question|message|agent)
+ *    "recent": [{"said": "...", "output": "...",         (optional short-term memory: the last 2-3
+ *                "domains": ["game-dev"], "kind": "fix",   requests in the same app within ~10 min;
+ *                "age_s": 40}],                             older than 600 s is ignored)
+ *    "anti_slop_open_builds": true}                      (optional, default true: tier (b) line for
+ *                                                         new creative builds with the look left open)
  * Output:
  *   {"system": "...",          stable per (target, domains, mode): cacheable
  *    "user": "...",            context block + transcript
@@ -30,6 +36,10 @@ extern "C" {
  *    "target": "coding-agent", coding-agent | chat | image | video | music
  *    "mode": "sharpen",
  *    "max_tokens": 1200,
+ *    "kind": "fix",            detected request kind (the model may overrule it)
+ *    "precision": false,       true when the user asked for values: numbers stay in
+ *    "anti_slop": "none",      none | explicit | open_build
+ *    "follow_up": false,       true when recent[] was used (sticky domains, <previous> block)
  *    "scores": [["game-dev", 4.0], ...],   debug: domain scores
  *    "warnings": ["..."]}                  only when user packs failed to parse
  *   or {"error": "..."} */
@@ -38,6 +48,15 @@ char *slop_build_request(const char *input_json);
 /* Input:  {"said": "...", "output": "...", "domains": ["game-dev"]}
  * Output: {"terms": ["coyote time", "jump buffering"]}   max 4, most specific first */
 char *slop_terms_added(const char *input_json);
+
+/* Pre-paste guard. Pure, well under 1 ms.
+ * Input:  {"said": "...", "output": "...", "kind": "fix", "mode": "sharpen",
+ *          "precision": false,            (optional: pass the build output's value)
+ *          "context": "selected text..."} (optional: names and numbers in it count as said)
+ * Output: {"ok": true, "issues": []}  or  {"ok": false, "issues": ["Remove the invented number 150: ..."]}
+ * Each issue is written as a correction: on failure, send the issues back once as a user turn
+ * after the model's answer and paste the revised text. */
+char *slop_check(const char *input_json);
 
 /* Free a string returned above. NULL is a no-op. */
 void slop_free(char *ptr);

@@ -1,19 +1,31 @@
 import SwiftUI
 
-/// The Ink pill. Always black, white ink, one hairline. Recording grows from a capsule into a card as words come in;
-/// on release the card holds the transcript and each word dissolves as a prompt word types in (the one big moment);
-/// then it springs back to a capsule with "+ term" chips and fades away.
+/// The Ink pill. Always black, white ink, one hairline.
+/// Recording is a 180 x 36 capsule with a centered waveform. The first live word locks it into a 560 pt card with a
+/// 56 pt text inset that never moves again. On release the card takes its final 4-line height at once; the waveform
+/// settles into a shimmering hairline. Then the prompt types in at the top, line by line, and pushes your words
+/// down and out (the signature moment: two texts never share a line, every frame has legible text). If the prompt
+/// is longer than the window, the last line freezes under a bottom fade. Then one calm "✓ Pasted · terms" line.
 struct PillView: View {
     @ObservedObject var model: PillModel
-    /// Fixed clock for offscreen previews; nil = live (TimelineView).
+    /// Fixed clock for offscreen previews and the onboarding loop; nil = live (TimelineView).
     var frozen: Date? = nil
+    /// The onboarding loop labels its mode even for the default.
+    var alwaysShowMode = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static let maxText: CGFloat = 528          // 560 card - 2 x 16 padding
+    /// Done-state style. false = one line "✓ Pasted · coyote time, jump buffering +2" (the calmer, default);
+    /// true = chips on a 10% fill without outlines. Previews render both.
+    static var doneChips = false
+
+    static let cardWidth: CGFloat = 560
+    static let inset: CGFloat = 56
+    static let textWidth = PillModel.textWidth
     static let lineH: CGFloat = 20
-    static let liveSize: CGFloat = 14          // SF Pro Text, live words + held transcript
-    static let promptSize: CGFloat = 12        // SF Mono, the prompt
-    static let radius: CGFloat = 19
+    static let headerH: CGFloat = 36
+    static let liveSize: CGFloat = 14          // SF Pro Text: live words + held transcript
+    static let radius: CGFloat = 18
+    static let fadeH: CGFloat = 10             // top-edge fade when older lines scroll away
 
     var body: some View {
         VStack(spacing: 0) {
@@ -53,70 +65,72 @@ struct PillView: View {
         switch model.phase {
         case .hidden:
             EmptyView()
+        case .recording where model.liveWords.isEmpty:
+            Waveform(levels: model.levels, now: now)
+                .frame(width: 180, height: Self.headerH)
         case .recording:
-            VStack(alignment: .leading, spacing: 0) {
-                header(now, live: true)
-                if !model.liveWords.isEmpty {
-                    liveWords.padding(.bottom, 12).transition(.opacity)
-                }
+            VStack(spacing: 0) {
+                Waveform(levels: model.levels, now: now).frame(height: Self.headerH)
+                liveWords.padding(.bottom, 14).transition(.opacity)
             }
-            .padding(.horizontal, 16)
-            .frame(width: recordingWidth + 32)
+            .frame(width: Self.cardWidth)
             .animation(reduceMotion ? nil : Ink.spring, value: model.liveWords.count)
         case .processing, .streaming:
-            VStack(alignment: .leading, spacing: 0) {
-                header(now, live: false)
-                morph(now).padding(.bottom, 12)
+            VStack(spacing: 0) {
+                header(now)
+                morph(now).padding(.bottom, 14)
             }
-            .padding(.horizontal, 16)
-            .frame(width: Self.maxText + 32)
+            .frame(width: Self.cardWidth)
         case .done:
-            done.padding(.horizontal, 14).frame(height: 38).transition(.opacity)
+            done.padding(.horizontal, 16).frame(height: Self.headerH).transition(.opacity)
         case .message:
-            message.padding(.horizontal, 16).frame(height: 38).transition(.opacity)
+            message.padding(.horizontal, 16).frame(height: Self.headerH).transition(.opacity)
+        case .hint:
+            hint.padding(.horizontal, 18).frame(height: Self.headerH).transition(.opacity)
         }
     }
 
-    /// 188 + 32 = the 220 pt capsule; grows with the live words up to the 560 pt card.
-    private var recordingWidth: CGFloat {
-        guard !model.liveWords.isEmpty else { return 188 }
-        return max(188, WordLayout.layout(model.liveWords, mono: false, size: Self.liveSize, width: Self.maxText).width)
+    /// Release: the waveform settles into one hairline with a light sweep. The mode shows only when it isn't the
+    /// default, as plain 11 pt at 40%.
+    private func header(_ now: Date) -> some View {
+        Waveform(levels: model.levels, settled: true, shimmer: model.phase == .processing, now: now)
+            .frame(maxWidth: .infinity)
+            .frame(height: Self.headerH)
+            .overlay(alignment: .trailing) {
+                if let label = modeLabel {
+                    Text(label).font(Ink.text(11)).foregroundStyle(.white.opacity(0.40))
+                        .padding(.trailing, 20).transition(.opacity)
+                }
+            }
     }
 
-    /// Dot, waveform (mirrored from the center), and a mode tag once the words are captured.
-    private func header(_ now: Date, live: Bool) -> some View {
-        HStack(spacing: 0) {
-            PulseDot(now: now, live: live)
-            Spacer(minLength: 14)
-            Waveform(levels: model.levels, settled: !live, shimmer: !live && model.phase == .processing, now: now)
-            Spacer(minLength: 14)
-            if live { Color.clear.frame(width: 6, height: 6) }
-            else { MonoTag(text: model.modeLabel, ink: .white).transition(.opacity) }
-        }
-        .frame(height: 38)
-        .frame(minWidth: 188)
+    private var modeLabel: String? {
+        if model.rawMode { return "Raw" }
+        return model.mode != .sharpen || alwaysShowMode ? model.mode.displayName : nil
     }
 
     // MARK: - Live words (recording)
 
+    /// The last two lines; older lines scroll up under a 10 pt top-edge fade (never clipped at the left).
     private var liveWords: some View {
         let words = model.liveWords
-        let lay = WordLayout.layout(words, mono: false, size: Self.liveSize, width: Self.maxText)
+        let lay = WordLayout.layout(words, mono: false, size: Self.liveSize, width: Self.textWidth)
         let visibleLines = min(lay.lines, 2)
         let firstLine = lay.lines - visibleLines
+        let peek: CGFloat = lay.lines > 2 ? Self.fadeH : 0
         return ZStack(alignment: .topLeading) {
             ForEach(lay.items.filter { $0.line >= firstLine - 1 }, id: \.index) { it in
                 Text(words[it.index])
                     .font(Ink.text(Self.liveSize))
                     .foregroundStyle(.white.opacity(0.92))
                     .fixedSize()
-                    .offset(x: it.x, y: CGFloat(it.line - firstLine) * Self.lineH)
+                    .offset(x: it.x, y: peek + CGFloat(it.line - firstLine) * Self.lineH)
                     .transition(.opacity)
             }
         }
-        .frame(width: max(lay.width, 1), height: CGFloat(visibleLines) * Self.lineH, alignment: .topLeading)
+        .frame(width: Self.textWidth, height: peek + CGFloat(visibleLines) * Self.lineH, alignment: .topLeading)
         .clipped()
-        .mask(EdgeFade(active: lay.lines > 2, lineH: Self.lineH))
+        .mask(EdgeFade(top: peek))
         .animation(.easeOut(duration: 0.18), value: words)
     }
 
@@ -124,177 +138,224 @@ struct PillView: View {
 
     private func morph(_ now: Date) -> some View {
         let t = model.transcript, p = model.prompt
-        let tl = WordLayout.layout(t.map(\.text), mono: false, size: Self.liveSize, width: Self.maxText)
-        let pl = WordLayout.layout(p.map(\.text), mono: true, size: Self.promptSize, width: Self.maxText)
+        let lines = CGFloat(PillModel.windowLines)
+        let tl = WordLayout.layout(t, mono: false, size: Self.liveSize, width: Self.textWidth)
+        let pl = PillModel.promptLayout(p.map(\.text))
+        let mono = PillModel.promptMono
 
-        // How many prompt lines have started, as a continuous value (line L grows in with its first word).
+        // Prompt lines opened so far, as a continuous value: a line opens over 0.16 s, starting 0.12 s before its
+        // first word (the model schedules that beat), so your words slide down before the new line types in.
         var promptLines: CGFloat = 0
-        // A line starts to open 60 ms before its first word and is fully open 160 ms later, so the scroll
-        // follows the words that have actually appeared (also when the end of the morph is compressed).
-        let leadTime = 0.06
+        let lead = 0.12, open = 0.16
         if let newest = pl.items.last(where: {
-            !p[$0.index].isBreak && (p[$0.index].at.map { $0.addingTimeInterval(-leadTime) <= now } ?? false) }) {
+            !p[$0.index].isBreak && (p[$0.index].at.map { $0.addingTimeInterval(-lead) <= now } ?? false) }) {
             let first = pl.items.first { $0.line == newest.line && !p[$0.index].isBreak } ?? newest
-            let opened = p[first.index].at.map { now.timeIntervalSince($0.addingTimeInterval(-leadTime)) / 0.16 } ?? 0
+            let opened = p[first.index].at.map { now.timeIntervalSince($0.addingTimeInterval(-lead)) / open } ?? 0
             promptLines = CGFloat(newest.line) + ease(CGFloat(min(max(opened, 0), 1)))
         }
-        let tScroll = CGFloat(max(0, tl.lines - 4))
-        let transcriptGone = t.allSatisfy { progress($0.at, now) >= 1 }
-        let tLinesShown = transcriptGone ? 0 : CGFloat(min(tl.lines, 4))
-        let windowLines = max(1, min(4, max(tLinesShown, promptLines)))
-        let pScroll = max(0, promptLines - 4)
-        let firstPromptLine = Int(pScroll.rounded(.down))
+        let tScroll = max(0, tl.lines - PillModel.windowLines)
+        let fadeOut = clamp(model.transcriptFadeAt.map { now.timeIntervalSince($0) / PillModel.transcriptFade } ?? 0)
+        // Your words recede from 64% to 40% as the first prompt line opens.
+        let tBase = 0.64 - 0.24 * min(promptLines, 1)
+
+        // Freeze: once the last visible word has landed and the prompt runs past the window, fade the bottom.
+        let lastLanded = p.last(where: { !$0.isBreak }).map { progress($0.at, now) } ?? 0
+        let freeze = model.promptOverflows ? ease(clamp((lastLanded - 0.5) * 2)) : 0
 
         return ZStack(alignment: .topLeading) {
-            ForEach(tl.items.filter { CGFloat($0.line) >= tScroll && progress(t[$0.index].at, now) < 1 }, id: \.index) { it in
-                let e = ease(progress(t[it.index].at, now))
-                Text(t[it.index].text)
-                    .font(Ink.text(Self.liveSize))
-                    .foregroundStyle(.white.opacity(0.64 * (1 - e)))
-                    .fixedSize()
-                    .blur(radius: reduceMotion ? 0 : 6 * e)
-                    .offset(x: it.x, y: (CGFloat(it.line) - tScroll) * Self.lineH + (reduceMotion ? 0 : -3 * e))
+            ForEach(tl.items.filter { $0.line >= tScroll }, id: \.index) { it in
+                let pos = CGFloat(it.line - tScroll) + promptLines
+                let o = clamp(lines - pos) * (1 - fadeOut)
+                if o > 0.01 {
+                    Text(t[it.index])
+                        .font(Ink.text(Self.liveSize))
+                        .foregroundStyle(.white.opacity(tBase * o))
+                        .fixedSize()
+                        .blur(radius: reduceMotion ? 0 : min(3, 2 * (1 - o)))
+                        .offset(x: it.x, y: pos * Self.lineH)
+                }
             }
-            ForEach(pl.items.filter { $0.line >= firstPromptLine && !p[$0.index].isBreak
-                                        && (p[$0.index].at.map { $0 <= now } ?? false) }, id: \.index) { it in
+            ForEach(pl.items.filter { !p[$0.index].isBreak && (p[$0.index].at.map { $0 <= now } ?? false) },
+                    id: \.index) { it in
                 let e = ease(progress(p[it.index].at, now))
                 Text(p[it.index].text)
-                    .font(Ink.mono(Self.promptSize))
-                    .foregroundStyle(.white.opacity(e))
+                    .font(mono ? Ink.mono(PillModel.promptSize) : Ink.text(PillModel.promptSize, .medium))
+                    .foregroundStyle(.white.opacity(0.94 * e))
                     .fixedSize()
-                    .blur(radius: reduceMotion ? 0 : 6 * (1 - e))
-                    .offset(x: it.x, y: (CGFloat(it.line) - pScroll) * Self.lineH + 1.5 + (reduceMotion ? 0 : 4 * (1 - e)))
+                    .blur(radius: reduceMotion ? 0 : 3 * (1 - e))
+                    .offset(x: it.x, y: CGFloat(it.line) * Self.lineH + (mono ? 1.5 : 1) + (reduceMotion ? 0 : 3 * (1 - e)))
             }
         }
-        .frame(width: Self.maxText, height: windowLines * Self.lineH, alignment: .topLeading)
+        .frame(width: Self.textWidth, height: lines * Self.lineH, alignment: .topLeading)
         .clipped()
-        .mask(TopFade(active: pScroll > 0.01))
+        .mask(BottomFade(amount: freeze))
     }
 
     private func progress(_ at: Date?, _ now: Date) -> CGFloat {
         guard let at else { return 0 }
         let d = reduceMotion ? 0.2 : PillModel.wordDuration
-        return CGFloat(min(max(now.timeIntervalSince(at) / d, 0), 1))
+        return clamp(now.timeIntervalSince(at) / d)
     }
 
+    private func clamp(_ x: Double) -> CGFloat { CGFloat(min(max(x, 0), 1)) }
+    private func clamp(_ x: CGFloat) -> CGFloat { min(max(x, 0), 1) }
     private func ease(_ x: CGFloat) -> CGFloat { 1 - pow(1 - x, 3) }
 
     // MARK: - End states
 
+    private var check: some View {
+        DrawnCheck().stroke(.white, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+            .frame(width: 12, height: 12)
+    }
+
     @ViewBuilder private var done: some View {
         HStack(spacing: 10) {
-            DrawnCheck().stroke(.white, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-                .frame(width: 12, height: 12)
-            if model.rawMode {
+            if let note = model.note, !model.rawMode {
+                // Fallback: your words went in, the rewrite didn't. Not a success, so no check.
+                Text("—").font(Ink.text(13)).foregroundStyle(.white.opacity(0.64))
+                Text(note.lowercased().hasPrefix("offline") ? "Pasted your words. You're offline."
+                     : "Pasted your words. Rewrite unavailable.")
+                    .font(Ink.text(13)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
+            } else if model.rawMode {
+                check
                 Text("Pasted as you said it").font(Ink.text(13)).foregroundStyle(.white.opacity(0.88))
-                MonoTag(text: "raw", ink: .white)
-            } else if let note = model.note {
-                Text(note).font(Ink.text(13)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
-                MonoTag(text: "fallback", ink: .white)
+            } else if model.firstUnslop {
+                check
+                (Text("First unslop").foregroundStyle(.white.opacity(0.92))
+                 + Text(model.terms.isEmpty ? "" : "  ·  \(model.terms.count) new term\(model.terms.count == 1 ? "" : "s")")
+                    .foregroundStyle(.white.opacity(0.64)))
+                    .font(Ink.text(13))
             } else if model.terms.isEmpty {
+                check
                 Text("Pasted").font(Ink.text(13)).foregroundStyle(.white.opacity(0.88))
+            } else if Self.doneChips {
+                check
+                HStack(spacing: 6) {
+                    ForEach(fittingTerms(chips: true).shown, id: \.self) { TermChip(term: $0, ink: .white, fill: 0.10) }
+                }
             } else {
-                HStack(spacing: 6) { ForEach(fittingTerms, id: \.self) { TermChip(term: $0, ink: .white) } }
+                check
+                let fit = fittingTerms(chips: false)
+                (Text("Pasted").foregroundStyle(.white.opacity(0.92))
+                 + Text("  ·  ").foregroundStyle(.white.opacity(0.40))
+                 + Text(fit.shown.joined(separator: ", ")).foregroundStyle(.white.opacity(0.64))
+                 + Text(fit.more > 0 ? "  +\(fit.more)" : "").foregroundStyle(.white.opacity(0.40)))
+                    .font(Ink.text(13)).lineLimit(1).fixedSize()
             }
         }
     }
 
-    /// As many chips as fit in the 560 pt capsule (check + padding take ~50 pt), always at least one.
-    private var fittingTerms: [String] {
-        var used: CGFloat = 50, out: [String] = []
+    /// As many terms as fit in the 560 pt capsule, always at least one; the rest become "+N".
+    private func fittingTerms(chips: Bool) -> (shown: [String], more: Int) {
+        let budget = Self.cardWidth - 32 - 22 - (chips ? 0 : 110)
+        var used: CGFloat = 0, out: [String] = []
         for t in model.terms {
-            let w = WordLayout.width("+ \(t)", mono: true, size: 11) + 16 + (out.isEmpty ? 0 : 6)
-            if !out.isEmpty, used + w > Self.maxText + 32 { break }
+            let w = chips ? WordLayout.width("+ \(t)", mono: false, size: 13) + 18 + 6
+                          : WordLayout.width("\(t), ", mono: false, size: 13)
+            if !out.isEmpty, used + w > budget { break }
             used += w; out.append(t)
         }
-        return out
+        return (out, model.terms.count - out.count)
     }
 
-    private var message: some View {
+    @ViewBuilder private var message: some View {
         HStack(spacing: 10) {
             switch model.messageKind {
-            case .cancelled: Keycap(label: "esc", size: 9, ink: .white)
+            case .cancelled: Keycap(label: "esc", size: 10, ink: .white)
             case .nothingHeard: Capsule().fill(.white.opacity(0.64)).frame(width: 14, height: 1.5)
             case .warning: Circle().strokeBorder(.white.opacity(0.64), lineWidth: 1.2).frame(width: 8, height: 8)
             case .info: Circle().fill(.white.opacity(0.64)).frame(width: 5, height: 5)
+            case .copied: EmptyView()
             }
-            Text(model.note ?? "").font(Ink.text(13)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
+            if model.messageKind == .copied {
+                HStack(spacing: 6) {
+                    Text("Copied. Press").font(Ink.text(13)).foregroundStyle(.white.opacity(0.88))
+                    Keycap(label: "⌘", size: 10, ink: .white)
+                    Keycap(label: "V", size: 10, ink: .white)
+                }
+            } else {
+                Text(model.note ?? "").font(Ink.text(13)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
+            }
         }
+    }
+
+    private var hint: some View {
+        HStack(spacing: 7) {
+            Text("Hold").foregroundStyle(.white.opacity(0.92))
+            Keycap(label: Settings.shared.hotkey == .fn ? "fn" : "right ⌥", size: 10, ink: .white)
+            Text("in any app and say what you want").foregroundStyle(.white.opacity(0.92))
+        }
+        .font(Ink.text(13))
+        .fixedSize()
     }
 }
 
 // MARK: - Pieces
 
-/// The only "color" in the app: a white dot that breathes while listening.
-private struct PulseDot: View {
-    let now: Date
-    let live: Bool
-    var body: some View {
-        let t = now.timeIntervalSinceReferenceDate
-        let s = live ? 0.5 + 0.5 * sin(t * 2 * .pi / 1.15) : 0
-        Circle().fill(.white)
-            .frame(width: 6, height: 6)
-            .scaleEffect(live ? 0.82 + 0.18 * s : 0.82)
-            .opacity(live ? 0.5 + 0.5 * s : 0.4)
-            .background(Circle().fill(.white.opacity(live ? 0.16 * s : 0)).frame(width: 14, height: 14))
-            .frame(width: 6, height: 6)
-    }
-}
-
 /// 28 fine bars, mirrored from the center: the newest level sits in the middle and travels outwards.
-/// `settled` flattens it into a line (the menu bar glyph's straight end); `shimmer` runs a soft light along it.
+/// `settled` flattens it into one continuous hairline (the menu bar glyph's straight end); `shimmer` runs a soft
+/// light along it while the model thinks.
 struct Waveform: View {
     let levels: [CGFloat]
     var settled = false
     var shimmer = false
     var now = Date()
 
+    static let width: CGFloat = 28 * 1.5 + 27 * 2.5
+
     var body: some View {
         let half = levels.count
-        let sweep = (now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.3) / 1.3) * 1.6 - 0.3
-        HStack(alignment: .center, spacing: 2.5) {
-            ForEach(0..<(half * 2), id: \.self) { i in
-                let d = i < half ? half - 1 - i : i - half
-                let env = 1 - 0.55 * pow(CGFloat(d) / CGFloat(max(half - 1, 1)), 2)
-                let h = settled ? 1.5 : 1.5 + min(levels[d], 1) * 20 * env
-                let x = CGFloat(i) / CGFloat(half * 2 - 1)
-                let glow = shimmer ? exp(-pow((x - sweep) / 0.12, 2)) : 0
-                Capsule().fill(.white)
-                    .frame(width: 1.5, height: h)
-                    .opacity(settled ? 0.28 + 0.72 * glow : 0.5 + 0.5 * env)
+        let sweep = (now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.4) / 1.4) * 1.5 - 0.25
+        ZStack {
+            HStack(alignment: .center, spacing: 2.5) {
+                ForEach(0..<(half * 2), id: \.self) { i in
+                    let d = i < half ? half - 1 - i : i - half
+                    let env = 1 - 0.55 * pow(CGFloat(d) / CGFloat(max(half - 1, 1)), 2)
+                    let h = settled ? 1 : 1.5 + min(levels[d], 1) * 20 * env
+                    Capsule().fill(.white)
+                        .frame(width: 1.5, height: h)
+                        .opacity(0.5 + 0.5 * env)
+                }
             }
+            .opacity(settled ? 0 : 1)
+            Rectangle().fill(.white.opacity(0.20))
+                .frame(width: Self.width, height: 1)
+                .overlay {
+                    if shimmer {
+                        LinearGradient(colors: [.white.opacity(0), .white.opacity(0.95), .white.opacity(0)],
+                                       startPoint: .leading, endPoint: .trailing)
+                            .frame(width: 44)
+                            .offset(x: (sweep - 0.5) * Self.width)
+                    }
+                }
+                .clipped()
+                .opacity(settled ? 1 : 0)
         }
-        .frame(height: 24)
+        .frame(width: Self.width, height: 24)
         .animation(settled ? Ink.spring : .linear(duration: 0.045), value: levels)
         .animation(Ink.spring, value: settled)
     }
 }
 
-/// Fades the oldest words out at the left of the first visible line.
+/// Fades the top `top` points (older lines scrolling away).
 private struct EdgeFade: View {
-    let active: Bool
-    let lineH: CGFloat
+    let top: CGFloat
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                LinearGradient(colors: [.black.opacity(active ? 0 : 1), .black], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: 96)
-                Color.black
-            }
-            .frame(height: lineH)
+            LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom).frame(height: top)
             Color.black
         }
     }
 }
 
-/// Fades the top line once the prompt has scrolled past four lines.
-private struct TopFade: View {
-    let active: Bool
+/// The freeze: the last line fades toward the bottom when the prompt runs past the window.
+private struct BottomFade: View {
+    let amount: CGFloat
     var body: some View {
         VStack(spacing: 0) {
-            LinearGradient(colors: [.black.opacity(active ? 0 : 1), .black], startPoint: .top, endPoint: .bottom)
-                .frame(height: 16)
             Color.black
+            LinearGradient(colors: [.black, .black.opacity(1 - 0.92 * amount)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 16)
         }
     }
 }

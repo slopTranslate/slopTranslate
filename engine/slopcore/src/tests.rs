@@ -19,10 +19,10 @@ fn embedded_packs_parse() {
     let p = ps();
     assert!(p.warnings.is_empty(), "{:?}", p.warnings);
     assert!(p.core().is_some());
-    for id in ["game-dev", "web-design", "coding"] {
+    for id in ["game-dev", "web-design", "coding", "agents", "roblox", "native-ui", "image-gen", "video-gen", "music-gen", "writing"] {
         let d = p.get(id).unwrap_or_else(|| panic!("missing {id}"));
         assert_eq!(d.kind, Kind::Domain);
-        assert!(d.dict.len() >= 20, "{id} has {} dictionary lines", d.dict.len());
+        assert!(d.dict.len() >= 12, "{id} has {} dictionary lines", d.dict.len());
         assert!(d.examples.len() >= 2, "{id} examples");
         assert!(d.section("prompt skeleton").is_some() && d.section("anti-slop").is_some());
     }
@@ -90,17 +90,17 @@ fn routes_targets() {
 #[test]
 fn system_prompt_is_stable_and_user_has_the_volatile_parts() {
     let a = build("the jump feels floaty", serde_json::json!({"bundle_id": "com.apple.Terminal", "window_title": "zsh 1"}));
-    let b = build("enemies need more hitstop, the jump is weird", serde_json::json!({"bundle_id": "com.googlecode.iterm2", "window_title": "other", "selected_text": "fn jump()"}));
+    let b = build("the jump feels weird, fix it", serde_json::json!({"bundle_id": "com.googlecode.iterm2", "window_title": "other", "selected_text": "fn jump()"}));
     assert_eq!((a.target.as_str(), &a.domains), (b.target.as_str(), &b.domains));
     assert_eq!(a.system, b.system, "system prompt must not depend on transcript or context");
     assert!(!a.system.contains("zsh 1") && !a.system.contains("floaty\n</transcript>"));
     assert!(a.user.contains("Window: zsh 1") && a.user.contains("<transcript>\nthe jump feels floaty\n</transcript>"));
-    assert!(a.system.contains("Vibe dictionary") && a.system.contains("coyote time") && a.system.contains("Mode: sharpen"));
+    assert!(a.system.contains("## Vocabulary") && a.system.contains("coyote time") && a.system.contains("Mode: sharpen"));
     assert!(a.system.contains("Target: Coding agent"));
     // domain order in the system prompt is by id, not by score
     let ps = ps();
-    let x = system_prompt(&ps, "chat", &["web-design".into(), "coding".into()], Mode::Sharpen);
-    let y = system_prompt(&ps, "chat", &["coding".into(), "web-design".into()], Mode::Sharpen);
+    let x = system_prompt(&ps, "chat", &["web-design".into(), "coding".into()], Mode::Sharpen, &PromptOpts::default(), "");
+    let y = system_prompt(&ps, "chat", &["coding".into(), "web-design".into()], Mode::Sharpen, &PromptOpts::default(), "");
     assert_eq!(x, y);
 }
 
@@ -214,4 +214,196 @@ fn fast_enough_under_5ms() {
     eprintln!("cold {:?}, warm avg {:?}", cold, warm);
     assert!(cold.as_micros() < 20000, "cold build (includes one-time pack parse) took {cold:?}");
     assert!(warm.as_micros() < 5000, "warm build took {warm:?}");
+}
+
+// ---------- v2 ----------
+
+fn vocab_lines(system: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut on = false;
+    for l in system.lines() {
+        if l.starts_with("## ") {
+            on = l.starts_with("## Vocabulary");
+            continue;
+        }
+        if on && l.starts_with("- ") {
+            out.push(l.to_string());
+        }
+    }
+    out
+}
+
+#[test]
+fn injection_is_number_free_and_code_free_unless_asked() {
+    let line = r#"- "like linear" -> hairline borders (white at 6-10%), 13-14px UI text, fast motion (150-250ms), `workspace:Raycast`, ease (cubic-bezier(0.2,0,0,1)), fall gravity, start at 2x, contrast 4.5:1"#;
+    let e = pack::parse_pack(&format!("---\nid: t\nkind: domain\nname: T\n---\n## Vibe dictionary\n{line}\n"), "t.md").unwrap().dict.remove(0);
+    let plain = render_row(&e, false).unwrap();
+    assert!(!plain.chars().any(|c| c.is_ascii_digit()), "{plain}");
+    assert!(plain.contains("hairline borders") && plain.contains("UI text") && plain.contains("fast motion") && plain.contains("fall gravity"), "{plain}");
+    assert!(!plain.contains("Raycast") && !plain.contains("cubic-bezier") && !plain.contains("start at"), "{plain}");
+    let precise = render_row(&e, true).unwrap();
+    assert!(precise.contains("150-250ms") && precise.contains("13-14px"), "{precise}");
+    assert!(!precise.contains("Raycast"), "code names never go in: {precise}");
+
+    // every built-in pack, as injected: no digits in vocabulary rows without a precision ask
+    let p = ps();
+    for t in ["make it pop", "the jump feels floaty", "make a lofi beat", "drone shot over tokyo", "the sword feels bad in roblox", "make the app ui clean like wispr flow"] {
+        let o = build(t, serde_json::json!({}));
+        for l in vocab_lines(&o.system) {
+            let rhs = l.split_once("->").map(|x| x.1).unwrap_or("");
+            assert!(!rhs.chars().any(|c| c.is_ascii_digit()), "{t}: number injected: {l}");
+            assert!(guard::impl_tokens(rhs).is_empty(), "{t}: implementation term injected: {l} {:?}", guard::impl_tokens(rhs));
+        }
+    }
+    let tuned = build("tune the jump values, it feels floaty", serde_json::json!({}));
+    assert!(tuned.precision && tuned.system.contains("Values: the user asked for numbers"));
+    assert!(!build("the jump feels floaty", serde_json::json!({})).precision);
+    let _ = p;
+}
+
+#[test]
+fn request_kinds() {
+    let k = |t: &str, ctx: serde_json::Value| build(t, ctx).kind;
+    assert_eq!(k("the login is broken again, it sends me back to the login page", serde_json::json!({})), ReqKind::Fix);
+    assert_eq!(k("make the morph animation smoother", serde_json::json!({})), ReqKind::Fix);
+    assert_eq!(k("why is this so slow", serde_json::json!({})), ReqKind::Question);
+    assert_eq!(k("um so how does the jump buffer work", serde_json::json!({})), ReqKind::Question);
+    assert_eq!(k("can you make the hero feel premium", serde_json::json!({})), ReqKind::Create);
+    assert_eq!(k("build me a landing page for my coffee subscription", serde_json::json!({})), ReqKind::Create);
+    assert_eq!(k("hey Sam the demo moved to Thursday at 3", serde_json::json!({"bundle_id": "com.tinyspeck.slackmacgap"})), ReqKind::Message);
+    assert_eq!(
+        k("just make the app great, swarm, do subagents, your job is to execute the code, be fast, I want to see what's going on", serde_json::json!({})),
+        ReqKind::Agent
+    );
+    assert_eq!(k("cozy cafe at night", serde_json::json!({"url": "https://www.midjourney.com/imagine"})), ReqKind::Create);
+    let o = build("why is this slow", serde_json::json!({}));
+    assert!(o.system.contains("Kind: question"), "kind goes in the last lines");
+    let forced: BuildInput = serde_json::from_value(serde_json::json!({"transcript": "make it pop", "kind": "fix"})).unwrap();
+    assert_eq!(build_request_with(&ps(), &forced).unwrap().kind, ReqKind::Fix);
+}
+
+#[test]
+fn anti_slop_tiers_and_flag() {
+    let open = build("build me a landing page for my coffee subscription", serde_json::json!({}));
+    assert_eq!(open.anti_slop, AntiSlop::OpenBuild);
+    assert!(open.system.contains("Default patterns to avoid") && open.system.contains("look left open"));
+    let off: BuildInput = serde_json::from_value(serde_json::json!({"transcript": "build me a landing page for my coffee subscription", "anti_slop_open_builds": false})).unwrap();
+    let off = build_request_with(&ps(), &off).unwrap();
+    assert_eq!(off.anti_slop, AntiSlop::None);
+    assert!(!off.system.contains("Default patterns to avoid"));
+    let explicit = build("make the landing page not look like AI slop", serde_json::json!({}));
+    assert_eq!(explicit.anti_slop, AntiSlop::Explicit);
+    let styled = build("build me a dark brutalist landing page for my band", serde_json::json!({}));
+    assert_eq!(styled.anti_slop, AntiSlop::None, "look given -> no tier (b)");
+    let fix = build("the buttons are misaligned on the pricing page", serde_json::json!({}));
+    assert_eq!(fix.anti_slop, AntiSlop::None);
+    assert!(fix.system.contains("Anti-slop: none") && !fix.system.contains("Default patterns to avoid"));
+}
+
+#[test]
+fn guard_checks() {
+    let c = |said: &str, out: &str, kind: &str| guard::check(&guard::CheckInput { said: said.into(), output: out.into(), kind: Some(kind.into()), ..Default::default() });
+    assert!(c("make the jump less floaty", "Make the jump feel snappy and weighty. Use the tools that fit: faster fall, coyote time.", "fix").ok);
+    // invented numbers
+    let r = c("the cards jump in weird", "Make the cards reveal over 150-250 ms with a 0.35 s fade.", "fix");
+    assert!(!r.ok && r.issues.iter().any(|i| i.contains("150") && i.contains("0.35")), "{:?}", r.issues);
+    // numbers the user said must survive, and may appear
+    let r = c("move the demo to 3 pm thursday", "Move the demo to Thursday afternoon.", "message");
+    assert!(!r.ok && r.issues[0].contains("3"), "{:?}", r.issues);
+    assert!(c("make the gap 24px", "Set the gap to 24px.", "fix").ok);
+    // files, quoted text, backticks
+    let r = c("fix the bug in PlayerController.cs where \"Game Over\" shows twice", "Fix the double game over screen.", "fix");
+    assert!(!r.ok && r.issues.iter().any(|i| i.contains("PlayerController.cs") && i.contains("Game Over")), "{:?}", r.issues);
+    // labels, persona, preamble
+    assert!(!c("make it pop", "Goal: make it pop.\nDone when: it pops.", "create").ok);
+    assert!(!c("make it pop", "You are an expert designer. Make it pop.", "create").ok);
+    assert!(!c("make it pop", "Here's the prompt: make it pop.", "create").ok);
+    // short asks stay short
+    let r = c("make it pop", "One. Two. Three. Four. Five.", "create");
+    assert!(!r.ok && r.issues.iter().any(|i| i.contains("three sentences")), "{:?}", r.issues);
+    // implementation names the user didn't say
+    let r = c("the sword hits do nothing", "Use `workspace:GetPartBoundsInBox` and AnimationTrack:AdjustSpeed(0) for hit-stop.", "fix");
+    assert!(!r.ok && r.issues.iter().any(|i| i.contains("implementation")), "{:?}", r.issues);
+    let r = c("the cards jump", "Animate only transform and opacity with will-change and translateY.", "fix");
+    assert!(!r.ok, "CSS property names are the how");
+    // ...unless the user said or selected them
+    let sel = guard::check(&guard::CheckInput { said: "this is slow".into(), output: "The loop calls `findUnique` once per order; make it fast.".into(), kind: Some("fix".into()), context: Some("db.customer.findUnique(...)".into()), ..Default::default() });
+    assert!(sel.ok, "{:?}", sel.issues);
+    // brand names are not code
+    assert!(c("make it like the macOS settings", "Make it feel like macOS settings in SwiftUI.", "create").ok);
+    assert!(c("make the saas page premium", "Make the SaaS page feel native-macOS calm, not like an iOS port.", "create").ok);
+    assert!(!c("make it fade", "Use useEffect to fade it.", "create").ok, "camel case code still caught");
+    // aspect ratios and fix-kind status codes are fine; precision lets numbers through
+    assert!(c("cozy cafe wallpaper", "Cozy cafe at night, rain on the window --ar 16:9", "create").ok);
+    assert!(guard::check(&guard::CheckInput { said: "tune the jump".into(), output: "Start fall gravity at 2x.".into(), precision: Some(true), ..Default::default() }).ok);
+    // fast
+    let t = Instant::now();
+    for _ in 0..100 {
+        let _ = c("the cards jump in weird when I scroll", &"Make the cards reveal smoothly and calmly as they enter. ".repeat(8), "fix");
+    }
+    assert!(t.elapsed().as_micros() / 100 < 1000, "guard must stay under 1 ms");
+    // JSON + FFI
+    let j = crate::check_json(r#"{"said":"make it pop","output":"Make it pop.","kind":"create","mode":"sharpen"}"#);
+    assert!(j.contains("\"ok\":true"), "{j}");
+    let cs = std::ffi::CString::new(r#"{"said":"x","output":""}"#).unwrap();
+    let r = crate::slop_check(cs.as_ptr());
+    let back = unsafe { std::ffi::CStr::from_ptr(r) }.to_string_lossy().to_string();
+    crate::slop_free(r);
+    assert!(back.contains("\"ok\":false"), "{back}");
+}
+
+#[test]
+fn short_term_memory() {
+    let first = build("the jump feels floaty, fix it", serde_json::json!({}));
+    assert_eq!(first.domains, vec!["game-dev"]);
+    let recent = serde_json::json!([{"said": "the jump feels floaty, fix it", "output": "Make the jump feel tight.", "domains": ["game-dev"], "kind": "fix", "age_s": 40}]);
+    let mk = |t: &str, recent: &serde_json::Value| -> BuildOutput {
+        build_request_with(&ps(), &serde_json::from_value(serde_json::json!({"transcript": t, "recent": recent})).unwrap()).unwrap()
+    };
+    let f = mk("make it bouncier", &recent);
+    assert!(f.follow_up && f.domains == vec!["game-dev"], "{:?}", f.domains);
+    assert!(f.user.contains("Previous request: the jump feels floaty") && f.user.contains("Previous prompt: Make the jump feel tight."));
+    assert!(f.user.find("<previous>").unwrap() < f.user.find("<transcript>").unwrap());
+    let g = mk("now the other one", &recent);
+    assert!(g.follow_up && g.domains == vec!["game-dev"] && g.kind == ReqKind::Fix, "{:?} {:?}", g.domains, g.kind);
+    // a new, self-contained request is not a follow-up
+    let h = mk("write an email to my landlord about the broken heater", &recent);
+    assert!(!h.follow_up && !h.user.contains("<previous>"));
+    // stale memory is ignored
+    let stale = serde_json::json!([{"said": "the jump feels floaty", "domains": ["game-dev"], "age_s": 3600}]);
+    let s = mk("make it bouncier", &stale);
+    assert!(!s.follow_up && !s.user.contains("<previous>"));
+    // no recent -> no follow-up
+    assert!(!build("make it bouncier", serde_json::json!({})).follow_up);
+}
+
+#[test]
+fn same_vague_ask_gets_different_vocabulary_per_subject() {
+    let said = "make it look premium and smooth, like morph or something";
+    let ctxs = [
+        serde_json::json!({"window_title": "Ledger - fintech dashboard", "project": {"stack_hints": ["next", "tailwind"]}}),
+        serde_json::json!({"window_title": "Starfall - game landing page", "project": {"stack_hints": ["next", "tailwind"]}}),
+        serde_json::json!({"window_title": "my portfolio site - home", "project": {"stack_hints": ["next", "tailwind"]}}),
+    ];
+    let p = ps();
+    let web = p.get("web-design").unwrap();
+    let said_l = said.to_lowercase();
+    let mut sets: Vec<std::collections::BTreeSet<String>> = Vec::new();
+    for c in &ctxs {
+        let o = build(said, c.clone());
+        assert!(o.domains.contains(&"web-design".to_string()), "{:?}", o.domains);
+        let ctx: Context = serde_json::from_value(c.clone()).unwrap();
+        let subj = subject_text(said, &ctx);
+        // terms from the rows that answer this ask's wants
+        let set: std::collections::BTreeSet<String> = applicable_rows(web, &subj)
+            .into_iter()
+            .filter(|e| e.vague.iter().any(|v| router::contains_word(&said_l, v)))
+            .flat_map(|e| e.terms.iter().map(|t| t.to_lowercase()))
+            .collect();
+        assert!(set.len() >= 4, "too few options for {c}: {set:?}");
+        sets.push(set);
+    }
+    let common: Vec<&String> = sets[0].iter().filter(|t| sets[1].contains(*t) && sets[2].contains(*t)).collect();
+    assert!(common.is_empty(), "a term was injected for every subject: {common:?}");
+    assert!(sets[0] != sets[1] && sets[1] != sets[2]);
 }

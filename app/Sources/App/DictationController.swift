@@ -109,7 +109,7 @@ final class DictationController {
             if raw { pill.showDone(terms: [], note: nil) }
             else { pill.showDone(terms: out.terms, note: out.note) }
         case .copiedOnly:
-            pill.flash("Copied. Allow Accessibility to auto-paste", kind: .warning)
+            pill.flash("Copied. Press ⌘V", kind: .copied)
         case .secureField:
             pill.flash("Password field, not pasted", kind: .warning)
         case .failed(let why):

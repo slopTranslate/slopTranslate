@@ -8,83 +8,35 @@ apps: [suno.com, suno.ai, app.suno.ai, udio.com, elevenlabs.io/app/music]
 # Music generation
 
 ## Vibe dictionary
-- "chill" -> 70-90 BPM, mellow Rhodes, soft brushed drums, tape saturation, laid-back swing
-- "lofi" / "lo-fi" -> dusty swung drum break, tape wow and flutter, muffled highs, jazzy maj7 and min9 chords, 70-85 BPM, vinyl crackle
-- "sad" / "heartbreak" -> minor key, 60-75 BPM, slow piano or acoustic guitar, breathy close vocal, long reverb tail
-- "sad but cozy" / "bittersweet" -> minor-major mix, warm Rhodes, soft dynamics, gentle swing
-- "happy" / "uplifting" -> major key, 115-128 BPM, bright acoustic strum, handclaps, sing-along chorus
-- "hit harder" / "more punch" -> tight punchy kick, sidechained bass, parallel-compressed drums, silence before the drop
-- "more energy" -> +10-20 BPM, four-on-the-floor kick, driving eighth-note bass, snare-roll build, bigger chorus lift
-- "epic" / "cinematic" -> hybrid orchestral, low brass and taiko, string ostinato, risers, long build to a full climax
-- "emotional" -> solo piano or cello, intimate close-mic'd vocal, slow build, sparse arrangement
-- "dark" -> minor key, sub bass, detuned synths, sparse percussion, low drone
-- "dreamy" -> shimmer reverb, chorus-washed guitars, wide pads, layered airy vocals
-- "nostalgic" / "80s" -> gated-reverb snare, analog polysynth pads, chorus guitar, 100-120 BPM
-- "warm" / "analog" -> tape saturation, tube compression, rounded highs
-- "raw" / "live" -> room mics, one-take feel, slight timing looseness, amp hum
-- "big chorus" -> stacked harmonies, gang vocals, drums lift in the pre-chorus
-- "catchy" -> short repeated hook, call-and-response, hook in the first 15 seconds
-- "groovy" -> swung sixteenths, syncopated bass, ghost notes, tight pocket
-- "heavy" -> down-tuned palm-muted guitars, double kick, wall of sound
-- "smooth vocals" -> breathy, intimate, close-mic'd, light vibrato
-- "powerful vocals" -> belted chest voice, soaring, stacked harmonies
-- "aggressive vocals" -> raspy, shouted, gritty belt
-- "rap" -> tight flow, internal rhymes, ad-libs, dry vocal up front
-- "trap" -> 130-145 BPM half-time, sliding 808s, rolling hi-hat triplets
-- "drill" -> 140 BPM, sliding 808, sparse snare, eerie piano
-- "boom bap" -> 85-95 BPM, dusty swung breakbeat, sampled keys, scratch hook
-- "house" -> 122-126 BPM, four-on-the-floor, offbeat open hats, piano stabs
-- "techno" -> 128-140 BPM, driving kick, hypnotic 16th-note sequence
-- "drum and bass" -> 170-176 BPM, breakbeats, reese bass
-- "synthwave" -> 100-120 BPM, arpeggiated polysynth, gated drums
-- "ambient" -> no drums, evolving pads, field recordings, long reverb tails
-- "phonk" -> cowbell melody, distorted 808, Memphis vocal chops, 130-160 BPM
-- "afrobeats" -> 100-110 BPM, syncopated log drums and percussion, smooth melodic vocal
-- "game music" -> loopable, motif in the first 4 bars, no hard ending
-- "background music" / "for my video" -> instrumental, low dynamic range, sits under voice-over
-- "rain sounds" -> rain ambience layer, field recording texture
-- "no vocals" / "instrumental" -> instrumental, [Instrumental] tag, vocals in Exclude
-- "like [artist]" -> describe the sound instead: era, vocal timbre, instruments, production, tempo
-- "less generic" -> subgenre plus decade plus one specific instrument plus one recording condition
-- "minimal" -> sparse arrangement, few elements, space between notes
-- "lush" -> layered strings, wide pads, rich reverb, harmonies
+- "chill" / "lofi" / "for studying" -> lo-fi hip hop, laid-back swung drums, warm keys, vinyl crackle, mellow bass
+- "sad" / "melancholy" -> minor key, sparse arrangement, soft piano or strings, intimate vocal
+- "cozy" -> warm tape saturation, soft keys, gentle brushed drums, room ambience
+- "hype" / "gym" / "energetic" -> driving drums, punchy bass, big build and drop, chant hooks
+- "epic" / "cinematic" -> orchestral swells, big percussion, choir pads, a rising build
+- "dark" / "aggressive" -> distorted bass, heavy drums, minor key, gritty texture
+- "happy" / "upbeat" -> major key, bright synths or guitars, bouncy groove, handclaps
+- "dreamy" / "ethereal" -> reverb-drenched guitars, airy vocals, shimmering pads
+- "80s" / "retro" / "synthwave" -> analog synths, gated reverb drums, arpeggiated bass
+- "punchy" / "hits hard" -> tight compressed drums, sidechain pumping, a heavy low end
+- "rain sounds" / "ambience" -> rain ambience layered under the track
+- "no vocals" / "instrumental" -> instrumental
+- "like <artist>" -> describe that artist's sound: genre, era, instruments, vocal style; no names
+- "catchy" -> a simple repeated hook, a clear chorus, a memorable melody
+- "slow" / "fast" -> laid-back, mid-tempo, driving or frantic tempo feel
 
 ## Prompt skeleton
-- Style: 4-7 comma-separated descriptors, most important first: subgenre, tempo, 2-3 named instruments, vocal type and delivery, one production term, mood.
-- Lyrics: the user's own words verbatim under section tags; otherwise a section skeleton with one-line placeholders like "(verse about missing her, concrete images)".
-- Exclude: only what the user ruled out or what clashes with the style.
+A compact style line of comma-separated descriptors: genre, mood, instruments, vocals or instrumental, texture, tempo feel. Add lyrics with section tags only when the user gave lyrics or a lyric idea. Keep every exclusion the user said.
 
 ## Anti-slop
-- No real artist names; describe their sound.
-- No genre, instrument or vocal the user's words don't imply; no stacking 10+ descriptors.
-- Don't write finished lyrics unless asked; placeholders describe what each section says.
+- artist names in the style line
+- tempo numbers the user didn't say
+- full sentences instead of descriptors
 
 ## Examples
-### Sad lo-fi with vocals
-Said: sad lo-fi song about missing my ex, female voice
-Prompt: Style: lo-fi bedroom pop, 72 BPM, warm Rhodes, muted nylon guitar, brushed drums, breathy close-mic'd female vocal, tape saturation, wistful
+### Late-night coding beat
+Said: something chill for coding at night, kinda jazzy, no singing
+Prompt: jazzy lo-fi hip hop, late-night and calm, soft Rhodes chords, brushed swung drums, upright bass, vinyl crackle, instrumental
 
-Lyrics:
-[Intro: Rhodes only]
-[Verse 1]
-(missing my ex: small concrete details, two mugs, her side of the bed)
-[Chorus]
-(one short hook line about missing her, repeated)
-[Verse 2]
-[Chorus]
-[Outro: fade out]
-
-Exclude: autotune, heavy drops
-
-### Trailer, no vocals
-Said: epic trailer music, no vocals
-Prompt: Style: cinematic hybrid orchestral trailer, 85 BPM building, low brass and taiko, string ostinato, risers, wide dynamics, tense then triumphant
-
-Lyrics:
-[Instrumental]
-[Intro: low drone, sparse taiko]
-[Build: string ostinato, risers]
-[Drop: full orchestra and taiko]
-[Outro: final hit, long ring-out]
-
-Exclude: vocals
+### Gym track
+Said: something hype for the gym, like really hard
+Prompt: hard-hitting trap, aggressive and energetic, distorted 808s, tight punchy drums, sidechain pumping, chant hooks, driving tempo

@@ -16,6 +16,12 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         item.menu = menu
     }
 
+    /// Where the icon sits on screen, for the onboarding handoff animation.
+    var iconFrame: NSRect? {
+        guard let b = item.button, let w = b.window else { return nil }
+        return w.convertToScreen(b.convert(b.bounds, to: nil))
+    }
+
     func setRecording(_ on: Bool) {
         item.button?.image = MenuBarGlyph.image(recording: on)
     }
@@ -27,7 +33,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         menu.addItem(disabled("\(h.entries.count) prompts · \(h.termsLearned) terms learned"))
         menu.addItem(.separator())
         for mode in Mode.allCases {
-            let mi = NSMenuItem(title: mode.title, action: #selector(pickMode(_:)), keyEquivalent: "")
+            let mi = NSMenuItem(title: mode.displayName, action: #selector(pickMode(_:)), keyEquivalent: "")
             mi.target = self
             mi.representedObject = mode.rawValue
             mi.state = settings.mode == mode ? .on : .off
@@ -47,7 +53,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private func disabled(_ title: String) -> NSMenuItem {
         let mi = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         mi.attributedTitle = NSAttributedString(string: title, attributes: [
-            .font: NSFont.monospacedSystemFont(ofSize: 11, weight: .regular),
+            .font: NSFont.systemFont(ofSize: 13),
             .foregroundColor: NSColor.secondaryLabelColor])
         mi.isEnabled = false
         return mi

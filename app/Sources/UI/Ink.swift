@@ -48,7 +48,7 @@ extension View {
 
 // MARK: - Small shared pieces
 
-/// A key drawn as a keycap: SF Mono label, hairline outline, a slightly heavier bottom edge.
+/// A key drawn as a keycap: SF Pro Text label, hairline outline, a slightly heavier bottom edge.
 struct Keycap: View {
     let label: String
     var size: CGFloat = 11
@@ -56,7 +56,7 @@ struct Keycap: View {
 
     var body: some View {
         Text(label)
-            .font(Ink.mono(size, .medium))
+            .font(Ink.text(size, .medium))
             .foregroundStyle(ink)
             .padding(.horizontal, size * 0.62)
             .frame(minWidth: size * 2.2, minHeight: size * 2)
@@ -76,35 +76,21 @@ struct Keycap: View {
     }
 }
 
-/// "+ coyote time": SF Mono, 64% ink, hairline outline.
+/// "+ coyote time": SF Pro Text 13 at 64%, no outline, a faint ink fill.
 struct TermChip: View {
     let term: String
     var ink: Color = Ink.ink
+    var fill: Double = 0.07
 
     var body: some View {
         Text("+ \(term)")
-            .font(Ink.mono(11))
+            .font(Ink.text(13))
             .foregroundStyle(ink.opacity(0.64))
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, 9)
-            .frame(height: 22)
-            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(ink.opacity(0.16), lineWidth: 1))
-    }
-}
-
-/// Small uppercase-free mono tag, used for "raw", "fallback", mode names.
-struct MonoTag: View {
-    let text: String
-    var ink: Color = Ink.ink
-    var body: some View {
-        Text(text)
-            .font(Ink.mono(10, .medium))
-            .foregroundStyle(ink.opacity(0.64))
-            .padding(.horizontal, 6)
-            .frame(height: 18)
-            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(ink.opacity(0.08)))
-            .fixedSize()
+            .frame(height: 24)
+            .background(Capsule().fill(ink.opacity(fill)))
     }
 }
 
@@ -168,7 +154,7 @@ struct InkButtonStyle: ButtonStyle {
     }
 }
 
-/// A text field drawn the Ink way: plain field inside a hairline box. `mono` for technical values.
+/// A text field drawn the Ink way: 28 pt, plain field inside a hairline box. `mono` only for literal values.
 struct InkField: View {
     let placeholder: String
     @Binding var text: String
@@ -190,23 +176,26 @@ struct InkField: View {
             .onSubmit(onSubmit)
         }
         .font(mono ? Ink.mono(12) : Ink.text(13))
-        .padding(.horizontal, 10)
-        .frame(height: 32)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.wash))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Ink.hairline, lineWidth: 1))
+        .padding(.horizontal, 9)
+        .frame(height: 28)
+        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Ink.ink.opacity(0.16), lineWidth: 1))
     }
 }
 
-/// A two-state switch in ink: hairline track, solid knob.
+/// A two-state switch in ink: solid track when on; off is a hairline track with a white, shadowed knob in light
+/// mode (a gray knob would read as disabled) and a 64% knob in dark mode.
 struct InkSwitch: View {
     @Binding var isOn: Bool
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
+        let light = scheme == .light
         Button { withAnimation(Ink.quick) { isOn.toggle() } } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
-                Capsule().fill(isOn ? Ink.ink : Ink.wash)
+                Capsule().fill(isOn ? Ink.ink : Ink.ink.opacity(light ? 0.10 : 0.05))
                     .overlay(Capsule().strokeBorder(isOn ? Color.clear : Ink.hairline, lineWidth: 1))
-                Circle().fill(isOn ? Ink.inverse : Ink.secondary)
-                    .frame(width: 14, height: 14).padding(3)
+                Circle().fill(isOn ? Ink.inverse : (light ? Color.white : Ink.secondary))
+                    .shadow(color: .black.opacity(!isOn && light ? 0.22 : 0), radius: 1.5, y: 1)
+                    .frame(width: 16, height: 16).padding(2)
             }
             .frame(width: 36, height: 20)
         }
@@ -223,22 +212,23 @@ enum WordLayout {
 
     private static var cache: [String: CGFloat] = [:]
 
-    static func nsFont(mono: Bool, size: CGFloat) -> NSFont {
-        mono ? .monospacedSystemFont(ofSize: size, weight: .regular) : .systemFont(ofSize: size)
+    static func nsFont(mono: Bool, size: CGFloat, medium: Bool = false) -> NSFont {
+        let weight: NSFont.Weight = medium ? .medium : .regular
+        return mono ? .monospacedSystemFont(ofSize: size, weight: weight) : .systemFont(ofSize: size, weight: weight)
     }
 
-    static func width(_ word: String, mono: Bool, size: CGFloat) -> CGFloat {
-        let key = "\(mono ? "m" : "t")\(size)|\(word)"
+    static func width(_ word: String, mono: Bool, size: CGFloat, medium: Bool = false) -> CGFloat {
+        let key = "\(mono ? "m" : "t")\(medium ? "M" : "")\(size)|\(word)"
         if let w = cache[key] { return w }
-        let w = ceil((word as NSString).size(withAttributes: [.font: nsFont(mono: mono, size: size)]).width)
+        let w = ceil((word as NSString).size(withAttributes: [.font: nsFont(mono: mono, size: size, medium: medium)]).width)
         if cache.count > 4000 { cache.removeAll() }
         cache[key] = w
         return w
     }
 
     /// "\n" tokens force a line break.
-    static func layout(_ words: [String], mono: Bool, size: CGFloat, width: CGFloat) -> Result {
-        let space = Self.width(" ", mono: mono, size: size)
+    static func layout(_ words: [String], mono: Bool, size: CGFloat, width: CGFloat, medium: Bool = false) -> Result {
+        let space = Self.width(" ", mono: mono, size: size, medium: medium)
         var items: [Item] = [], x: CGFloat = 0, line = 0, maxX: CGFloat = 0, used = false
         for (i, w) in words.enumerated() {
             if w == "\n" {
@@ -246,7 +236,7 @@ enum WordLayout {
                 if used { line += 1; x = 0; used = false }
                 continue
             }
-            let ww = Self.width(w, mono: mono, size: size)
+            let ww = Self.width(w, mono: mono, size: size, medium: medium)
             if used, x + ww > width { line += 1; x = 0 }
             items.append(Item(index: i, x: x, line: line))
             x += ww + space
@@ -260,33 +250,60 @@ enum WordLayout {
 // MARK: - Menu bar glyph
 
 enum MenuBarGlyph {
-    /// Template image: a wave on the left that resolves into a straight line. Recording adds a solid dot at the end.
+    /// Template image: a wave on the left that resolves into a straight line, filling a 16 x 11 pt box with a
+    /// 1.75 pt stroke so it holds its own next to system icons. Recording shortens the line and adds a solid dot.
     static func image(recording: Bool) -> NSImage {
-        let size = NSSize(width: 20, height: 16)
+        let size = NSSize(width: 18, height: 16)
         let img = NSImage(size: size, flipped: false) { rect in
             NSColor.black.setStroke()
-            let r = CGRect(x: 1.5, y: 3, width: recording ? 13.5 : 17, height: 10)
-            let path = NSBezierPath()
-            let steps = 64
-            for i in 0...steps {
+            let stroke: CGFloat = 1.75
+            let box = CGRect(x: 1, y: (rect.height - 11) / 2, width: 16, height: 11)
+            let r = CGRect(x: box.minX + stroke / 2, y: box.minY, width: (recording ? 11 : 16) - stroke, height: box.height)
+            // Sample the settling wave, then scale it so its tallest peak touches the box edges (minus the stroke).
+            let steps = 80
+            let raw: [CGFloat] = (0...steps).map { i in
                 let t = CGFloat(i) / CGFloat(steps)
-                let env = pow(max(0, 1 - t / 0.66), 1.5)
-                let y = r.midY + sin(t * .pi * 3.6) * r.height * 0.5 * env
-                let p = NSPoint(x: r.minX + t * r.width, y: y)
+                let env = pow(max(0, 1 - t / 0.7), 1.1)
+                return sin(t * .pi * 3.2) * env
+            }
+            let peak = raw.map(abs).max() ?? 1
+            let amp = (r.height - stroke) / 2 / peak
+            let path = NSBezierPath()
+            for (i, v) in raw.enumerated() {
+                let p = NSPoint(x: r.minX + CGFloat(i) / CGFloat(steps) * r.width, y: r.midY + v * amp)
                 i == 0 ? path.move(to: p) : path.line(to: p)
             }
-            path.lineWidth = 1.6
+            path.lineWidth = stroke
             path.lineCapStyle = .round
             path.lineJoinStyle = .round
             path.stroke()
             if recording {
                 NSColor.black.setFill()
-                NSBezierPath(ovalIn: NSRect(x: 15.2, y: rect.midY - 2.4, width: 4.8, height: 4.8)).fill()
+                NSBezierPath(ovalIn: NSRect(x: box.maxX - 4.5, y: box.midY - 2.25, width: 4.5, height: 4.5)).fill()
             }
             return true
         }
         img.isTemplate = true
         img.accessibilityDescription = "slopTranslate"
         return img
+    }
+}
+
+// MARK: - Mode names (user-facing; the engine keeps literal / sharpen / expand)
+
+extension Mode {
+    var displayName: String {
+        switch self {
+        case .literal: "Unslop"
+        case .sharpen: "Cracked"
+        case .expand: "Tryhard"
+        }
+    }
+    var blurb: String {
+        switch self {
+        case .literal: "Cleans up your words. Nothing added."
+        case .sharpen: "Says it like an expert. The default."
+        case .expand: "The full detailed version."
+        }
     }
 }

@@ -2,15 +2,16 @@ import SwiftUI
 
 /// Everything the floating pill shows. Mutated on the main thread only.
 ///
-/// Phases: recording (waveform + live words) -> processing (card holds the transcript, waveform settles flat)
-/// -> streaming (transcript words dissolve as prompt words type in) -> done (capsule with "+ term" chips) -> hidden.
-/// `message` is a calm one-line state (cancelled, nothing heard, copied only, ...).
+/// Phases: recording (waveform + live words) -> processing (card at its final height holds the transcript, the
+/// waveform settles into a shimmering hairline) -> streaming (prompt lines type in at the top and push your words
+/// down and out) -> done (one calm line) -> hidden. `message` is a one-line state (cancelled, nothing heard, ...);
+/// `hint` is the one-time "Hold fn in any app" capsule shown after onboarding.
 @MainActor
 final class PillModel: ObservableObject {
-    enum Phase: Equatable { case hidden, recording, processing, streaming, done, message }
-    enum MessageKind: Equatable { case info, cancelled, nothingHeard, warning }
+    enum Phase: Equatable { case hidden, recording, processing, streaming, done, message, hint }
+    enum MessageKind: Equatable { case info, cancelled, nothingHeard, warning, copied }
 
-    /// A word on its own clock: prompt words appear at `at`, transcript words dissolve at `at`.
+    /// A prompt word on its own clock: it starts typing in at `at`.
     struct TimedWord: Identifiable, Equatable {
         let id: Int
         var text: String
@@ -25,26 +26,54 @@ final class PillModel: ObservableObject {
         didSet {
             if phase == .recording { liveWords = Self.words(partial) }
             // A final partial can land just after release: refresh the held transcript until the morph starts.
-            else if phase == .processing, prompt.isEmpty {
-                transcript = Self.words(partial).enumerated().map { TimedWord(id: $0.offset, text: $0.element, at: nil) }
-            }
+            else if phase == .processing, prompt.isEmpty { transcript = Self.words(partial) }
         }
     }
     @Published private(set) var liveWords: [String] = []
-    @Published private(set) var transcript: [TimedWord] = []
+    @Published private(set) var transcript: [String] = []
+    /// Only the words that fit the 4-line window; the rest is never animated (it is already pasted).
     @Published private(set) var prompt: [TimedWord] = []
+    /// The prompt is longer than the window: the last line freezes under a bottom fade.
+    @Published private(set) var promptOverflows = false
+    /// When the words you said (whatever is still in the window) fade out after the last prompt word.
+    @Published private(set) var transcriptFadeAt: Date?
     @Published var terms: [String] = []
     @Published var note: String?
     @Published var messageKind: MessageKind = .info
     @Published var rawMode = false
-    @Published var modeLabel = "sharpen"
+    @Published var mode: Mode = .sharpen
+    /// The first successful rewrite ever: done reads "First unslop · N new terms" once.
+    @Published private(set) var firstUnslop = false
     /// When the morph has finished playing; the done capsule waits for it.
     @Published private(set) var morphEnd: Date = .distantPast
 
     static let bars = 28
     static let half = bars / 2
-    static let stagger: TimeInterval = 0.014
-    static let wordDuration: TimeInterval = 0.26
+    /// Strict typing rhythm: one word every 28 ms, a short beat before each new line, a lead-in before the first.
+    static let stagger: TimeInterval = 0.028
+    static let linePause: TimeInterval = 0.12
+    static let leadIn: TimeInterval = 0.14
+    /// 3 x stagger: never more than three words in transition at once.
+    static let wordDuration: TimeInterval = 0.084
+    static let transcriptFade: TimeInterval = 0.2
+    static let windowLines = 4
+    static let textWidth: CGFloat = 448        // 560 card - 2 x 56 inset
+
+    /// Prompt typeface: SF Pro Text Medium 13 (default) or SF Mono 12. Previews render both.
+    static var promptMono = false
+    static var promptSize: CGFloat { promptMono ? 12 : 13 }
+    static func promptLayout(_ words: [String]) -> WordLayout.Result {
+        WordLayout.layout(words, mono: promptMono, size: promptSize, width: textWidth, medium: !promptMono)
+    }
+
+    // One-time onboarding flags, persisted.
+    private static let d = UserDefaults.standard
+    static var hintPending: Bool {
+        get { d.bool(forKey: "ui.hintPending") } set { d.set(newValue, forKey: "ui.hintPending") }
+    }
+    static var firstUnslopShown: Bool {
+        get { d.bool(forKey: "ui.firstUnslopShown") } set { d.set(newValue, forKey: "ui.firstUnslopShown") }
+    }
 
     private var smoothed: CGFloat = 0
     private var previewText = ""
@@ -56,11 +85,20 @@ final class PillModel: ObservableObject {
 
     func startRecording() {
         cancelPending()
+        if Self.hintPending { Self.hintPending = false }  // the hint has done its job: never again
         partial = ""; liveWords = []; previewText = ""; transcript = []; prompt = []
+        promptOverflows = false; transcriptFadeAt = nil; firstUnslop = false
         terms = []; note = nil; rawMode = false; smoothed = 0
         levels = Array(repeating: 0, count: Self.half)
         morphEnd = .distantPast
         set(.recording)
+    }
+
+    /// The one-time handoff hint after onboarding. Stays until the first real dictation.
+    func showHint() {
+        cancelPending()
+        note = nil; terms = []
+        set(.hint)
     }
 
     /// Raw meter level 0...1 from the mic tap (~47 per second). Attack fast, release slow: no jitter.
@@ -76,9 +114,8 @@ final class PillModel: ObservableObject {
 
     func startProcessing(raw: Bool) {
         rawMode = raw
-        modeLabel = raw ? "raw" : Settings.shared.mode.rawValue
-        let words = Self.words(partial)
-        transcript = words.enumerated().map { TimedWord(id: $0.offset, text: $0.element, at: nil) }
+        mode = Settings.shared.mode
+        transcript = Self.words(partial)
         set(.processing)
     }
 
@@ -92,16 +129,18 @@ final class PillModel: ObservableObject {
     func showDone(terms: [String], note: String?) {
         cancelPending()
         schedule(final: true)
-        compressPending()
-        finishTranscript(final: true)
-        self.terms = Array(terms.prefix(4))
+        self.terms = terms
         self.note = note
-        // Let the morph finish (it is compressed when the model outruns the typing), hold a beat, then collapse.
-        let wait = prompt.isEmpty ? 0 : max(0, morphEnd.timeIntervalSinceNow) + 0.35
+        if !rawMode, note == nil, !Self.firstUnslopShown {
+            firstUnslop = true
+            Self.firstUnslopShown = true
+        }
+        // Let the visible lines finish typing (never raced), hold a beat on them, then collapse.
+        let wait = prompt.isEmpty ? 0 : max(0, morphEnd.timeIntervalSinceNow) + (promptOverflows ? 0.6 : 0.4)
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.set(.done)
-            self.hide(after: terms.isEmpty && note == nil ? 1.1 : 1.6 + (note == nil ? 0 : 0.6))
+            self.hide(after: self.firstUnslop ? 2.6 : (note == nil ? (terms.isEmpty ? 1.1 : 1.6) : 2.2))
         }
         doneWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: work)
@@ -113,65 +152,60 @@ final class PillModel: ObservableObject {
         messageKind = kind
         terms = []
         set(.message)
-        hide(after: 1.8)
+        hide(after: kind == .copied ? 2.6 : 1.8)
     }
 
     func hide() { cancelPending(); set(.hidden) }
 
     // MARK: - Morph scheduling
 
-    /// Turns the streamed text into words with appear times (~14 ms apart). If the model is far ahead of the
-    /// typing, the stagger shrinks so the whole morph lands within ~0.6 s of the last token.
+    /// Word k's appear time for tokens[from...], continuing after `after`: 28 ms per word, +0.12 s before a new
+    /// line (so the line opens before its first word lands), a 0.14 s lead-in before the very first word.
+    static func timeline(_ tokens: [String], from k0: Int, after: Date) -> [Date] {
+        let lay = promptLayout(tokens)
+        var t = after, out: [Date] = []
+        var prevLine: Int? = tokens.indices.prefix(k0).last(where: { tokens[$0] != "\n" }).map { lay.items[$0].line }
+        for i in k0..<tokens.count {
+            if tokens[i] == "\n" { out.append(t); continue }
+            let line = lay.items[i].line
+            t = t.addingTimeInterval(prevLine == nil ? leadIn : (line != prevLine ? stagger + linePause : stagger))
+            prevLine = line
+            out.append(t)
+        }
+        return out
+    }
+
+    /// The tokens that fit the window, and whether the prompt runs past it.
+    static func windowed(_ tokens: [String]) -> (count: Int, overflows: Bool) {
+        let lay = promptLayout(tokens)
+        if let cut = lay.items.first(where: { $0.line >= windowLines }) { return (cut.index, true) }
+        return (tokens.count, false)
+    }
+
+    /// Turns the streamed text into timed words for the visible window only. Words past the window are never
+    /// animated: the window freezes under a bottom fade and the done capsule follows.
     private func schedule(final: Bool) {
         var tokens = Self.tokens(previewText)
         if !final, let last = previewText.last, !last.isWhitespace, !tokens.isEmpty { tokens.removeLast() }
-        guard tokens.count > prompt.count else { return finishTranscript(final: final) }
-        let now = Date()
-        let fresh = tokens[prompt.count...]
-        var start = max(now, (prompt.last?.at ?? now))
-        var added = prompt
-        for t in fresh {
-            // ~14 ms apart; once the typing runs 0.45 s behind the model, speed up to 4 ms so it never lags far.
-            let step = start.timeIntervalSince(now) < 0.45 ? Self.stagger : 0.004
-            start = start.addingTimeInterval(t == "\n" ? 0 : step)
-            added.append(TimedWord(id: added.count, text: t, at: start))
+        let (count, overflows) = Self.windowed(tokens)
+        if overflows { promptOverflows = true }
+        let target = Array(tokens.prefix(count))
+        if target.count > prompt.count {
+            let now = Date()
+            let times = Self.timeline(target, from: prompt.count, after: max(now, prompt.last?.at ?? now))
+            var added = prompt
+            for (k, at) in times.enumerated() {
+                let i = prompt.count + k
+                added.append(TimedWord(id: i, text: target[i], at: at))
+            }
+            prompt = added
+            morphEnd = (prompt.last?.at ?? now).addingTimeInterval(Self.wordDuration)
         }
-        prompt = added
-        // Transcript word j dissolves exactly when prompt word j types in: a word-for-word handover.
-        let visible = prompt.filter { !$0.isBreak }
-        for j in transcript.indices where transcript[j].at == nil && j < visible.count {
-            transcript[j].at = visible[j].at
+        if final || overflows, !prompt.isEmpty, transcriptFadeAt == nil {
+            let fade = max(Date(), morphEnd)
+            transcriptFadeAt = fade
+            morphEnd = fade.addingTimeInterval(Self.transcriptFade)
         }
-        morphEnd = (prompt.last?.at ?? now).addingTimeInterval(Self.wordDuration)
-        finishTranscript(final: final)
-    }
-
-    /// The text is already pasted: land whatever is still queued within ~0.7 s, keeping the word order and rhythm.
-    private func compressPending() {
-        let now = Date(), room = 0.7
-        let pending = prompt.indices.filter { (prompt[$0].at ?? now) > now }
-        guard let first = pending.first, let last = pending.last,
-              let firstAt = prompt[first].at, let lastAt = prompt[last].at,
-              lastAt.timeIntervalSince(now) > room else { return }
-        let span = lastAt.timeIntervalSince(firstAt)
-        let target = max(0.05, room - firstAt.timeIntervalSince(now))
-        for i in pending {
-            let f = span > 0 ? (prompt[i].at ?? now).timeIntervalSince(firstAt) / span : 0
-            prompt[i].at = firstAt.addingTimeInterval(f * target)
-        }
-        let visible = prompt.filter { !$0.isBreak }
-        for j in transcript.indices where j < visible.count { transcript[j].at = visible[j].at }
-        morphEnd = (prompt.last?.at ?? now).addingTimeInterval(Self.wordDuration)
-    }
-
-    private func finishTranscript(final: Bool) {
-        guard final else { return }
-        var t = max(Date(), prompt.last?.at ?? Date())
-        for j in transcript.indices where transcript[j].at == nil {
-            t = t.addingTimeInterval(Self.stagger)
-            transcript[j].at = t
-        }
-        if !prompt.isEmpty { morphEnd = max(morphEnd, t.addingTimeInterval(Self.wordDuration)) }
     }
 
     static func words(_ s: String) -> [String] { s.split(whereSeparator: \.isWhitespace).map(String.init) }
@@ -189,22 +223,29 @@ final class PillModel: ObservableObject {
 
     // MARK: - Preview support
 
-    /// Builds a frozen state for `--design-preview` (no timers, explicit clocks).
+    /// Builds a frozen state for `--design-preview` and the onboarding loop (no timers, explicit clocks).
+    /// For the morph, the prompt starts typing at `morphStart` with the real rhythm.
     func stage(_ phase: Phase, partial: String = "", levels: [CGFloat]? = nil, prompt promptText: String = "",
-               shownPromptWords: Int = 0, at now: Date, terms: [String] = [], note: String? = nil,
-               kind: MessageKind = .info, raw: Bool = false, mode: String = "sharpen") {
+               morphStart: Date? = nil, terms: [String] = [], note: String? = nil,
+               kind: MessageKind = .info, raw: Bool = false, mode: Mode = .sharpen, firstUnslop: Bool = false) {
         self.partial = partial
         liveWords = Self.words(partial)
         if let levels { self.levels = levels }
-        rawMode = raw; modeLabel = mode; self.terms = terms; self.note = note; messageKind = kind
-        transcript = Self.words(partial).enumerated().map { TimedWord(id: $0.offset, text: $0.element, at: nil) }
-        let toks = Self.tokens(promptText)
-        // Word k appears at now - (shown - k) * stagger: the last few are mid-animation in the frozen frame.
-        prompt = toks.enumerated().map { k, t in
-            TimedWord(id: k, text: t, at: now.addingTimeInterval(Double(k - shownPromptWords) * Self.stagger * 2.2))
+        rawMode = raw; self.mode = mode; self.terms = terms; self.note = note; messageKind = kind
+        self.firstUnslop = firstUnslop
+        transcript = Self.words(partial)
+        prompt = []; promptOverflows = false; transcriptFadeAt = nil
+        if let morphStart, !promptText.isEmpty {
+            let all = Self.tokens(promptText)
+            let (count, overflows) = Self.windowed(all)
+            let target = Array(all.prefix(count))
+            let times = Self.timeline(target, from: 0, after: morphStart)
+            prompt = target.enumerated().map { TimedWord(id: $0.offset, text: $0.element, at: times[$0.offset]) }
+            promptOverflows = overflows
+            let end = (times.last ?? morphStart).addingTimeInterval(Self.wordDuration)
+            transcriptFadeAt = end
+            morphEnd = end.addingTimeInterval(Self.transcriptFade)
         }
-        let visible = prompt.filter { !$0.isBreak }
-        for j in transcript.indices where j < visible.count { transcript[j].at = visible[j].at }
         self.phase = phase
     }
 

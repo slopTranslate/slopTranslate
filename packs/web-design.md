@@ -8,79 +8,68 @@ apps: [figma.com, com.figma.desktop, framer.com, webflow.com]
 # Web, UI and motion design
 
 ## Vibe dictionary
-- "premium" / "looks cheap" / "expensive" -> restraint (fewer elements), generous whitespace, tight display tracking, restrained palette, hairline borders
-- "make it pop" -> one saturated accent on the primary CTA and active state only, higher contrast, everything else neutral
-- "like linear" -> near-black surfaces, hairline borders (white at 6-10%), soft radial glow behind the hero, 13-14px UI text, fast motion (150-250ms)
-- "like stripe" -> same-hue mesh gradient, layered soft shadows, tabular numerals, real product UI as visuals
-- "like apple" -> oversized display type, full-bleed product imagery, scroll-pinned storytelling (pin + scrub), translucent blur nav
-- "like vercel" -> monochrome ramp, Geist Sans and Geist Mono, dot-grid background, tiny uppercase labels
-- "clean" -> consistent spacing scale, one alignment axis, comfortable text measure, one radius family
-- "minimal" -> fewer elements, one typeface, no decoration, every element carries information or an action
-- "modern" -> commit to one named idiom (Linear-dark, Stripe-gradient, bento grid, editorial)
-- "techy" / "futuristic" -> near-black base, monospace labels, dot or line grid (4-8% opacity), one neon accent for state and CTAs only
-- "playful" / "fun" / "cute" -> large radius (20-32px), 3-4 saturated hues, rounded display face, springy motion (bounce 0.3-0.5)
-- "brutalist" -> 2-4px solid borders, hard offset shadows (4px 4px 0, no blur), flat saturated blocks
-- "editorial" / "magazine" -> serif display face, 18-20px body at 1.6 line-height, asymmetric 12-column grid, pull quotes
-- "luxury" / "elegant" -> high-contrast serif, wide-tracked caps (+0.15em), black and cream palette, slow fades (600-900ms)
-- "bold" / "loud" -> fluid display type with clamp(), weight 800-900, line-height 0.9-1.0, high-contrast color blocks
-- "glassy" / "frosted" -> backdrop-filter blur (16-24px), translucent fill (8-20%), 1px inner border, contrast check
-- "bento" -> CSS grid with mixed spans, uniform gap (12-16px), one idea per cell
-- "dark mode" -> near-black base (not pure black), elevation by lighter surfaces, desaturated accents, prefers-color-scheme
-- "font looks generic" / "boring font" -> distinctive display face paired with a text face, no Inter/Roboto/Arial default, font-display swap
-- "text too small" / "hard to read" -> body 16-18px, line-height 1.5-1.7, 60-75ch measure, contrast 4.5:1
-- "headline needs punch" -> type scale (ratio 1.25-1.333), weight 600-800, line-height 1.0-1.1, text-wrap balance
-- "everything looks the same" / "hierarchy is flat" -> three emphasis levels max, eyebrow label, muted secondary text
-- "colors feel off" -> tokenized palette (neutral ramp plus one brand ramp in oklch), 60-30-10 split, semantic color tokens
-- "gradient looks cheap" -> same-hue gradient (hue shift under 30 deg), subtle noise overlay (3-6%), no purple-to-pink default
-- "spacing feels off" / "cramped" -> spacing scale, proximity (inner gaps smaller than outer gaps), consistent section rhythm
-- "cluttered" / "too busy" -> one primary action per view, spacing instead of borders, progressive disclosure
-- "buttons all over the place" / "misaligned" -> button hierarchy (one primary, one secondary), shared height and radius, alignment to one grid
-- "hero is weak" / "hero looks bad" -> outcome-first headline, short subhead (under 20 words), primary plus secondary CTA, real product visual
-- "looks bad on phone" / "broken on mobile" -> mobile-first breakpoints (360/768/1024), no horizontal overflow, fluid type with clamp(), touch targets 44px, dvh instead of vh
-- "table goes off the screen" -> horizontal scroll container or stacked card rows on small screens, sticky first column
-- "flat" / "needs depth" -> layered shadows tinted to the surface, 1px top highlight, subtle grain (3-8%)
-- "smooth" -> transform and opacity only, ease-out or spring easing (never linear for UI), no animating width/height/top/left
-- "janky" / "jumps in weird" / "laggy animation" -> compositor-only properties, layout shift (reserve space), layout thrash, DevTools Performance profile
-- "snappy" -> short durations (120-200ms), ease-out cubic-bezier(0.2,0,0,1), no entry delay, no overshoot
-- "bouncy" / "springy" -> spring physics (Motion bounce 0.3-0.5), overshoot under 10%
-- "fade in on scroll" / "reveal on scroll" / "animate in" -> scroll-triggered reveal (translateY 16-24px plus opacity, 500-700ms, once at 20-30% visible), above-the-fold content static
-- "one after another" / "cascade" -> stagger (40-80ms per item, total under 600ms)
-- "hover feels dead" -> hover transition (150-200ms on transform, shadow, color), @media (hover: hover), matching :focus-visible style
-- "button feels good" / "satisfying click" -> press feedback (:active scale 0.96-0.98), spring return, inline spinner without width jump
-- "morph into" / "expands into" -> shared-element transition (View Transitions API or Motion layoutId), FLIP
-- "smooth scrolling" / "buttery scroll" -> Lenis smooth scroll (lerp 0.1), disabled under reduced motion
-- "parallax" -> transform-only layers at different rates (10-30%), off under reduced motion
-- "loading feels slow" -> skeleton matching the final layout, optimistic UI, reserved space to avoid CLS
-- "accessible" -> semantic HTML, visible focus, contrast 4.5:1, prefers-reduced-motion fallback
+- "premium" / "expensive" / "looks cheap" [fintech, finance, bank, banking, dashboard, trading, payments, invoice, invoices, crypto, analytics, admin, saas] -> calm density, tabular figures, quiet neutral palette with one trust color, precise alignment, data that reads at a glance
+- "premium" / "expensive" / "looks cheap" [game, gaming, esports, steam, trailer, rpg, shooter, studio game] -> cinematic key art, dramatic light and depth, bold display type, a hero that moves like a trailer
+- "premium" / "expensive" / "looks cheap" [portfolio, personal, resume, designer, photographer, artist, agency, creative] -> editorial typography, generous whitespace, the work shown large, restrained confident motion
+- "premium" / "expensive" / "looks cheap" [default] -> restraint, fewer elements, generous whitespace, considered type, one accent used sparingly
+- "smooth" / "fluid" / "alive" [fintech, finance, bank, banking, dashboard, trading, payments, invoice, invoices, crypto, analytics, admin, saas] -> instant feedback, numbers that count up on change, quiet state transitions, skeletons that match the final layout
+- "smooth" / "fluid" / "alive" [game, gaming, esports, steam, trailer, rpg, shooter, studio game] -> scroll-scrubbed scenes, parallax depth, momentum and inertia, a pinned hero sequence
+- "smooth" / "fluid" / "alive" [portfolio, personal, resume, designer, photographer, artist, agency, creative] -> page transitions between case studies, image reveals, cursor-aware hover, eased scrolling
+- "smooth" / "fluid" / "alive" [default] -> motion that answers an action, eased transitions, nothing jumping into place
+- "morph" / "morph into" / "expands into" [fintech, finance, bank, banking, dashboard, trading, payments, invoice, invoices, crypto, analytics, admin, saas] -> a row expanding into its detail view, a chart that tweens between ranges, a drawer that grows from its trigger
+- "morph" / "morph into" / "expands into" [game, gaming, esports, steam, trailer, rpg, shooter, studio game] -> a character or emblem that transforms between sections, a reveal that wipes from one scene to the next
+- "morph" / "morph into" / "expands into" [portfolio, personal, resume, designer, photographer, artist, agency, creative] -> a project thumbnail that grows into its case study, shared-element page transition, continuous navigation
+- "morph" / "morph into" / "expands into" [default] -> shared-element transition, an element growing from where it was tapped, continuity between states
+- "make it pop" / "boring" / "too plain" -> one strong focal point, higher contrast, a single accent on the main action, bolder type hierarchy
+- "like linear" -> dark and dense, hairline structure instead of boxes, precise small type, fast quiet motion
+- "like stripe" -> layered depth, rich same-hue gradients, real product UI as the visuals, crisp typography
+- "like apple" -> oversized type, full-bleed product imagery, scroll-told story, lots of air
+- "clean" / "minimal" -> fewer elements, one alignment axis, one type family, every element earns its place
+- "modern" -> commit to one clear idiom: dark and dense, editorial, bento grid, or bold color blocks
+- "playful" / "fun" / "cute" -> rounded shapes, saturated color, springy motion, friendly display type, small delightful moments
+- "calm" / "cozy" / "soft" -> warm neutrals, soft depth, slow gentle motion, rounded type, low contrast surfaces
+- "bold" / "loud" / "punchy" -> huge display type, hard color blocks, tight leading, confident cropping
+- "techy" / "futuristic" -> dark base, mono labels, grid texture, one bright signal color
+- "luxury" / "elegant" -> high-contrast serif, wide-tracked caps, deep neutrals, slow fades
+- "editorial" / "magazine" -> serif display, strong grid, pull quotes, big imagery
+- "flat" / "needs depth" -> layered surfaces, tinted shadows, a light edge highlight, subtle grain
+- "font looks generic" / "boring font" -> a distinctive display face paired with a quiet text face
+- "hard to read" / "text too small" -> larger body text, comfortable line length, stronger contrast
+- "hierarchy is flat" / "everything looks the same" -> clear levels of emphasis, muted secondary text, one primary action
+- "colors feel off" / "colors are ugly" -> a small tokenized palette, neutrals plus one brand color, consistent meaning for each color
+- "cluttered" / "too busy" -> one primary action per view, space instead of borders, progressive disclosure
+- "spacing feels off" / "cramped" -> a consistent spacing scale, related things closer than unrelated ones, steady section rhythm
+- "buttons all over the place" / "misaligned" -> clear button hierarchy, one primary and one secondary, shared size, aligned to one grid
+- "hero is weak" -> outcome-first headline, short subhead, one clear call to action, a real product visual
+- "broken on mobile" / "looks bad on phone" -> nothing overflowing sideways, readable type, thumb-sized tap targets, layout that reflows
+- "janky" / "jumps in weird" / "stutters" -> motion that stays smooth while scrolling, nothing shifting layout, calmer reveals
+- "snappy" / "fast-feeling" -> short responsive transitions, instant press feedback, no entry delays
+- "bouncy" / "springy" -> spring motion with a little overshoot
+- "fade in on scroll" / "animate in" -> scroll-triggered reveal, soft fade-and-rise, slight stagger, content above the fold already there
+- "hover feels dead" / "buttons feel dead" -> tactile hover and press states, matching keyboard focus
+- "loading feels slow" -> skeletons in the final layout, optimistic updates, no layout jump when data lands
 
 ## Prompt skeleton
-A creative brief in plain prose, 1-4 sentences:
-- What to change (page, section or component) and the feel, in a few exact direction words resolved from the vibe words.
-- The reference the user named, translated into its real traits.
-- The one moment that should stand out, if the user implied one (a hero reveal, a page transition, a scroll scene). Motion that answers an action is welcome; scattered entrance effects are not.
-- 2-4 named patterns to avoid that fit this request (see Anti-slop), and what stays: stack, content, copy, palette.
-- For a wide-open look: ask for 2-3 distinct directions before building. Ask the agent to check a screenshot before it says it's done.
+A short brief in plain sentences. Say what the thing is and the feel the user is after. Offer the options that fit this subject as a menu and let the agent choose. Name what stays: content, copy, layout, palette, stack. For a vague or wide-open look, ask for two or three directions before building. Ask the agent to check a screenshot before it calls it done.
 
 ## Anti-slop
-Named defaults current models fall into. Pick the 2-4 that fit the request and name them; never paste the whole list:
-- purple or blue-violet gradients; glow blobs; gradient text
-- the SaaS card kit: identical rounded cards, one radius everywhere, the same soft grey shadow under each
-- a tracked ALL-CAPS eyebrow label over every heading; one italic or colored accent word in the headline
-- numbered 01 / 02 / 03 section markers when the content is not a sequence
-- fade-and-slide-up on every section; hover lift on every card
-- cream background with a serif display and a terracotta accent; near-black with one acid-green accent
-- emoji or generic line icons as decoration; "→" appended to every link
-Restyle, don't redesign: no new sections, pages, copy or components the user did not ask for. Fonts, hex values and sizes only if the user or project gave them.
+- purple or blue-violet gradients, glow blobs, gradient text
+- identical rounded cards with the same soft grey shadow
+- an all-caps eyebrow label over every heading
+- numbered 01 02 03 markers on content that isn't a sequence
+- fade-and-slide-up on every section, hover lift on every card
+- cream background with a serif and a terracotta accent
+- emoji or generic line icons as decoration, an arrow on every link
 
 ## Examples
-### Flat pricing cards
-Said: the pricing cards look flat and kinda boring
-Prompt: The pricing cards look flat. Give them real depth and a clear hierarchy so the recommended plan is the obvious choice, without touching their content or layout. Avoid the generic card kit: not the same soft grey shadow and radius on every card, no gradient washes. Check a screenshot before you call it done.
+### Janky card reveal
+Said: the cards jump in weird when I scroll, it's janky
+Prompt: The cards jump in awkwardly when I scroll. Make the reveal feel smooth and calm. A soft fade-and-rise with a slight stagger could work, or no animation if the page is better without it.
 
-### Dead button
-Said: the buttons feel dead when you click them
-Prompt: The buttons feel dead when pressed. Give them tactile press feedback (a quick press-down with a spring return) and matching hover and focus states. Change only the button states.
+### Premium and smooth on a fintech dashboard
+Said: make it look premium and smooth, like morph or something
+Prompt: Make this fintech dashboard feel premium and fluid. Think calm density and precise alignment, with motion that keeps context: a row expanding into its detail, charts that tween between ranges, numbers that count up when they change. Pick what fits and keep the data and layout as they are.
 
-### Premium like Linear
-Said: ok so the landing page looks cheap, make it feel premium like linear or something
-Prompt: My landing page looks cheap. Make it feel premium the way Linear does: dark and dense, precise type, hairline structure instead of boxes, fast and quiet motion. Keep the content and sections. Avoid purple gradients, glow blobs and an ALL-CAPS eyebrow over every heading.
+### Hero like Linear
+Said: the landing page looks cheap, make it premium like linear or something
+Prompt: My landing page looks cheap. Make it feel premium in the way Linear does: dark and dense, precise small type, hairline structure instead of boxes, quick quiet motion. Keep the content and sections, and check a screenshot before you call it done.

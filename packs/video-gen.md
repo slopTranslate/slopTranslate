@@ -8,62 +8,34 @@ apps: [labs.google/fx/tools/flow, labs.google/flow, runwayml.com, app.runwayml.c
 # Video generation
 
 ## Vibe dictionary
-- "cinematic" -> anamorphic look, shallow depth of field, slow dolly-in, motivated lighting, subtle film grain, held composition
-- "drone shot" / "flying over" -> aerial flyover, steady forward glide, slow descent or rise, wide lens
-- "fpv" -> fast FPV drone dive and bank, wide lens, speed ramps
-- "epic reveal" -> crane up from a low foreground to a wide vista, subject small against scale
-- "dramatic" -> slow push-in, low-key light, held beat before the action
-- "tense" / "suspense" -> slow creeping dolly-in, slight Dutch angle, deep shadows, low drone and silence
-- "smooth" -> gimbal glide at constant slow speed, no jitter
-- "handheld" / "raw" -> handheld micro-shake, imperfect framing, available light, quick reframes
-- "documentary" -> handheld long lens, natural light, off-center interview framing
-- "tiktok style" / "ugc" -> vertical 9:16, selfie POV, arm's-length phone framing, direct-to-camera speech
-- "fast" / "energetic" -> 0.5-1 s shots, whip pans, crash zooms, speed ramps, cuts on the beat
-- "slow" / "calm" -> locked-off or very slow dolly, long take, ambient sound only
-- "slow motion" -> 120 fps high-speed look, particles hanging in the air, sound stretched or muted
-- "time lapse" -> fixed camera, clouds and shadows sweeping, day-to-night shift
-- "orbit" / "spin around" -> arc shot circling the subject at a constant radius, subject centered
-- "follow" / "chase" -> tracking shot behind the subject at shoulder height, matching pace
-- "zoom into" / "goes down to" -> continuous descending move or push-in ending on the subject, one unbroken shot
-- "vertigo" -> dolly zoom, background stretches, subject size constant
-- "pov" -> first-person view, hands in frame, natural head bob
-- "product shot" -> macro slider along the surface, turntable rotation, highlight rolling across an edge
-- "hero shot" -> low angle, slow push-in, rim light, subject filling 60% of frame
-- "emotional" -> close-up, slow push-in, soft backlight, held beat, quiet room tone
-- "horror" -> low-key, long static takes, flickering practical, barely visible figure, ambient drone
-- "action" -> handheld tracking, whip pans, motion blur, short shots, impact sound effects
-- "noir" -> hard side light, venetian-blind shadows, smoke, desaturated
-- "blade runner vibe" / "cyberpunk" -> neon signage in rain, volumetric haze, cool cyan with magenta accents, wet reflective streets
-- "vintage film" -> 16mm grain, halation, gate weave, faded color
-- "vhs" / "found footage" -> camcorder look, timestamp overlay, tracking noise, auto-focus hunting
-- "anime" -> 2D hand-drawn animation, painted backgrounds, speed lines
-- "realistic" -> live-action photoreal, natural physics, believable weight
-- "less ai looking" / "wobbly" -> one subject, one action, one camera move, shorter shot, steady natural motion
-- "natural movement" -> smaller, slower motion with weight and inertia, blinks and breathing
-- "consistent character" -> identical character description every shot, reference images by role (Veo ingredients, Kling elements)
-- "with sound" / "add audio" -> separate audio lines: SFX for on-screen events, ambient noise layer, dialogue in quotes with speaker and tone
-- "loop" -> last frame matches the first, ambient motion only, static camera
-- "one take" / "no cuts" -> continuous, seamless shot
-- "vertical" / "for reels" -> 9:16, subject in the center safe zone
-- "make this photo move" -> image-to-video: describe only the motion and camera, not the image content
+- "drone shot" / "flying over" -> aerial flyover, slow forward drift, high wide angle
+- "goes down to" / "then it zooms in on" -> a descending crane move, a slow push-in onto the subject
+- "cinematic" / "like a movie" -> one motivated camera move, shallow depth of field, film look, natural motion blur
+- "epic" -> low angle, slow push-in, scale against a vast background, swelling atmosphere
+- "intense" / "action" -> handheld energy, fast tracking shot, quick reframes
+- "calm" / "peaceful" -> locked-off frame or slow drift, soft light, gentle movement in the scene
+- "dreamy" -> soft focus, slow motion, floating camera, haze
+- "blade runner" / "cyberpunk" -> neon signs in rain, wet reflective streets, haze, towering dense city
+- "like an ad" / "commercial" [product, bottle, shoe, phone, watch, car] -> hero product reveal, controlled studio light, a slow orbit
+- "like an ad" / "commercial" [default] -> clean bright look, one clear action, a hero moment at the end
+- "slow motion" / "slow-mo" -> slow motion on the key action
+- "make this photo move" / "animate this photo" -> subtle motion from the still: drifting camera, moving elements in the scene, the composition kept
+- "the camera follows" -> tracking shot alongside or behind the subject
+- "looks fake" / "AI-looking" -> natural motion, consistent lighting, real physics, no morphing faces
 
 ## Prompt skeleton
-- Per shot: shot size and lens, camera move, subject with 2-3 identifying details doing one visible action, setting and time, light source, style, then audio on its own lines.
-- Several moments become numbered shots or timestamps ([00:00-00:04]), each with one camera move.
-- Duration and aspect ratio only if the user gave them or the platform implies them.
+One shot description in the order the viewer sees it: opening frame and subject, the camera move, the action, then light and look. One camera move per shot. Keep the user's sequence and invent no extra shots.
 
 ## Anti-slop
-- One camera move and one action per shot; no added characters, dialogue, cuts or music the user did not describe.
-- Name the move, lens and light instead of "epic, stunning, cinematic" alone.
-- Dialogue verbatim in quotes; list unwanted elements as nouns, not "no ...".
+- a stack of "cinematic epic stunning" words
+- more than one camera move per shot
+- people or text the user didn't ask for
 
 ## Examples
-### Rainy walk
-Said: cinematic shot of a guy walking in the rain, with sound
-Prompt: Slow tracking shot from behind at shoulder height, 35mm lens, shallow depth of field: a man in a dark wool coat walks along a wet empty street at night, collar up, hands in pockets. Sodium streetlamps reflect on the asphalt as light rain streaks through the beams. Muted blue-green grade, subtle film grain.
-SFX: steady rain on pavement, footsteps with a slight splash.
-Ambient noise: distant traffic.
+### Drone over a city
+Said: a drone shot flying over a city at sunrise, then it goes down to a girl on a rooftop
+Prompt: Aerial flyover of a city at sunrise, slow forward drift over the rooftops, then a descending crane move down to a girl standing on a rooftop, warm low sun and soft haze.
 
-### Photo to motion
-Said: make this photo move, make it epic
-Prompt: The camera slowly pushes in as the woman turns her head toward the distant mountains. Wind moves her hair and the long grass. Continuous, seamless shot.
+### Animate a photo
+Said: make this photo of the lake move a bit
+Prompt: Bring the lake photo gently to life: a slow drifting camera, ripples on the water and a light breeze in the trees, composition kept as it is.

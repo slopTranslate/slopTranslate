@@ -40,6 +40,10 @@ pub struct DictEntry {
     pub terms: Vec<String>,
     /// The original line without the leading bullet.
     pub line: String,
+    /// Subject keywords from `[fintech, dashboard]` after the vague phrases: the row is injected only when one
+    /// appears in the transcript or context. `[default]` = injected when no subject row for the same want matched.
+    /// Empty = always injected.
+    pub subjects: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -86,6 +90,10 @@ fn unquote(s: &str) -> String {
 }
 
 /// Split on `sep` outside quotes and parentheses.
+pub fn split_top_pub(s: &str, sep: char) -> Vec<String> {
+    split_top(s, sep)
+}
+
 fn split_top(s: &str, sep: char) -> Vec<String> {
     let mut out = Vec::new();
     let (mut depth, mut quote, mut cur) = (0i32, None::<char>, String::new());
@@ -200,7 +208,11 @@ fn parse_dict_line(line: &str) -> Option<DictEntry> {
     if terms.is_empty() {
         return None;
     }
-    Some(DictEntry { vague, terms, line: l.trim().to_string() })
+    let subjects: Vec<String> = match (left.rfind('['), left.rfind(']')) {
+        (Some(a), Some(b)) if b > a => left[a + 1..b].split(',').map(|x| x.trim().trim_matches('"').to_lowercase()).filter(|x| !x.is_empty()).collect(),
+        _ => vec![],
+    };
+    Some(DictEntry { vague, terms, line: l.trim().to_string(), subjects })
 }
 
 pub fn parse_pack(text: &str, source: &str) -> Result<Pack, String> {

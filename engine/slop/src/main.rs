@@ -16,7 +16,8 @@ const USAGE: &str = "slop: say it sloppy, get the expert prompt.
 
 USAGE:
   slop [OPTIONS] [TEXT...]          (reads stdin when TEXT is absent)
-  slop eval <cases.jsonl> [--out results.md] [--mode M] [--delay ms between cases, for rate limits]
+  slop eval <cases.jsonl> [--out results.md] [--html page.html] [--models m1,m2:medium] [--mode M] [--delay ms]
+  slop check                         reads JSON lines {said, output, kind, mode} on stdin, prints {ok, issues}
 
 OPTIONS:
   --mode <literal|sharpen|expand>   default sharpen
@@ -27,6 +28,7 @@ OPTIONS:
   --no-context       don't auto-detect the terminal app and project in the current folder
   --json             print one JSON object (prompt, domains, target, terms, timings)
   --dry-run          print the built request; no API call
+  --no-guard         skip the pre-paste guard's one retry
   --model <name>     default gpt-oss-120b      (env SLOP_MODEL)
   --base-url <url>   default https://api.cerebras.ai/v1   (env SLOP_BASE_URL)
 
@@ -155,6 +157,8 @@ struct Llm {
     model: String,
     key: String,
     retries: u32,
+    /// reasoning_effort to send; None = omit the parameter (models without reasoning control).
+    reasoning: Option<String>,
 }
 
 #[derive(Default)]
@@ -173,22 +177,47 @@ impl Llm {
             .user_agent("slop/0.1")
             .build()
             .into();
-        Llm { agent, base: base.trim_end_matches('/').to_string(), model, key: read_key(), retries: 4 }
+        // "model:effort" picks the reasoning effort; gpt-oss defaults to low; others omit it.
+        let (model, reasoning) = match model.rsplit_once(':') {
+            Some((m, e)) if matches!(e, "low" | "medium" | "high" | "none") => (m.to_string(), if e == "none" { None } else { Some(e.to_string()) }),
+            _ => {
+                let r = if model.starts_with("gpt-oss") { Some("low".to_string()) } else { None };
+                (model, r)
+            }
+        };
+        Llm { agent, base: base.trim_end_matches('/').to_string(), model, key: read_key(), retries: 4, reasoning }
+    }
+
+    fn label(&self) -> String {
+        match &self.reasoning {
+            Some(r) => format!("{} ({r})", self.model),
+            None => self.model.clone(),
+        }
     }
 
     /// Stream a chat completion; `on_text` gets each content delta. Errors never include the key.
-    fn stream(&self, req: &Value, mut on_text: impl FnMut(&str)) -> Result<Answer, String> {
-        let body = json!({
+    fn stream(&self, req: &Value, on_text: impl FnMut(&str)) -> Result<Answer, String> {
+        let messages = json!([
+            {"role": "system", "content": req["system"]},
+            {"role": "user", "content": req["user"]},
+        ]);
+        self.stream_messages(&messages, &req["max_tokens"], on_text)
+    }
+
+    fn stream_messages(&self, messages: &Value, max_tokens: &Value, mut on_text: impl FnMut(&str)) -> Result<Answer, String> {
+        let mut body = json!({
             "model": self.model,
-            "messages": [
-                {"role": "system", "content": req["system"]},
-                {"role": "user", "content": req["user"]},
-            ],
+            "messages": messages,
             "stream": true,
-            "reasoning_effort": "low",
-            "max_completion_tokens": req["max_tokens"],
-        })
-        .to_string();
+            "max_completion_tokens": max_tokens,
+        });
+        if let Some(r) = &self.reasoning {
+            body["reasoning_effort"] = json!(r);
+        } else {
+            // models without reasoning control still think out loud: give them room
+            body["max_completion_tokens"] = json!(max_tokens.as_u64().unwrap_or(1200) * 2);
+        }
+        let body = body.to_string();
         // Rate limits (429) and overload (503): honor Retry-After, else back off 2, 4, 8, 16 s. Timing restarts per try.
         let mut attempt = 0u32;
         let (t0, reader) = loop {
@@ -219,6 +248,10 @@ impl Llm {
             return Err(format!("HTTP {status}: {}", buf.trim()));
         };
         let mut ans = Answer::default();
+        let mut reasoning_chars = 0usize;
+        // Some models stream their thinking inside the content as <think>...</think>: hold it back.
+        let mut raw = String::new();
+        let mut shown = 0usize;
         for line in BufReader::new(reader).lines() {
             let line = line.map_err(|e| format!("stream read failed: {e}"))?;
             let Some(data) = line.strip_prefix("data:") else { continue };
@@ -236,25 +269,110 @@ impl Llm {
             if v.get("usage").map(|u| !u.is_null()).unwrap_or(false) {
                 ans.usage = Some(v["usage"].clone());
             }
-            if let Some(piece) = v["choices"][0]["delta"]["content"].as_str() {
-                let piece = if ans.text.is_empty() { piece.trim_start() } else { piece };
-                if piece.is_empty() {
-                    continue;
+            let d = &v["choices"][0]["delta"];
+            for f in ["reasoning", "reasoning_content"] {
+                reasoning_chars += d[f].as_str().map(|x| x.len()).unwrap_or(0);
+            }
+            if let Some(piece) = d["content"].as_str() {
+                raw.push_str(piece);
+                let visible = visible_text(&raw);
+                if visible.len() > shown {
+                    let new = visible[shown..].to_string();
+                    shown = visible.len();
+                    let new = if ans.text.is_empty() { new.trim_start().to_string() } else { new };
+                    if new.is_empty() {
+                        continue;
+                    }
+                    if ans.first_token_ms.is_none() {
+                        ans.first_token_ms = Some(t0.elapsed().as_secs_f64() * 1000.0);
+                    }
+                    ans.text.push_str(&new);
+                    on_text(&new);
                 }
-                if ans.first_token_ms.is_none() {
-                    ans.first_token_ms = Some(t0.elapsed().as_secs_f64() * 1000.0);
-                }
-                ans.text.push_str(piece);
-                on_text(piece);
             }
         }
         ans.total_ms = t0.elapsed().as_secs_f64() * 1000.0;
         ans.text = ans.text.trim_end().to_string();
         if ans.text.is_empty() {
-            return Err("model returned no text (try a higher max_tokens or another model)".into());
+            return Err(if reasoning_chars > 0 {
+                format!("model spent its tokens reasoning ({reasoning_chars} chars) and returned no answer text")
+            } else {
+                "model returned no text (try a higher max_tokens or another model)".into()
+            });
         }
         Ok(ans)
     }
+}
+
+/// Content minus any <think>...</think> block (an unclosed one hides everything after it).
+fn visible_text(raw: &str) -> String {
+    let mut out = String::new();
+    let mut rest = raw;
+    loop {
+        match rest.find("<think>") {
+            Some(i) => {
+                out.push_str(&rest[..i]);
+                match rest[i..].find("</think>") {
+                    Some(j) => rest = &rest[i + j + 8..],
+                    None => return out,
+                }
+            }
+            None => {
+                // hold back a partial "<think" tag at the end
+                let keep = (1..=6).find(|k| rest.len() >= *k && "<think>".starts_with(&rest[rest.len() - k..])).unwrap_or(0);
+                out.push_str(&rest[..rest.len() - keep]);
+                return out;
+            }
+        }
+    }
+}
+
+/// One translation with the pre-paste guard: on failure, one retry with the issues as a correction turn.
+struct Translated {
+    text: String,
+    first_token_ms: f64,
+    total_ms: f64,
+    retry_ms: f64,
+    first_issues: Vec<String>,
+    final_issues: Vec<String>,
+    usage: Option<Value>,
+}
+
+fn guard(said: &str, output: &str, req: &Value, context: &str) -> Vec<String> {
+    let inp = json!({"said": said, "output": output, "kind": req["kind"], "mode": req["mode"], "precision": req["precision"], "context": context});
+    let v: Value = serde_json::from_str(&slopcore::check_json(&inp.to_string())).unwrap_or(Value::Null);
+    v["issues"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
+}
+
+fn context_text(ctx: &Value) -> String {
+    ["selected_text", "window_title", "url"].iter().filter_map(|k| ctx[*k].as_str()).collect::<Vec<_>>().join("\n")
+}
+
+fn translate_guarded(client: &Llm, req: &Value, said: &str, ctx: &Value, retry: bool, on_text: impl FnMut(&str)) -> Result<Translated, String> {
+    let a = client.stream(req, on_text)?;
+    let first_issues = guard(said, &a.text, req, &context_text(ctx));
+    let mut t = Translated {
+        text: a.text.clone(),
+        first_token_ms: a.first_token_ms.unwrap_or(0.0),
+        total_ms: a.total_ms,
+        retry_ms: 0.0,
+        final_issues: first_issues.clone(),
+        first_issues,
+        usage: a.usage,
+    };
+    if retry && !t.first_issues.is_empty() {
+        let messages = json!([
+            {"role": "system", "content": req["system"]},
+            {"role": "user", "content": req["user"]},
+            {"role": "assistant", "content": a.text},
+            {"role": "user", "content": format!("Revise that prompt: {} Output only the revised prompt.", t.first_issues.join(" "))},
+        ]);
+        let b = client.stream_messages(&messages, &req["max_tokens"], |_| {})?;
+        t.retry_ms = b.total_ms;
+        t.final_issues = guard(said, &b.text, req, &context_text(ctx));
+        t.text = b.text;
+    }
+    Ok(t)
 }
 
 fn build(input: &Value) -> (Value, f64) {
@@ -302,6 +420,9 @@ struct Opts {
     no_context: bool,
     json: bool,
     dry_run: bool,
+    no_guard: bool,
+    html: Option<String>,
+    models: Option<String>,
     model: Option<String>,
     base: Option<String>,
     out: Option<String>,
@@ -338,6 +459,9 @@ fn parse_args(args: &[String]) -> Opts {
             "--no-context" => o.no_context = true,
             "--json" => o.json = true,
             "--dry-run" => o.dry_run = true,
+            "--no-guard" => o.no_guard = true,
+            "--html" => o.html = Some(val(&mut i, a)),
+            "--models" => o.models = Some(val(&mut i, a)),
             "--" => {
                 o.rest.extend(args[i + 1..].iter().cloned());
                 break;
@@ -428,31 +552,29 @@ fn run_translate(o: Opts) {
     }
 
     let client = llm(&o);
-    let mut stdout = std::io::stdout();
-    let streaming = !o.json;
-    let ans = client
-        .stream(&req, |piece| {
-            if streaming {
-                let _ = stdout.write_all(piece.as_bytes());
-                let _ = stdout.flush();
-            }
-        })
-        .unwrap_or_else(|e| die(&e));
+    // The guard needs the whole text, so output is printed after the check (the app pastes only then, too).
+    let ans = translate_guarded(&client, &req, &text, &ctx, !o.no_guard, |_| {}).unwrap_or_else(|e| die(&e));
     let t = terms(&text, &ans.text, &req["domains"]);
     if o.json {
         println!(
             "{}",
             serde_json::to_string_pretty(&json!({
-                "prompt": ans.text, "domains": req["domains"], "target": req["target"], "mode": req["mode"],
+                "prompt": ans.text, "domains": req["domains"], "target": req["target"], "mode": req["mode"], "kind": req["kind"],
                 "terms_added": t, "engine_ms": build_ms, "first_token_ms": ans.first_token_ms, "total_ms": ans.total_ms,
-                "usage": ans.usage,
+                "retried": !ans.first_issues.is_empty() && !o.no_guard, "guard_issues": ans.final_issues, "usage": ans.usage,
             }))
             .unwrap()
         );
     } else {
-        println!();
+        println!("{}", ans.text);
     }
-    eprintln!("[slop] first token {:.0} ms, total {:.0} ms  {}", ans.first_token_ms.unwrap_or(0.0), ans.total_ms, usage_str(&ans.usage));
+    if !ans.first_issues.is_empty() {
+        eprintln!("[slop] guard: {}{}", ans.first_issues.join(" "), if o.no_guard { "" } else { "  -> retried once" });
+        if !o.no_guard && !ans.final_issues.is_empty() {
+            eprintln!("[slop] still: {}", ans.final_issues.join(" "));
+        }
+    }
+    eprintln!("[slop] kind {}  first token {:.0} ms, total {:.0} ms{}  {}", req["kind"].as_str().unwrap_or("?"), ans.first_token_ms, ans.total_ms, if ans.retry_ms > 0.0 { format!(" + retry {:.0} ms", ans.retry_ms) } else { String::new() }, usage_str(&ans.usage));
     if !t.is_empty() {
         eprintln!("[slop] {}", t.iter().map(|x| format!("+ {x}")).collect::<Vec<_>>().join("  "));
     }
@@ -487,8 +609,52 @@ fn median(v: &mut [f64]) -> f64 {
     }
 }
 
+struct Run {
+    text: String,
+    error: Option<String>,
+    first_ms: f64,
+    total_ms: f64,
+    retry_ms: f64,
+    first_issues: Vec<String>,
+    final_issues: Vec<String>,
+    terms: Vec<String>,
+}
+
+fn esc(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+fn case_context(c: &Value) -> Value {
+    let mut ctx = json!({});
+    if let Some(app) = c["app"].as_str().filter(|a| !a.is_empty()) {
+        apply_app(&mut ctx, app);
+    }
+    for (k, field) in [("window", "window_title"), ("selected", "selected_text"), ("url", "url")] {
+        if let Some(v) = c[k].as_str() {
+            ctx[field] = json!(v);
+        }
+    }
+    if let Some(s) = c.get("stack") {
+        let hints: Vec<String> = match s {
+            Value::Array(a) => a.iter().filter_map(|x| x.as_str().map(String::from)).collect(),
+            Value::String(s) => split_list(s),
+            _ => vec![],
+        };
+        ctx["project"] = json!({"stack_hints": hints});
+    }
+    ctx
+}
+
+fn run_check() {
+    let mut s = String::new();
+    std::io::stdin().read_to_string(&mut s).unwrap_or_else(|e| die(&format!("stdin: {e}")));
+    for l in s.lines().filter(|l| !l.trim().is_empty()) {
+        println!("{}", slopcore::check_json(l));
+    }
+}
+
 fn run_eval(o: Opts) {
-    let path = o.rest.first().unwrap_or_else(|| die("usage: slop eval <cases.jsonl> [--out results.md]"));
+    let path = o.rest.first().unwrap_or_else(|| die("usage: slop eval <cases.jsonl> [--out results.md] [--html page.html] [--models a,b]"));
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| die(&format!("{path}: {e}")));
     let cases: Vec<Value> = text
         .lines()
@@ -496,117 +662,257 @@ fn run_eval(o: Opts) {
         .filter(|(_, l)| !l.trim().is_empty() && !l.trim_start().starts_with("//"))
         .map(|(n, l)| serde_json::from_str(l).unwrap_or_else(|e| die(&format!("{path}:{}: {e}", n + 1))))
         .collect();
-    let client = llm(&o);
-    let mut rows = Vec::new();
-    let mut sections = Vec::new();
-    let (mut firsts, mut totals, mut engines) = (Vec::new(), Vec::new(), Vec::new());
-    let mut failures = 0;
+    let base = o.base.clone().or_else(|| std::env::var("SLOP_BASE_URL").ok()).unwrap_or_else(|| DEFAULT_BASE.into());
+    let model_specs: Vec<String> = match (&o.models, &o.model) {
+        (Some(m), _) => split_list(m),
+        (None, Some(m)) => vec![m.clone()],
+        (None, None) => vec![std::env::var("SLOP_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.into())],
+    };
+    let clients: Vec<Llm> = model_specs.iter().map(|m| Llm::new(base.clone(), m.clone())).collect();
+    let n_models = clients.len();
+    // runs[case][model]
+    let mut runs: Vec<Vec<Run>> = Vec::new();
+    let mut reqs: Vec<Value> = Vec::new();
+    let mut engines: Vec<f64> = Vec::new();
+    // per model: the previous case's (said, output, domains, kind) for follow-up cases
+    let mut prev: Vec<Option<Value>> = vec![None; n_models];
+    let mut calls = 0usize;
 
     for (i, c) in cases.iter().enumerate() {
-        let n = i + 1;
-        if i > 0 && o.delay_ms > 0 {
-            std::thread::sleep(Duration::from_millis(o.delay_ms));
-        }
         let said = c["said"].as_str().unwrap_or("");
         let note = c["note"].as_str().unwrap_or("");
-        let app = c["app"].as_str().unwrap_or("");
-        let mut ctx = json!({});
-        if !app.is_empty() {
-            apply_app(&mut ctx, app);
-        }
-        for (k, field) in [("window", "window_title"), ("selected", "selected_text"), ("url", "url")] {
-            if let Some(v) = c[k].as_str() {
-                ctx[field] = json!(v);
-            }
-        }
-        if let Some(s) = c.get("stack") {
-            let hints: Vec<String> = match s {
-                Value::Array(a) => a.iter().filter_map(|x| x.as_str().map(String::from)).collect(),
-                Value::String(s) => split_list(s),
-                _ => vec![],
-            };
-            ctx["project"] = json!({"stack_hints": hints});
-        }
+        let ctx = case_context(c);
         let mode = c["mode"].as_str().or(o.mode.as_deref()).unwrap_or("sharpen");
-        let input = json!({"transcript": said, "context": ctx, "mode": mode});
-        let (req, build_ms) = build(&input);
-        engines.push(build_ms);
-        let domains = domains_str(&req["domains"]);
-        let target = req["target"].as_str().unwrap_or("?").to_string();
-        eprint!("[{n}/{}] {note} -> {domains} / {target} ... ", cases.len());
-        let _ = std::io::stderr().flush();
-        let (body, ft, tot) = match client.stream(&req, |_| {}) {
-            Ok(a) => {
-                let ft = a.first_token_ms.unwrap_or(0.0);
-                eprintln!("{:.0} ms / {:.0} ms", ft, a.total_ms);
-                firsts.push(ft);
-                totals.push(a.total_ms);
-                let t = terms(said, &a.text, &req["domains"]);
-                let flash = if t.is_empty() { "(none)".to_string() } else { t.iter().map(|x| format!("+ {x}")).collect::<Vec<_>>().join(", ") };
-                (
-                    format!(
-                        "**Translated prompt** ({} chars):\n\n```text\n{}\n```\n\n**Terms flash:** {}\n\n**Timings:** engine {:.2} ms, first token {:.0} ms, total {:.0} ms. {}",
-                        a.text.chars().count(),
-                        a.text.replace("```", "'''"),
-                        flash,
-                        build_ms,
-                        ft,
-                        a.total_ms,
-                        usage_str(&a.usage)
-                    ),
-                    format!("{ft:.0}"),
-                    format!("{:.0}", a.total_ms),
-                )
+        let mut row = Vec::new();
+        let mut shown_req = Value::Null;
+        for (m, client) in clients.iter().enumerate() {
+            let mut input = json!({"transcript": said, "context": ctx, "mode": mode});
+            if c["after"].as_bool().unwrap_or(false) {
+                if let Some(p) = &prev[m] {
+                    input["recent"] = json!([p]);
+                }
             }
-            Err(e) => {
-                failures += 1;
-                eprintln!("FAILED: {e}");
-                (format!("**FAILED:** {e}"), "-".into(), "-".into())
+            let (req, build_ms) = build(&input);
+            if m == 0 {
+                engines.push(build_ms);
+                shown_req = req.clone();
             }
-        };
-        rows.push(format!("| {n} | {} | {} | {} | {} | {} | {} |", note.replace('|', "/"), if app.is_empty() { "-" } else { app }, domains, target, ft, tot));
-        sections.push(format!(
-            "## {n}. {note}\n\n**Said** (app: {}, mode: {mode}):\n\n> {}\n\n**Picked:** domains `{domains}`, target `{target}`\n\n{body}\n",
-            if app.is_empty() { "none" } else { app },
-            said.replace('\n', "\n> ")
-        ));
+            if calls > 0 && o.delay_ms > 0 {
+                std::thread::sleep(Duration::from_millis(o.delay_ms));
+            }
+            calls += 1;
+            eprint!("[{}/{}] {} | {} -> {} / {} / {} ... ", i + 1, cases.len(), client.label(), note, domains_str(&req["domains"]), req["target"].as_str().unwrap_or("?"), req["kind"].as_str().unwrap_or("?"));
+            let _ = std::io::stderr().flush();
+            let run = match translate_guarded(client, &req, said, &ctx, !o.no_guard, |_| {}) {
+                Ok(t) => {
+                    eprintln!("{:.0} / {:.0} ms{}", t.first_token_ms, t.total_ms, if t.first_issues.is_empty() { String::new() } else { format!(" (guard retry {:.0} ms, {})", t.retry_ms, if t.final_issues.is_empty() { "fixed" } else { "still failing" }) });
+                    prev[m] = Some(json!({"said": said, "output": t.text, "domains": req["domains"], "kind": req["kind"], "age_s": 30}));
+                    Run {
+                        terms: terms(said, &t.text, &req["domains"]),
+                        text: t.text,
+                        error: None,
+                        first_ms: t.first_token_ms,
+                        total_ms: t.total_ms,
+                        retry_ms: t.retry_ms,
+                        first_issues: t.first_issues,
+                        final_issues: t.final_issues,
+                    }
+                }
+                Err(e) => {
+                    eprintln!("FAILED: {e}");
+                    Run { text: String::new(), error: Some(e), first_ms: 0.0, total_ms: 0.0, retry_ms: 0.0, first_issues: vec![], final_issues: vec![], terms: vec![] }
+                }
+            };
+            row.push(run);
+        }
+        reqs.push(shown_req);
+        runs.push(row);
     }
 
-    let model = &client.model;
-    let host = client.base.split("://").nth(1).unwrap_or(&client.base).split('/').next().unwrap_or("");
-    let mut md = format!(
-        "# slop eval: {}\n\n{} cases, {} failed. Model `{model}` at `{host}`, reasoning low, streaming. Run {} (UTC).\n\n\
-         Median first token **{:.0} ms**, median total **{:.0} ms**, median engine {:.2} ms. \
-         Timings are wall clock from this machine, one connection reused across cases (case 1 includes the TLS handshake).\n\n\
-         | # | note | app | domains | target | first token ms | total ms |\n|---|---|---|---|---|---|---|\n",
-        Path::new(path).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default(),
-        cases.len(),
-        failures,
-        today_utc(),
-        median(&mut firsts),
-        median(&mut totals),
-        median(&mut engines)
-    );
-    md.push_str(&rows.join("\n"));
-    md.push_str("\n\n");
-    md.push_str(&sections.join("\n"));
-    match &o.out {
-        Some(out) => {
-            std::fs::write(out, md).unwrap_or_else(|e| die(&format!("{out}: {e}")));
-            eprintln!("[slop] wrote {out}");
-        }
-        None => print!("{md}"),
+    // ---- summary per model ----
+    struct Sum {
+        label: String,
+        ok: usize,
+        errors: usize,
+        med_chars: f64,
+        med_first: f64,
+        med_total: f64,
+        med_with_retry: f64,
+        p90_with_retry: f64,
+        guard_first: usize,
+        guard_final: usize,
     }
-    if failures > 0 {
-        std::process::exit(1);
+    let mut sums = Vec::new();
+    for (m, client) in clients.iter().enumerate() {
+        let ok: Vec<&Run> = runs.iter().map(|r| &r[m]).filter(|r| r.error.is_none()).collect();
+        let mut chars: Vec<f64> = ok.iter().map(|r| r.text.chars().count() as f64).collect();
+        let mut first: Vec<f64> = ok.iter().map(|r| r.first_ms).collect();
+        let mut total: Vec<f64> = ok.iter().map(|r| r.total_ms).collect();
+        let mut with_retry: Vec<f64> = ok.iter().map(|r| r.total_ms + r.retry_ms).collect();
+        let p90 = {
+            let mut v = with_retry.clone();
+            v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            v.get(((v.len() as f64) * 0.9).ceil() as usize - 1).copied().unwrap_or(0.0)
+        };
+        sums.push(Sum {
+            label: client.label(),
+            ok: ok.len(),
+            errors: runs.len() - ok.len(),
+            med_chars: median(&mut chars),
+            med_first: median(&mut first),
+            med_total: median(&mut total),
+            med_with_retry: median(&mut with_retry),
+            p90_with_retry: p90,
+            guard_first: ok.iter().filter(|r| !r.first_issues.is_empty()).count(),
+            guard_final: ok.iter().filter(|r| !r.final_issues.is_empty()).count(),
+        });
+    }
+    for s in &sums {
+        eprintln!(
+            "[slop] {}: {} ok, {} errors | median chars {:.0} | first {:.0} ms, total {:.0} ms, with retry {:.0} ms (p90 {:.0}) | guard fail first pass {}/{}, after retry {}/{}",
+            s.label, s.ok, s.errors, s.med_chars, s.med_first, s.med_total, s.med_with_retry, s.p90_with_retry, s.guard_first, s.ok, s.guard_final, s.ok
+        );
+    }
+    let mut eng = engines.clone();
+    let med_engine = median(&mut eng);
+
+    // ---- markdown (first model) ----
+    if let Some(out) = &o.out {
+        let mut md = format!("# slop eval: {}\n\nRun {} (UTC). Median engine {:.2} ms.\n\n", Path::new(path).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default(), today_utc(), med_engine);
+        for s in &sums {
+            md.push_str(&format!(
+                "- `{}`: {} ok, {} errors, median {:.0} chars, first token {:.0} ms, total {:.0} ms ({:.0} ms incl. guard retries, p90 {:.0}), guard failed on first pass {}/{}, after one retry {}/{}\n",
+                s.label, s.ok, s.errors, s.med_chars, s.med_first, s.med_total, s.med_with_retry, s.p90_with_retry, s.guard_first, s.ok, s.guard_final, s.ok
+            ));
+        }
+        for (i, c) in cases.iter().enumerate() {
+            let req = &reqs[i];
+            md.push_str(&format!(
+                "\n## {}. {}\n\n> {}\n\n`{}` / `{}` / kind `{}`{}\n",
+                i + 1,
+                c["note"].as_str().unwrap_or(""),
+                c["said"].as_str().unwrap_or("").replace('\n', "\n> "),
+                domains_str(&req["domains"]),
+                req["target"].as_str().unwrap_or("?"),
+                req["kind"].as_str().unwrap_or("?"),
+                if req["follow_up"].as_bool().unwrap_or(false) { " / follow-up" } else { "" }
+            ));
+            for (m, r) in runs[i].iter().enumerate() {
+                match &r.error {
+                    Some(e) => md.push_str(&format!("\n**{}** FAILED: {e}\n", sums[m].label)),
+                    None => md.push_str(&format!(
+                        "\n**{}** ({} chars, {:.0}/{:.0} ms{}):\n\n```text\n{}\n```\n{}",
+                        sums[m].label,
+                        r.text.chars().count(),
+                        r.first_ms,
+                        r.total_ms,
+                        if r.first_issues.is_empty() { String::new() } else { format!(", guard retry {:.0} ms", r.retry_ms) },
+                        r.text.replace("```", "'''"),
+                        if r.first_issues.is_empty() { String::new() } else { format!("\nGuard (first pass): {}\n{}", r.first_issues.join(" "), if r.final_issues.is_empty() { "After retry: ok\n".to_string() } else { format!("After retry: {}\n", r.final_issues.join(" ")) }) }
+                    )),
+                }
+            }
+        }
+        std::fs::write(out, md).unwrap_or_else(|e| die(&format!("{out}: {e}")));
+        eprintln!("[slop] wrote {out}");
+    }
+
+    // ---- html: black and white, side by side ----
+    if let Some(out) = &o.html {
+        let mut h = String::from(
+            "<!doctype html><meta charset=utf-8><title>slop eval</title><style>\
+             body{font:14px/1.45 -apple-system,system-ui,sans-serif;background:#fff;color:#000;margin:32px;max-width:none}\
+             h1{font-size:20px;margin:0 0 4px}p.sub{color:#555;margin:0 0 20px}\
+             table{border-collapse:collapse;width:100%}th,td{border:1px solid #000;padding:8px 10px;vertical-align:top;text-align:left}\
+             th{background:#000;color:#fff;font-weight:600}td.said{width:22%;color:#333}td.said b{color:#000}\
+             .p{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace}.m{color:#555;font-size:12px;margin-top:6px}\
+             .bad{background:#000;color:#fff;padding:0 4px}.ok{border:1px solid #000;padding:0 4px}.iss{font-size:12px;margin-top:4px}\
+             table.sum td,table.sum th{font-size:13px}.sum{margin-bottom:28px}\
+             </style>",
+        );
+        h.push_str(&format!(
+            "<h1>slop eval: {}</h1><p class=sub>{} cases, run {} (UTC), median engine {:.2} ms. Times are wall clock from this machine. Guard = pre-paste check; one retry on failure.</p>",
+            esc(&Path::new(path).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default()),
+            cases.len(),
+            today_utc(),
+            med_engine
+        ));
+        h.push_str("<table class=sum><tr><th>model</th><th>ok</th><th>errors</th><th>median chars</th><th>first token</th><th>total</th><th>total incl. retry</th><th>p90 incl. retry</th><th>guard fail, first pass</th><th>guard fail, after retry</th></tr>");
+        for s in &sums {
+            h.push_str(&format!(
+                "<tr><td>{}</td><td>{}</td><td>{}</td><td>{:.0}</td><td>{:.0} ms</td><td>{:.0} ms</td><td>{:.0} ms</td><td>{:.0} ms</td><td>{}/{}</td><td>{}/{}</td></tr>",
+                esc(&s.label), s.ok, s.errors, s.med_chars, s.med_first, s.med_total, s.med_with_retry, s.p90_with_retry, s.guard_first, s.ok, s.guard_final, s.ok
+            ));
+        }
+        h.push_str("</table><table><tr><th>said</th>");
+        for s in &sums {
+            h.push_str(&format!("<th>{}</th>", esc(&s.label)));
+        }
+        h.push_str("</tr>");
+        for (i, c) in cases.iter().enumerate() {
+            let req = &reqs[i];
+            let mut ctxbits = Vec::new();
+            for k in ["app", "window", "stack", "group"] {
+                match &c[k] {
+                    Value::String(v) => ctxbits.push(format!("{k}: {}", esc(v))),
+                    Value::Array(a) => ctxbits.push(format!("{k}: {}", esc(&a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", ")))),
+                    _ => {}
+                }
+            }
+            if c["selected"].is_string() {
+                ctxbits.push("selection".into());
+            }
+            h.push_str(&format!(
+                "<tr><td class=said><b>{}. {}</b><br>{}<div class=m>{}<br>kind <b>{}</b> · {} · {}{}</div></td>",
+                i + 1,
+                esc(c["note"].as_str().unwrap_or("")),
+                esc(c["said"].as_str().unwrap_or("")),
+                ctxbits.join(" · "),
+                esc(req["kind"].as_str().unwrap_or("?")),
+                esc(&domains_str(&req["domains"])),
+                esc(req["target"].as_str().unwrap_or("?")),
+                if req["follow_up"].as_bool().unwrap_or(false) { " · follow-up" } else { "" }
+            ));
+            for r in &runs[i] {
+                match &r.error {
+                    Some(e) => h.push_str(&format!("<td><span class=bad>error</span> {}</td>", esc(e))),
+                    None => {
+                        let g = if r.first_issues.is_empty() {
+                            "<span class=ok>guard ok</span>".to_string()
+                        } else if r.final_issues.is_empty() {
+                            format!("<span class=ok>guard ok after retry</span><div class=iss>first pass: {}</div>", esc(&r.first_issues.join(" ")))
+                        } else {
+                            format!("<span class=bad>guard fail</span><div class=iss>{}</div>", esc(&r.final_issues.join(" ")))
+                        };
+                        h.push_str(&format!(
+                            "<td><div class=p>{}</div><div class=m>{} chars · first {:.0} ms · total {:.0} ms{}{}</div><div class=m>{}</div></td>",
+                            esc(&r.text),
+                            r.text.chars().count(),
+                            r.first_ms,
+                            r.total_ms,
+                            if r.retry_ms > 0.0 { format!(" · retry {:.0} ms", r.retry_ms) } else { String::new() },
+                            if r.terms.is_empty() { String::new() } else { format!(" · {}", esc(&r.terms.iter().map(|t| format!("+ {t}")).collect::<Vec<_>>().join(" "))) },
+                            g
+                        ));
+                    }
+                }
+            }
+            h.push_str("</tr>");
+        }
+        h.push_str("</table>");
+        std::fs::write(out, h).unwrap_or_else(|e| die(&format!("{out}: {e}")));
+        eprintln!("[slop] wrote {out}");
+    }
+    if o.out.is_none() && o.html.is_none() {
+        eprintln!("[slop] no --out or --html given; summary only");
     }
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.first().map(|a| a == "eval").unwrap_or(false) {
-        run_eval(parse_args(&args[1..]));
-    } else {
-        run_translate(parse_args(&args));
+    match args.first().map(|a| a.as_str()) {
+        Some("eval") => run_eval(parse_args(&args[1..])),
+        Some("check") => run_check(),
+        _ => run_translate(parse_args(&args)),
     }
 }

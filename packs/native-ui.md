@@ -8,53 +8,39 @@ apps: [com.apple.dt.xcode]
 # Native app UI
 
 ## Vibe dictionary
-- "like wispr flow" / "like wispr" -> tiny floating pill at the bottom center (non-activating NSPanel) that only appears while dictating, live waveform, menu bar extra as the home, a small hub window for history and settings, quiet monochrome chrome
-- "like raycast" -> keyboard-first centered floating panel, instant search field, list rows with icons and shortcut hints
-- "like apple" / "swift style" / "native" / "mac-like" -> system font (SF Pro) via text styles (.title, .headline, .body), SF Symbols, standard controls, semantic colors (.primary, .secondary), native window chrome
-- "feels like a web app" / "not native" -> standard controls and menus, native titlebar and toolbar, keyboard shortcuts, no web-style cards or custom hover buttons
-- "minimal" -> fewer elements per window, one primary action, secondary options moved into Settings (progressive disclosure)
-- "clean" -> default system spacing, aligned leading edges, grouped Form sections, no decorative borders or shadows
-- "clear" / "intuitive" -> one obvious primary action, plain sentence-case labels, standard placements (toolbar, sidebar, Settings window), shortcuts listed in menus
-- "conveys value" / "show what it does" -> first-run moment that shows the core action working, explanatory empty states, visible results (history, counts)
-- "black and white" / "monochrome" -> .primary and .secondary foreground only, tint set to primary, hierarchy through weight and opacity, no accent color
-- "menu bar app" -> MenuBarExtra (window style), compact panel, Settings scene, no Dock icon (LSUIElement)
-- "floating" / "overlay" / "pill" / "hud" -> non-activating NSPanel at floating level, joins all Spaces, never steals focus
-- "glassy" / "frosted" / "translucent" -> system materials (.ultraThinMaterial, .regularMaterial), NSVisualEffectView vibrancy, Liquid Glass (.glassEffect on macOS 26)
-- "settings look messy" -> Settings scene with TabView panes, Form with .formStyle(.grouped), toggles with plain labels and one-line footnotes
-- "sidebar" -> NavigationSplitView with a source-list sidebar
-- "toolbar" -> .toolbar with standard placements and SF Symbols
-- "text too small" / "hierarchy is flat" -> text styles instead of fixed sizes, weight and .secondary color for hierarchy, Dynamic Type
-- "icons look off" -> SF Symbols with consistent weight and scale, hierarchical rendering
-- "smooth animations" / "smooth" -> SwiftUI springs (.smooth, .snappy), withAnimation, matchedGeometryEffect, contentTransition
-- "bouncy" -> .bouncy spring or .spring(duration: 0.4, bounce: 0.3)
-- "snappy" -> .snappy spring, short transitions, no delays
-- "dark mode" -> semantic colors and materials that adapt, checked in both appearances
-- "window size is weird" -> defaultSize, minimum sizes via .frame(minWidth:minHeight:), windowResizability
-- "onboarding" -> short first-run window: one permission at a time with the reason before the system prompt, one practice run
-- "permissions are confusing" -> explain why before the system dialog, deep link to the right System Settings pane, live status that updates when granted
-- "loading" -> inline ProgressView, .redacted(reason: .placeholder) skeletons
-- "empty screen" -> ContentUnavailableView with one action
-- "keyboard" -> .keyboardShortcut, visible focus, full keyboard navigation
-- "accessible" -> VoiceOver labels, Dynamic Type, Reduce Motion, sufficient contrast
-- "electron looks webby" / "tauri looks webby" -> hidden-inset native titlebar, system font stack (-apple-system), vibrancy, native menus
-- "ios app" -> NavigationStack, tab bar, sheets with detents, 44 pt touch targets
+- "native" / "feels like a real mac app" / "swift style" -> system font and text styles, SF Symbols, semantic colors, standard controls, platform spacing
+- "minimal" / "clean" -> fewer controls, one primary action per window, plain sentence-case labels, nothing decorative
+- "like wispr flow" -> a tiny floating pill that appears only while you dictate, near-invisible at rest, live feedback while active
+- "like raycast" -> keyboard-first command palette, instant results, dense list with clear selection, quiet dark surfaces
+- "like linear" / "like things" / "like craft" -> calm, precise, fast; each with its own feel, so name the trait that matters here
+- "premium" / "polished" [menu bar, menubar, utility, pill, overlay, hud, dictation] -> barely-there presence, crisp vibrancy, gentle appear and dismiss, perfect alignment to the menu bar
+- "premium" / "polished" [editor, document, notes, writing, canvas, studio, design] -> content first, chrome that recedes, quiet toolbars, typography that reads like print
+- "premium" / "polished" [default] -> restraint, platform materials, careful alignment, motion only where it explains a change
+- "smooth" / "fluid" / "alive" [menu bar, menubar, utility, pill, overlay, hud, dictation] -> spring appear and dismiss, a live level meter, state changes that morph in place
+- "smooth" / "fluid" / "alive" [default] -> spring animations, interruptible gestures, content that keeps its place across state changes
+- "intuitive" / "clear" -> obvious primary action, progressive disclosure, labels that say what happens
+- "conveys value" / "show what it does" -> the first screen shows the result the app produces, a one-line promise, a first run that ends in a win
+- "onboarding" -> a few screens at most, permissions asked in context with the reason, a practice run
+- "settings are confusing" -> grouped settings in the platform's style, sensible defaults, plain descriptions
+- "dark mode looks off" -> semantic colors and materials, check both appearances
+- "feels laggy" / "sluggish" -> instant feedback on every click and key, nothing blocking the interface while work runs
+- "window feels weird" -> standard window behavior: resizing, remembering size and position, full screen if it fits
+- "accessible" -> VoiceOver labels, Dynamic Type, full keyboard control, reduced motion respected
 
 ## Prompt skeleton
-- Platform and framework from the stack (macOS SwiftUI/AppKit, iOS, Electron, Tauri) and the window or screen to change.
-- Each vibe word as HIG terms; a named reference product with its concrete traits.
-- System text styles, SF Symbols, semantic colors and materials; keep any palette the user named.
-- Check: run the app and screenshot the changed window (both appearances if colors changed).
+A short brief. Say which window or screen, the feel, and the platform conventions that should carry it. Translate any reference into its real traits. Keep the screens and behavior unless asked. Ask the agent to check screenshots in light and dark mode.
 
 ## Anti-slop
-- No web vocabulary: no px, CSS, breakpoints, mobile/desktop widths or landing-page patterns.
-- No accent color, new screens, features or copy the user didn't ask for.
-- Don't invent view or file names; say "the settings window" and let the agent find it.
+- web-style cards, gradients and hero sections inside a native window
+- custom controls where a standard one exists
+- an onboarding carousel that explains instead of doing
+- badges, glows and shadows on everything
 
 ## Examples
-### Settings feel webby
-Said: the settings window looks like a website, make it feel native
-Prompt: My settings window looks like a website. Make it feel like a native macOS Settings window: grouped form panes, standard controls, system type and symbols, sentence-case labels. Drop the web-style cards and custom buttons, and keep every setting and its behavior. Check light and dark mode screenshots before you're done.
-
 ### Like Wispr Flow
-Said: make the app UI minimal and clean like wispr flow, swift style, intuitive
-Prompt: Restyle the app's UI to feel like Wispr Flow: minimal and calm, a small floating pill that only appears while it's working, native macOS (SwiftUI), strong type hierarchy and lots of space. Keep every screen, its content and behavior; this is a styling pass. Avoid web habits (cards, pixel grids, breakpoints) and decorative color.
+Said: make the app's UI minimal and clean like Wispr Flow, Swift style, clear, intuitive, conveys value
+Prompt: Make the app's UI minimal and native, the way Wispr Flow feels: a tiny presence that shows up only while it's working and gets out of the way after. Use standard macOS conventions, one obvious primary action, and a first screen that shows the result the app produces. Keep the existing screens and behavior, and check screenshots in light and dark mode.
+
+### Settings mess
+Said: the settings window is a mess, nobody can find anything
+Prompt: My settings window is hard to navigate. Regroup it the way macOS apps usually do, with plain descriptions and sensible defaults. Keep every setting that exists now.

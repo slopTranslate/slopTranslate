@@ -2,11 +2,14 @@
 //!
 //! JSON in, JSON out. See `include/slopcore.h` for the C ABI.
 
+pub mod guard;
+pub mod intent;
 pub mod pack;
 pub mod router;
 
 mod ffi;
-pub use ffi::{slop_build_request, slop_free, slop_terms_added};
+pub use ffi::{slop_build_request, slop_check, slop_free, slop_terms_added};
+pub use intent::{AntiSlop, Recent, ReqKind};
 
 use pack::{Kind, PackSet};
 use serde::{Deserialize, Serialize};
@@ -76,6 +79,30 @@ pub struct BuildInput {
     /// Optional: force a target pack id instead of routing by app.
     #[serde(default)]
     pub target: Option<String>,
+    /// Optional: force the request kind (fix | create | question | message | agent).
+    #[serde(default)]
+    pub kind: Option<String>,
+    /// Last 2-3 requests in the same app within ~10 min, newest first or with `age_s`.
+    #[serde(default)]
+    pub recent: Vec<Recent>,
+    /// Tier (b) anti-slop line for new creative builds with the look left open. Default true.
+    #[serde(default)]
+    pub anti_slop_open_builds: Option<bool>,
+}
+
+/// Per-request switches that shape the end of the system prompt.
+#[derive(Debug, Clone, Copy)]
+pub struct PromptOpts {
+    pub kind: ReqKind,
+    pub kind_confident: bool,
+    pub precision: bool,
+    pub anti_slop: AntiSlop,
+}
+
+impl Default for PromptOpts {
+    fn default() -> Self {
+        PromptOpts { kind: ReqKind::Create, kind_confident: false, precision: false, anti_slop: AntiSlop::None }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -86,6 +113,13 @@ pub struct BuildOutput {
     pub target: String,
     pub mode: Mode,
     pub max_tokens: u32,
+    /// Detected request kind (the model may overrule it).
+    pub kind: ReqKind,
+    /// The user asked for values: dictionary numbers were injected.
+    pub precision: bool,
+    pub anti_slop: AntiSlop,
+    /// The transcript reads as a follow-up to `recent[..]`: domains stuck, previous request included.
+    pub follow_up: bool,
     /// Domain scores, for debugging and evals.
     pub scores: Vec<(String, f32)>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -141,13 +175,13 @@ fn truncate_chars(s: &str, max: usize) -> (String, bool) {
 }
 
 /// Stable system prompt: depends only on (pack contents, target, domain set, mode).
-pub fn system_prompt(ps: &PackSet, target: &str, domains: &[String], mode: Mode) -> String {
+pub fn system_prompt(ps: &PackSet, target: &str, domains: &[String], mode: Mode, o: &PromptOpts, subject: &str) -> String {
     let mut s = String::with_capacity(12_000);
     if let Some(core) = ps.core() {
         s.push_str(core.body.trim());
         s.push_str("\n\n");
     }
-    s.push_str("The user message holds an optional <context> block and the <transcript> of what the user said. Rewrite the transcript; use the context only to make it specific.\n\n");
+    s.push_str("The user message holds an optional <context> block, an optional <previous> block (the request just before this one, for follow-ups) and the <transcript> of what the user said. Rewrite the transcript; use the rest only to make it specific.\n\n");
 
     if let Some(t) = ps.get(target) {
         s.push_str(&format!("# Target: {}\n\n", t.name));
@@ -170,37 +204,195 @@ pub fn system_prompt(ps: &PackSet, target: &str, domains: &[String], mode: Mode)
     for d in ds {
         let Some(p) = ps.get(d).filter(|p| p.kind == Kind::Domain) else { continue };
         s.push_str(&format!("# Domain: {}\n\n", p.name));
-        if let Some(x) = p.section("vibe dictionary") {
-            s.push_str("## Vibe dictionary (vague -> precise)\n");
-            s.push_str(x);
-            s.push_str("\n\n");
+        if !p.dict.is_empty() {
+            s.push_str(if o.precision {
+                "## Vocabulary (vague -> expert words; a menu, pick only what fits; the user asked for values, so starting values are fine)\n"
+            } else {
+                "## Vocabulary (vague -> expert words; a menu, pick only what fits)\n"
+            });
+            for r in injected_rows(p, subject, o.precision) {
+                s.push_str(&r);
+                s.push('\n');
+            }
+            s.push('\n');
         }
         if let Some(x) = p.section("prompt skeleton") {
-            s.push_str("## A strong prompt here covers\n");
+            s.push_str("## Shape\n");
             s.push_str(x);
             s.push_str("\n\n");
         }
-        if let Some(x) = p.section("anti-slop") {
-            s.push_str("## Anti-slop\n");
-            s.push_str(x);
-            s.push_str("\n\n");
+        if o.anti_slop != AntiSlop::None {
+            if let Some(x) = p.section("anti-slop") {
+                s.push_str("## Default patterns to avoid (name only the few that fit)\n");
+                s.push_str(x);
+                s.push_str("\n\n");
+            }
         }
         if !p.examples.is_empty() {
-            s.push_str("## Examples (style reference only: never copy their content, numbers or wording)\n");
+            s.push_str("## Examples (voice reference only: never copy their content or wording)\n");
             for e in p.examples.iter().take(2) {
                 s.push_str(e);
                 s.push_str("\n\n");
             }
         }
     }
-    s.push_str("# ");
+    // Volatile switches last, so everything above stays byte-identical for prompt caching.
+    s.push_str("# This request\n");
+    if mode != Mode::Literal {
+        s.push_str(&format!(
+            "Kind: {}{}\n",
+            o.kind.as_str(),
+            if o.kind_confident { " (detected; if the transcript is clearly another kind, use that kind's shape)" } else { " (a guess; judge the kind yourself)" }
+        ));
+        s.push_str(match o.anti_slop {
+            AntiSlop::Explicit => "Anti-slop: the user asked for it not to look generic or AI-made. In one sentence, name 2-4 specific default patterns from the domain's avoid list that fit this request.\n",
+            AntiSlop::OpenBuild => "Anti-slop: a new build with the look left open. Add one short sentence naming 2-3 defaults to avoid, from the domain's avoid list.\n",
+            AntiSlop::None => "Anti-slop: none for this request. Don't add a list of things to avoid.\n",
+        });
+        if o.precision {
+            s.push_str("Values: the user asked for numbers, so concrete starting values are welcome.\n");
+        }
+    }
     s.push_str(mode.instruction());
     s.push('\n');
     s
 }
 
+const STOP_EDGE: &[&str] = &["at", "to", "of", "under", "over", "around", "about", "by", "from", "with", "per", "max", "min", "start", "~", "e.g.", "eg", "x", "and", "or", "plus", "at least", "up"];
+const UNIT_WORDS: &[&str] = &["ms", "px", "s", "%", "x", "deg", "frames", "frame", "fps", "bpm", "sec", "seconds", "em", "rem", "pt"];
+
+/// One dictionary item without numbers (unless precise) and without implementation-level names.
+fn clean_item(item: &str, precise: bool) -> Option<String> {
+    // parentheticals: drop the ones with digits (unless precise) or code; keep plain-word notes
+    let mut out = String::new();
+    let mut depth = 0;
+    let mut buf = String::new();
+    for c in item.chars() {
+        match c {
+            '(' => {
+                if depth == 0 {
+                    buf.clear();
+                }
+                depth += 1;
+                buf.push(c);
+            }
+            ')' if depth > 0 => {
+                depth -= 1;
+                buf.push(c);
+                if depth == 0 {
+                    let has_num = buf.chars().any(|c| c.is_ascii_digit());
+                    if (precise || !has_num) && guard::impl_tokens(&buf).is_empty() {
+                        out.push_str(&buf);
+                    }
+                    buf.clear();
+                }
+            }
+            _ if depth > 0 => buf.push(c),
+            _ => out.push(c),
+        }
+    }
+    if !guard::impl_tokens(&out).is_empty() {
+        return None;
+    }
+    let had_num = out.chars().any(|c| c.is_ascii_digit());
+    let mut words: Vec<&str> = out.split_whitespace().collect();
+    if !precise && had_num {
+        let mut kept: Vec<&str> = Vec::new();
+        let mut prev_num = false;
+        for w in words {
+            let bare = w.trim_matches(|c: char| matches!(c, ',' | ';' | '.' | '~'));
+            if bare.chars().any(|c| c.is_ascii_digit()) {
+                prev_num = true;
+                continue;
+            }
+            if prev_num && UNIT_WORDS.contains(&bare.to_lowercase().as_str()) {
+                continue;
+            }
+            prev_num = false;
+            kept.push(w);
+        }
+        words = kept;
+        while words.first().map(|w| STOP_EDGE.contains(&w.to_lowercase().as_str())).unwrap_or(false) {
+            words.remove(0);
+        }
+        while words.last().map(|w| STOP_EDGE.contains(&w.to_lowercase().trim_end_matches(',')).then_some(()).is_some()).unwrap_or(false) {
+            words.pop();
+        }
+    }
+    let r = words.join(" ").trim().trim_matches(|c: char| matches!(c, ',' | ';' | ':' | '-' | ' ')).to_string();
+    let alnum = r.chars().filter(|c| c.is_alphanumeric()).count();
+    if alnum < 3 || (had_num && !precise && r.split_whitespace().count() < 2 && alnum < 6) {
+        return None;
+    }
+    Some(r)
+}
+
+/// Which rows of a pack's dictionary apply to this subject (lowercased transcript + context text).
+pub fn applicable_rows<'a>(p: &'a pack::Pack, subject: &str) -> Vec<&'a pack::DictEntry> {
+    let matches = |e: &pack::DictEntry| e.subjects.iter().any(|k| k != "default" && router::contains_word(subject, k));
+    let shares_want = |a: &pack::DictEntry, b: &pack::DictEntry| a.vague.iter().any(|v| b.vague.contains(v));
+    p.dict
+        .iter()
+        .filter(|e| {
+            if e.subjects.is_empty() {
+                return true;
+            }
+            if matches(e) {
+                return true;
+            }
+            e.subjects.iter().any(|k| k == "default") && !p.dict.iter().any(|o| !std::ptr::eq(o, *e) && !o.subjects.is_empty() && shares_want(o, e) && matches(o))
+        })
+        .collect()
+}
+
+/// The dictionary as injected for this subject: subject-matched rows, numbers and code names stripped.
+pub fn injected_rows(p: &pack::Pack, subject: &str, precise: bool) -> Vec<String> {
+    applicable_rows(p, subject).into_iter().filter_map(|e| render_row(e, precise)).collect()
+}
+
+/// Lowercased text the subject keywords are matched against: transcript, window, URL, stack, root, selection head.
+pub fn subject_text(transcript: &str, ctx: &Context) -> String {
+    let mut s = transcript.to_lowercase();
+    for x in [&ctx.window_title, &ctx.url] {
+        if let Some(v) = nonempty(x) {
+            s.push('\n');
+            s.push_str(&v.to_lowercase());
+        }
+    }
+    if let Some(p) = &ctx.project {
+        if let Some(r) = nonempty(&p.root) {
+            s.push('\n');
+            s.push_str(&r.to_lowercase().replace(['/', '-', '_'], " "));
+        }
+        for h in p.stack_hints.iter().flatten() {
+            s.push('\n');
+            s.push_str(&h.to_lowercase());
+        }
+    }
+    if let Some(sel) = nonempty(&ctx.selected_text) {
+        s.push('\n');
+        s.push_str(&truncate_chars(sel, 500).0.to_lowercase());
+    }
+    s
+}
+
+/// A dictionary row as injected: `- "vague" / "vague" -> term, term`.
+pub fn render_row(e: &pack::DictEntry, precise: bool) -> Option<String> {
+    let rhs = e.line.split_once("->").or_else(|| e.line.split_once('\u{2192}')).map(|(_, r)| r).unwrap_or("");
+    let lhs = e.line.split_once("->").or_else(|| e.line.split_once('\u{2192}')).map(|(l, _)| l.trim()).unwrap_or("");
+    let lhs = match lhs.rfind('[') {
+        Some(i) if lhs.ends_with(']') => lhs[..i].trim_end(),
+        _ => lhs,
+    };
+    let items: Vec<String> = pack::split_top_pub(rhs, ',').iter().filter_map(|i| clean_item(i.trim(), precise)).collect();
+    if items.is_empty() {
+        return None;
+    }
+    Some(format!("- {lhs} -> {}", items.join(", ")))
+}
+
 /// Volatile part: context block + transcript.
-pub fn user_message(transcript: &str, ctx: &Context) -> String {
+pub fn user_message(transcript: &str, ctx: &Context, previous: Option<&Recent>) -> String {
     let mut lines: Vec<String> = Vec::new();
     // App name only: the bundle id already chose the target and models tend to echo it.
     if let Some(a) = nonempty(&ctx.app_name) {
@@ -233,6 +425,15 @@ pub fn user_message(transcript: &str, ctx: &Context) -> String {
         u.push_str(&lines.join("\n"));
         u.push_str("\n</context>\n\n");
     }
+    if let Some(p) = previous {
+        u.push_str("<previous>\nPrevious request: ");
+        u.push_str(truncate_chars(p.said.trim(), 600).0.as_str());
+        if !p.output.trim().is_empty() {
+            u.push_str("\nPrevious prompt: ");
+            u.push_str(truncate_chars(p.output.trim(), 1200).0.as_str());
+        }
+        u.push_str("\n</previous>\n\n");
+    }
     u.push_str("<transcript>\n");
     u.push_str(transcript.trim());
     u.push_str("\n</transcript>");
@@ -250,19 +451,61 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
     };
     let ctx = input.context.clone().unwrap_or_default();
     let scores = router::score_domains(ps, transcript, &ctx);
-    let domains = router::pick_domains(&scores);
+    let mut domains = router::pick_domains(&scores);
+    let top = scores.first().map(|x| x.1).unwrap_or(0.0);
+    let previous = intent::follow_up(transcript, &input.recent, top);
+    if let Some(p) = previous {
+        // Sticky domains: a follow-up keeps the previous domains; a strong new domain of its own leads.
+        let prev: Vec<String> = p.domains.iter().filter(|d| d.as_str() != "general" && ps.get(d).is_some()).cloned().collect();
+        if !prev.is_empty() {
+            let mut d: Vec<String> = if top >= router::TOP_THRESHOLD { domains.iter().filter(|x| x.as_str() != "general").take(1).cloned().collect() } else { vec![] };
+            for x in prev {
+                if d.len() < 2 && !d.contains(&x) {
+                    d.push(x);
+                }
+            }
+            domains = d;
+        }
+    }
     let target = match input.target.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
         Some(t) if ps.get(t).map(|p| p.kind == Kind::Target).unwrap_or(false) => t.to_string(),
         Some(t) => return Err(format!("unknown target '{t}'")),
         None => router::pick_target(ps, &ctx, &domains),
     };
+    let (mut kind, mut confident) = intent::detect_kind(transcript, &ctx, &domains, &target);
+    if let Some(p) = previous {
+        if !confident {
+            if let Some(k) = p.kind.as_deref().and_then(ReqKind::parse) {
+                kind = k;
+                confident = true;
+            }
+        }
+    }
+    if let Some(k) = input.kind.as_deref().filter(|k| !k.trim().is_empty()) {
+        kind = ReqKind::parse(k).ok_or_else(|| format!("unknown kind '{k}' (fix|create|question|message|agent)"))?;
+        confident = true;
+    }
+    let precision = intent::wants_precision(transcript);
+    let anti_slop = intent::anti_slop_tier(transcript, kind, input.anti_slop_open_builds.unwrap_or(true));
+    let opts = PromptOpts { kind, kind_confident: confident, precision, anti_slop };
     Ok(BuildOutput {
-        system: system_prompt(ps, &target, &domains, mode),
-        user: user_message(transcript, &ctx),
+        system: system_prompt(ps, &target, &domains, mode, &opts, &{
+            let mut subj = subject_text(transcript, &ctx);
+            if let Some(p) = previous {
+                subj.push('\n');
+                subj.push_str(&p.said.to_lowercase());
+            }
+            subj
+        }),
+        user: user_message(transcript, &ctx, previous),
         domains,
         target,
         mode,
         max_tokens: mode.max_tokens(),
+        kind,
+        precision,
+        anti_slop,
+        follow_up: previous.is_some(),
         scores: scores.into_iter().filter(|(_, s)| *s > 0.0).take(4).map(|(i, s)| (i, (s * 100.0).round() / 100.0)).collect(),
         warnings: ps.warnings.clone(),
     })
@@ -286,7 +529,7 @@ pub fn terms_added_with(ps: &PackSet, input: &TermsInput) -> Vec<String> {
             let relevant = e.vague.iter().any(|v| router::contains_word(&said, v));
             for term in &e.terms {
                 let tl = term.to_lowercase();
-                if tl.chars().filter(|c| c.is_alphanumeric()).count() < 3 {
+                if tl.chars().filter(|c| c.is_alphanumeric()).count() < 3 || !guard::impl_tokens(term).is_empty() {
                     continue;
                 }
                 if router::contains_word(&out, &tl) && !router::contains_word(&said, &tl) {
@@ -332,6 +575,10 @@ pub fn build_request_json(input: &str) -> String {
             Err(e) => err_json(&e),
         },
     }
+}
+
+pub fn check_json(input: &str) -> String {
+    guard::check_json(input)
 }
 
 pub fn terms_added_json(input: &str) -> String {

@@ -45,6 +45,12 @@ pub extern "C" fn slop_terms_added(input_json: *const c_char) -> *mut c_char {
     call(input_json, crate::terms_added_json)
 }
 
+/// Pre-paste guard: {"said","output","kind","mode","precision"?,"context"?} -> {"ok","issues":[...]}.
+#[no_mangle]
+pub extern "C" fn slop_check(input_json: *const c_char) -> *mut c_char {
+    call(input_json, crate::check_json)
+}
+
 /// Free a string returned by this library. NULL is a no-op.
 #[no_mangle]
 pub extern "C" fn slop_free(ptr: *mut c_char) {

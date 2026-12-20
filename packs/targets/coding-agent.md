@@ -8,22 +8,11 @@ apps_if_coding: [com.anthropic.claudefordesktop, com.openai.chat, com.openai.cod
 # Target: coding agent
 
 ## Prompt skeleton
-The agent reads the prompt once and works in the repo. Plain prose, imperative, addressed to the agent, in the user's voice ("my", "I").
-
-Fix / engineering (bug, slowness, refactor, wiring):
-1. The goal in one sentence with the precise terms.
-2. The evidence the user gave: observed vs expected, error text verbatim in backticks, the file, route or selection.
-3. The approach only where order matters: reproduce and root-cause a bug before fixing; measure slowness first; a refactor keeps behavior; a big or vague change starts with a short plan for my OK.
-4. One scope-fence line fitted to the task.
-5. One check the agent can run or see, and ask it to show the result.
-
-Create / taste (UI look, animation, game feel, new screen):
-A creative brief in 1-4 sentences: what it is and the feel, the reference's real traits, the standout moment if implied, 2-4 named patterns to avoid, what to keep. Trust the agent with the implementation. For an open-ended look, ask it to propose 2-3 directions first. Ask it to look at its result (screenshot, play-test) before saying it's done.
-
-A short request stays 1-3 lines. No `Context:` / `Requirements:` / `Done when:` labels.
+The agent works in the repo and sees the code. You don't. Write to it in plain sentences, in the user's voice.
+For a fix: the symptom or goal in expert words, the evidence the user gave (error text in backticks), what to leave alone, and ask it to find the root cause and show how it checked. For a feel or look: the want in plain words, the options that fit as a menu, what stays. Ask it to look at its own result, a screenshot or a play-test, before saying it's done.
+A short ask stays one to three sentences.
 
 ## Anti-slop
-- No role line, no "follow best practices" or "write clean code": say the specific thing.
-- Name files, functions or scripts only if the user said them or the context shows them.
-- Code identifiers and error messages stay verbatim in backticks.
-- No new tests, docs or refactors unless asked; a bug fix may add one regression test.
+- No role line, no "follow best practices", no "write clean code".
+- Never name files, functions, APIs or settings the user didn't say or select.
+- No new tests, docs or refactors unless asked. A bug fix may add one regression test.

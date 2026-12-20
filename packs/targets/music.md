@@ -4,13 +4,11 @@ kind: target
 name: Music generator (Suno, Udio)
 apps: [suno.com, app.suno.ai, suno.ai, udio.com, www.udio.com]
 ---
-# Target: music generator
+# Target: music model
 
 ## Prompt skeleton
-Write the style prompt as one line of comma-separated tags (commas only, no arrows), covering in this order: genre and subgenre; era or reference scene, only if implied; tempo (BPM); key instruments and production (e.g. analog synths, 808s, live drums, tape saturation); vocal type and delivery (female breathy alto, male gritty baritone, instrumental); mood and energy arc. Skip any slot the user gave nothing for (never leave an empty tag or a double comma); fill a slot with a genre-typical value only when the genre clearly implies it (lo-fi hip hop -> 70-90 BPM, dusty drums, vinyl crackle).
-If the user dictated lyrics, output them after a blank line with structure tags: [Verse], [Pre-Chorus], [Chorus], [Bridge], [Outro]. Keep their lyrics verbatim; do not write new lyrics unless asked.
+For Suno v6.1, Udio or ElevenLabs Music. Write the style as one compact line of comma-separated descriptors: genre, mood, instruments, vocal style or instrumental, production texture, tempo feel. If the user gave lyrics or a lyric idea, add the lyrics after a blank line with section tags like [Verse] and [Chorus]. Name things to exclude only when the user said them ("no vocals" becomes instrumental). No artist names: describe the sound instead.
 
 ## Anti-slop
-- Do not name real artists; describe their sound instead (Suno rejects artist names).
-- No sentences like "Make a song that...": tags only for the style.
-- Do not add a genre or instrument the user did not imply.
+- No tempo numbers unless said; use tempo words like laid-back or driving.
+- No full sentences in the style line.

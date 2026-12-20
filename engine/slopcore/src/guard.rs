@@ -1,0 +1,417 @@
+//! Pre-paste guard: cheap, pure checks on a finished translation (well under 1 ms).
+//!
+//! `check(said, output, kind, mode)` -> `{ok, issues[]}`. Each issue is phrased as a correction
+//! the model can act on, so the caller can send the issues back once as a follow-up turn.
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct CheckInput {
+    pub said: String,
+    pub output: String,
+    /// fix | create | question | message | agent (default create)
+    #[serde(default)]
+    pub kind: Option<String>,
+    /// literal | sharpen | expand (default sharpen)
+    #[serde(default)]
+    pub mode: Option<String>,
+    /// The user asked for values ("tune", "exact", "numbers"): numbers in the output are fine.
+    #[serde(default)]
+    pub precision: Option<bool>,
+    /// Text the user could see (selected text, window title): its numbers and names count as said.
+    #[serde(default)]
+    pub context: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct CheckOutput {
+    pub ok: bool,
+    pub issues: Vec<String>,
+}
+
+/// Number units that make "150ms" a number rather than an identifier like "h1" or "120b".
+const UNITS: &[&str] = &[
+    "px", "ms", "s", "sec", "secs", "fps", "deg", "x", "em", "rem", "vh", "vw", "dvh", "svh", "ch", "hz", "khz", "db", "bpm", "f", "k", "pt",
+    "st", "nd", "rd", "th", "min", "mins", "h", "hr", "hrs", "kb", "mb", "gb", "frames", "frame",
+];
+
+/// Labels that turn a brief into a spec. "Assumption:" stays allowed (one line the agent can push back on).
+const LABELS: &[&str] = &[
+    "requirements", "requirement", "constraints", "constraint", "context", "done when", "goal", "goals", "acceptance criteria", "scope",
+    "notes", "note", "deliverables", "deliverable", "steps", "task", "objective", "background", "success criteria", "out of scope",
+    "verification", "verify", "approach", "expected", "observed", "evidence", "edge cases", "deliverable", "definition of done", "checks",
+];
+
+const PERSONA: &[&str] = &[
+    "you are an expert", "you are a senior", "you are a world", "you're an expert", "you are a professional", "act as a ", "act as an ",
+    "as an expert ", "you are an experienced", "you are a skilled", "you are a highly",
+];
+
+const PREAMBLE: &[&str] = &[
+    "here's", "here is", "sure,", "sure!", "sure.", "certainly", "below is", "rewritten prompt", "translated prompt", "prompt:", "**prompt",
+    "the rewritten", "the expert prompt", "okay, here", "ok, here",
+];
+
+fn is_word(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+/// Spans inside `backticks` (code is evidence, its digits are not invented values).
+fn outside_code(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut in_code = false;
+    for c in s.chars() {
+        if c == '`' {
+            in_code = !in_code;
+            out.push(' ');
+        } else if in_code {
+            out.push(' ');
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Standalone numbers ("150", "0.35", "2x", "13px", "3rd"); skips identifiers ("h1", "gpt-4o", "1080p", "3d"),
+/// aspect ratios ("16:9", a format choice) and list markers at line start ("1. ").
+pub fn numbers(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in s.lines() {
+        let trimmed = line.trim_start();
+        let mut body = trimmed;
+        // list marker "1. " / "2) "
+        let digits: usize = body.chars().take_while(|c| c.is_ascii_digit()).count();
+        if digits > 0 && digits < 3 {
+            let rest = &body[digits..];
+            if rest.starts_with(". ") || rest.starts_with(") ") {
+                body = &rest[2..];
+            }
+        }
+        let cs: Vec<char> = body.chars().collect();
+        let mut i = 0;
+        while i < cs.len() {
+            if !cs[i].is_ascii_digit() {
+                i += 1;
+                continue;
+            }
+            let start = i;
+            while i < cs.len() && (cs[i].is_ascii_digit() || ((cs[i] == '.' || cs[i] == ',') && i + 1 < cs.len() && cs[i + 1].is_ascii_digit())) {
+                i += 1;
+            }
+            let num: String = cs[start..i].iter().collect();
+            let prev = if start > 0 { Some(cs[start - 1]) } else { None };
+            // part of an identifier: letter or underscore right before ("h1", "x86", "mp4"), or "gpt-4" style
+            let glued_before = prev.map(|c| c.is_alphabetic() || c == '_').unwrap_or(false)
+                || (prev == Some('-') && start >= 2 && cs[start - 2].is_alphabetic());
+            // aspect ratio "16:9"
+            let ratio = (i + 1 < cs.len() && cs[i] == ':' && cs[i + 1].is_ascii_digit()) || prev == Some(':') && start >= 2 && cs[start - 2].is_ascii_digit();
+            let mut j = i;
+            while j < cs.len() && cs[j].is_alphabetic() {
+                j += 1;
+            }
+            let suffix: String = cs[i..j].iter().collect::<String>().to_lowercase();
+            let unit_ok = suffix.is_empty() || UNITS.contains(&suffix.as_str());
+            i = j.max(i);
+            if glued_before || ratio || !unit_ok {
+                continue;
+            }
+            out.push(num.replace(',', ""));
+        }
+    }
+    out
+}
+
+fn said_facts(said: &str) -> Vec<String> {
+    let mut f: Vec<String> = Vec::new();
+    // `code`
+    let mut parts = said.split('`');
+    parts.next();
+    while let (Some(code), Some(_)) = (parts.next(), parts.next()) {
+        if !code.trim().is_empty() {
+            f.push(code.trim().to_string());
+        }
+    }
+    // "quoted" (straight or curly)
+    for (open, close) in [('"', '"'), ('\u{201c}', '\u{201d}')] {
+        let mut rest = said;
+        while let Some(a) = rest.find(open) {
+            let after = &rest[a + open.len_utf8()..];
+            match after.find(close) {
+                Some(b) => {
+                    let q = after[..b].trim();
+                    if !q.is_empty() && q.len() <= 200 {
+                        f.push(q.to_string());
+                    }
+                    rest = &after[b + close.len_utf8()..];
+                }
+                None => break,
+            }
+        }
+    }
+    // file names
+    const EXT: &[&str] = &[
+        "ts", "tsx", "js", "jsx", "mjs", "py", "rs", "swift", "cs", "gd", "lua", "luau", "json", "md", "css", "scss", "html", "go", "rb", "java",
+        "kt", "cpp", "c", "h", "yml", "yaml", "toml", "sql", "sh", "vue", "svelte", "png", "jpg", "svg", "env", "lock",
+    ];
+    for tok in said.split(|c: char| c.is_whitespace() || c == ',' || c == '(' || c == ')' || c == '`' || c == '"') {
+        let tok = tok.trim_end_matches(['.', ':', ';', '!', '?']);
+        if let Some((stem, ext)) = tok.rsplit_once('.') {
+            if !stem.is_empty() && stem.chars().any(|c| c.is_alphabetic()) && EXT.contains(&ext.to_ascii_lowercase().as_str()) {
+                f.push(tok.to_string());
+            }
+        }
+    }
+    f.sort();
+    f.dedup();
+    f
+}
+
+fn sentence_count(s: &str) -> usize {
+    let t = outside_code(s);
+    let cs: Vec<char> = t.chars().collect();
+    let mut n = 0;
+    for i in 0..cs.len() {
+        if matches!(cs[i], '.' | '!' | '?') {
+            let next = cs.get(i + 1).copied();
+            let prev = if i > 0 { Some(cs[i - 1]) } else { None };
+            // "e.g." / "3.5" / "file.ts" are not sentence ends
+            if next.map(|c| c.is_whitespace()).unwrap_or(true) && prev.map(|c| c != '.' && !c.is_whitespace()).unwrap_or(false) {
+                n += 1;
+            }
+        }
+    }
+    let tail = t.trim_end();
+    if !tail.is_empty() && !tail.ends_with(['.', '!', '?']) {
+        n += 1;
+    }
+    n.max(1)
+}
+
+fn word_count(s: &str) -> usize {
+    s.split_whitespace().filter(|w| w.chars().any(is_word)).count()
+}
+
+/// Brand and platform names that look like code (camel case) but are just names.
+const NAMES: &[&str] = &[
+    "swiftui", "appkit", "uikit", "typescript", "javascript", "github", "gitlab", "youtube", "iphone", "ipad", "ios", "ipados", "macos", "watchos",
+    "visionos", "linkedin", "tiktok", "playstation", "wordpress", "postgresql", "mysql", "mongodb", "openai", "chatgpt", "devtools", "fastapi",
+    "nextauth", "capcut", "davinci", "imessage", "facetime", "airpods", "powerpoint", "whatsapp", "testflight", "soundcloud", "garageband",
+    "airdrop", "jetbrains", "intellij", "pycharm", "webgl", "webgpu", "graphql", "websocket", "websockets", "oauth", "javafx", "deepseek",
+    "elevenlabs", "midjourney", "runwayml", "framer", "figjam", "nodejs", "vuejs", "nuxtjs", "sveltekit", "supabase", "firebase", "vercel",
+    "netlify", "cloudflare", "tailwindcss", "shadcn", "storybook", "xcode", "applescript", "coffeescript", "mcdonald", "mcdonald's", "macbook",
+    "imac", "icloud", "itunes", "ipod", "vscode", "pubsub", "roblox", "luau", "robloxstudio", "tweakpane", "phpstorm", "webstorm", "chromeos",
+    "dropbox", "paypal", "openxr", "unrealengine", "lightroom", "photoshop", "aftereffects", "premiere", "logicpro", "flstudio", "abletonlive",
+];
+
+/// CSS properties and implementation words that name the HOW, not the experience.
+const IMPL_WORDS: &[&str] = &[
+    "backdrop-filter", "will-change", "z-index", "cubic-bezier", "translatey", "translatex", "translate3d", "prefers-reduced-motion",
+    "prefers-color-scheme", "@media", ":focus-visible", ":active", ":hover", "text-wrap", "font-display", "clamp(", "dvh", "svh", "oklch",
+    "box-shadow", "border-radius", "letter-spacing", "overflow-x", "overflow-y", "grid-template", "flex-direction", "justify-content",
+    "align-items", "position: sticky", "position: fixed", "requestanimationframe", "useeffect", "usestate", "usememo", "usecallback",
+    "settimeout", "setinterval", "samesite", "set-cookie", "httponly", "content-security-policy", "lerp(", "deltatime", "fixedupdate",
+    "rigidbody2d", "characterbody2d", "physics_process", "debounce(", "memoize", "n+1", "eager loading", "eager-load", "index on", "add an index",
+];
+
+/// Implementation-level tokens: camelCase / PascalCase with inner capitals, snake_case, calls `foo()`,
+/// `Foo:Bar` / `Foo.Bar` member access, and CSS property names. Brand names are skipped.
+pub fn impl_tokens(s: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let lower = s.to_lowercase();
+    for w in IMPL_WORDS {
+        if let Some(i) = lower.find(w) {
+            // whole-token match for plain words
+            let before = lower[..i].chars().next_back();
+            let after = lower[i + w.len()..].chars().next();
+            let wordy = |c: Option<char>| c.map(|c| c.is_alphanumeric() || c == '_' || c == '-').unwrap_or(false);
+            let edge_ok = (!w.chars().next().map(|c| c.is_alphanumeric()).unwrap_or(false) || !wordy(before))
+                && (!w.chars().last().map(|c| c.is_alphanumeric()).unwrap_or(false) || !wordy(after));
+            if edge_ok {
+                out.push(s[i..i + w.len()].to_string());
+            }
+        }
+    }
+    for raw in s.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | '"' | '\'' | '`' | '[' | ']' | '{' | '}' | '<' | '>')) {
+        let tok = raw.trim_matches(|c: char| matches!(c, '.' | '!' | '?' | '(' | ')' | '*' | ':' | '\u{2019}' | '\u{2018}'));
+        if tok.len() < 3 || !tok.chars().any(|c| c.is_alphabetic()) {
+            continue;
+        }
+        let tl = tok.to_lowercase();
+        let base = tl.trim_end_matches("'s").trim_end_matches("\u{2019}s");
+        if NAMES.contains(&base) {
+            continue;
+        }
+        let cs: Vec<char> = tok.chars().collect();
+        // camel case per hyphen segment, so "native-macOS" and "SaaS" read as names, not code
+        let camel = tok.split(['-', '\u{2011}', '\u{2010}', '/']).any(|seg| {
+            let sl = seg.to_lowercase();
+            let sc: Vec<char> = seg.chars().collect();
+            sc.len() > 4 && !NAMES.contains(&sl.trim_end_matches("'s")) && sc.windows(2).any(|p| p[0].is_lowercase() && p[1].is_uppercase())
+        });
+        let snake = cs.windows(3).any(|p| p[0].is_alphanumeric() && p[1] == '_' && p[2].is_alphanumeric());
+        let call = raw.contains("()") || raw.find('(').map(|i| i > 0 && raw[i + 1..].starts_with(|c: char| c.is_ascii_digit() || c == '"' || c == '{')).unwrap_or(false);
+        let member = cs.windows(3).any(|p| p[0].is_alphanumeric() && (p[1] == ':' || p[1] == '.') && p[2].is_uppercase());
+        if camel || snake || call || member {
+            out.push(tok.to_string());
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+pub fn check(input: &CheckInput) -> CheckOutput {
+    let said = input.said.trim();
+    let out = input.output.trim();
+    let kind = input.kind.as_deref().unwrap_or("create").trim().to_ascii_lowercase();
+    let mode = input.mode.as_deref().unwrap_or("sharpen").trim().to_ascii_lowercase();
+    let precision = input.precision.unwrap_or(false) || mode == "expand";
+    let ctx = input.context.as_deref().unwrap_or("");
+    let out_l = out.to_lowercase();
+    let mut issues: Vec<String> = Vec::new();
+
+    if out.is_empty() {
+        return CheckOutput { ok: false, issues: vec!["The output is empty; write the prompt.".into()] };
+    }
+
+    // 1. facts from what was said survive
+    let out_nums = numbers(out);
+    let out_digits: Vec<String> = {
+        // every digit run, code included, for the facts check
+        let mut v = Vec::new();
+        let mut cur = String::new();
+        for c in out.chars().chain(std::iter::once(' ')) {
+            if c.is_ascii_digit() || (c == '.' && !cur.is_empty()) {
+                cur.push(c);
+            } else if !cur.is_empty() {
+                v.push(cur.trim_end_matches('.').to_string());
+                cur.clear();
+            }
+        }
+        v
+    };
+    let said_nums = numbers(said);
+    let mut missing_nums: Vec<String> = said_nums.iter().filter(|n| !out_digits.contains(n)).cloned().collect();
+    missing_nums.dedup();
+    if !missing_nums.is_empty() {
+        issues.push(format!("Keep the number{} the user said: {}.", if missing_nums.len() > 1 { "s" } else { "" }, missing_nums.join(", ")));
+    }
+    let missing: Vec<String> = said_facts(said).into_iter().filter(|f| !out.contains(f.as_str())).collect();
+    if !missing.is_empty() {
+        issues.push(format!("Keep these exactly as the user said them: {}.", missing.iter().map(|m| format!("\"{m}\"")).collect::<Vec<_>>().join(", ")));
+    }
+
+    // 2a. name the what, not the how: no API, method or CSS names the user didn't say or select
+    if mode != "literal" {
+        let seen = format!("{}\n{}", said, ctx).to_lowercase();
+        let extra: Vec<String> = impl_tokens(out).into_iter().filter(|t| !seen.contains(&t.to_lowercase())).collect();
+        if !extra.is_empty() {
+            issues.push(format!(
+                "Remove the implementation detail{} {}: describe what the user wants and observes, and let the tool that sees the code decide how.",
+                if extra.len() > 1 { "s" } else { "" },
+                extra.iter().take(6).map(|t| format!("\"{t}\"")).collect::<Vec<_>>().join(", ")
+            ));
+        }
+    }
+
+    // 2. no invented numbers (outside code), unless values were asked for
+    if !precision && mode != "literal" {
+        let ctx_nums = numbers(ctx);
+        let ctx_digits: Vec<&str> = ctx.split(|c: char| !c.is_ascii_digit() && c != '.').filter(|x| !x.is_empty()).collect();
+        let mut extra: Vec<String> = Vec::new();
+        for n in numbers(&outside_code(out)) {
+            if said_nums.contains(&n) || ctx_nums.contains(&n) || ctx_digits.contains(&n.as_str()) {
+                continue;
+            }
+            // fixes may cite versions (x.y.z) from the project
+            if kind == "fix" && n.matches('.').count() >= 2 {
+                continue;
+            }
+            if !extra.contains(&n) {
+                extra.push(n);
+            }
+        }
+        if !extra.is_empty() {
+            issues.push(format!(
+                "Remove the invented number{} {}: the user gave no values, so name the technique and leave the tuning to the tool.",
+                if extra.len() > 1 { "s" } else { "" },
+                extra.join(", ")
+            ));
+        }
+        let _ = out_nums;
+    }
+
+    // 3. no section labels or headings outside expand mode
+    if mode != "expand" {
+        let mut found: Vec<String> = Vec::new();
+        for line in out.lines() {
+            let l = line.trim().trim_start_matches(['-', '*', '#', ' ']).trim_start_matches("**");
+            if line.trim_start().starts_with('#') {
+                found.push(line.trim().chars().take(30).collect());
+                continue;
+            }
+            if let Some((label, _)) = l.split_once(':') {
+                let label = label.trim().trim_end_matches("**").trim().to_lowercase();
+                if LABELS.contains(&label.as_str()) {
+                    found.push(format!("{}:", label));
+                }
+            }
+        }
+        if !found.is_empty() {
+            issues.push(format!("Drop the section label{} ({}); write plain sentences.", if found.len() > 1 { "s" } else { "" }, found.join(", ")));
+        }
+    }
+
+    // 4. no persona, no preamble, no wrapping
+    if PERSONA.iter().any(|p| out_l.contains(p)) || out_l.starts_with("you are ") {
+        issues.push("Remove the persona line (\"You are an expert...\"); address the tool directly.".into());
+    }
+    if kind != "message" && PREAMBLE.iter().any(|p| out_l.starts_with(p)) {
+        issues.push("Start directly with the prompt itself: no preamble or label before it.".into());
+    }
+    if out.starts_with("```") || (out.len() > 2 && out.starts_with('"') && out.ends_with('"') && !said.trim_start().starts_with('"')) {
+        issues.push("Don't wrap the whole prompt in quotes or a code fence.".into());
+    }
+
+    // 5. length fits the ask
+    let said_words = word_count(said);
+    let chars = out.chars().count();
+    let said_chars = said.chars().count();
+    match mode.as_str() {
+        "literal" => {
+            let cap = said_chars * 13 / 10 + 40;
+            if chars > cap {
+                issues.push(format!("Literal mode only cleans the speech: keep it about as long as what was said (under {cap} characters)."));
+            }
+        }
+        "expand" => {
+            if chars > 3500 {
+                issues.push("Trim it under 3,500 characters.".into());
+            }
+        }
+        _ => {
+            let cap = match kind.as_str() {
+                "fix" => 700,
+                "question" => 450,
+                "agent" => 650,
+                "message" => said_chars * 16 / 10 + 80,
+                _ => 600,
+            };
+            if kind != "message" && said_words < 8 && sentence_count(out) > 3 {
+                issues.push("The ask was short, so keep the prompt to at most three sentences.".into());
+            } else if chars > cap {
+                issues.push(format!("Too long for this kind of request: cut it under {cap} characters by dropping anything the user didn't ask for."));
+            }
+        }
+    }
+
+    CheckOutput { ok: issues.is_empty(), issues }
+}
+
+pub fn check_json(input: &str) -> String {
+    match serde_json::from_str::<CheckInput>(input) {
+        Err(e) => serde_json::json!({ "error": format!("bad input json: {e}") }).to_string(),
+        Ok(i) => serde_json::to_string(&check(&i)).unwrap_or_else(|e| serde_json::json!({ "error": e.to_string() }).to_string()),
+    }
+}
