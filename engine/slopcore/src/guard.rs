@@ -411,6 +411,24 @@ pub fn check(input: &CheckInput) -> CheckOutput {
         }
     }
 
+    // 3e. A tag question keeps its comma: "it wasn't at all, right?" is not "wasn't at all right?" (rp35).
+    if let Some(tag) = lost_tag_comma(&said_l, &out_l) {
+        issues.push(format!("Keep the comma before the tag question (\", {tag}?\"): without it the question means something else. Keep what they observed in it."));
+    }
+    // 3f. A song keeps its topic ("about driving at night", ho06): the style line alone loses it.
+    if target == "music" {
+        if let Some(t) = song_topic(&said_l).filter(|t| !t.split_whitespace().filter(|w| w.len() > 3).all(|w| out_l.contains(&crate::stem(w)))) {
+            issues.push(format!("Keep what the song is about (\"about {t}\"): end the style line with it."));
+        }
+    }
+    // 3g. The expert line is one sentence, not a list (up12).
+    if plus == "line" {
+        let list = |s: &str| s.lines().filter(|l| { let t = l.trim_start(); t.starts_with("- ") || t.starts_with("* ") || t.starts_with("• ") }).count();
+        if list(out) > list(said) {
+            issues.push("Write the options as one sentence after their words (\"Options that fit: a, b, c.\"), not a list.".into());
+        }
+    }
+
     // 4. Meta leak: talking about the transcript, the user or the rewrite; preamble; labels; persona.
     if let Some(m) = META.iter().find(|m| out_l.contains(*m) && !said_l.contains(*m)) {
         issues.push(format!("Write the text itself, in their voice (\"I\", \"we\"). Don't talk about it (\"{m}\")."));
@@ -505,6 +523,33 @@ fn spoken_number(n: &str, said_words: &[String]) -> bool {
     const W: &[(&str, &str)] = &[("0", "zero"), ("1", "one"), ("2", "two"), ("3", "three"), ("4", "four"), ("5", "five"), ("6", "six"), ("7", "seven"), ("8", "eight"), ("9", "nine"), ("10", "ten"), ("12", "twelve"), ("20", "twenty"), ("30", "thirty"), ("50", "fifty"), ("100", "hundred")];
     let digit_words = n.chars().all(|c| c.is_ascii_digit()) && n.chars().all(|d| W.iter().any(|(k, w)| k.len() == 1 && k.starts_with(d) && said_words.iter().any(|s| s == w)));
     digit_words || W.iter().any(|(k, w)| *k == n && said_words.iter().any(|s| s == w))
+}
+
+/// Tag questions that change meaning without their comma ("at all, right?" vs "at all right?").
+const COMMA_TAGS: &[&str] = &["right", "correct", "yeah", "no", "ok", "okay", "yes", "true"];
+
+/// They said ", right?" and the text has "right?" with the comma gone (a dash or a new sentence is fine).
+pub fn lost_tag_comma(said_l: &str, out_l: &str) -> Option<&'static str> {
+    COMMA_TAGS.iter().copied().find(|t| {
+        let tagged = format!(", {t}?");
+        if !said_l.contains(&tagged) {
+            return false;
+        }
+        let bare = format!(" {t}?");
+        out_l.match_indices(&bare).any(|(i, _)| {
+            let before = out_l[..i].trim_end();
+            !(before.ends_with(',') || before.ends_with('\u{2014}') || before.ends_with('-') || before.ends_with(['.', '?', '!', ':', ';']))
+        })
+    })
+}
+
+/// "a song ... about driving at night, upbeat" -> "driving at night" (up to five words, to the next comma).
+pub fn song_topic(said_l: &str) -> Option<String> {
+    let i = said_l.find(" about ")?;
+    let rest = &said_l[i + 7..];
+    let end = rest.find([',', '.', ';', '?', '!']).unwrap_or(rest.len());
+    let t: Vec<&str> = rest[..end].split_whitespace().take(5).collect();
+    (!t.is_empty() && !matches!(t[0], "it" | "that" | "this")).then(|| t.join(" "))
 }
 
 pub fn check_json(input: &str) -> String {

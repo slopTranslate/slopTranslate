@@ -51,6 +51,12 @@ pub extern "C" fn slop_check(input_json: *const c_char) -> *mut c_char {
     call(input_json, crate::check_json)
 }
 
+/// Tidy the model's text before the paste: {"text","target"?,"plus"?} -> {"text"}.
+#[no_mangle]
+pub extern "C" fn slop_tidy(input_json: *const c_char) -> *mut c_char {
+    call(input_json, crate::tidy_json)
+}
+
 /// Slop score of what was said: {"said"} -> {"score","fillers","removed_words","spans"}.
 #[no_mangle]
 pub extern "C" fn slop_score(input_json: *const c_char) -> *mut c_char {

@@ -220,7 +220,7 @@ fn bug_reports_ask_for_the_root_cause_and_feel_asks_do_not() {
     ] {
         let b = press(t, "terminal", "sharpen");
         let c = b.check.clone().unwrap_or_default();
-        assert!(c.starts_with("Find the root cause and fix it, then "), "{t}: {c}");
+        assert!(c.starts_with("Find the root cause first, then "), "{t}: {c}");
         assert!(b.system.contains(&c));
     }
     // A feel ask and a speed ask have no broken thing: no root-cause clause.
@@ -228,7 +228,7 @@ fn bug_reports_ask_for_the_root_cause_and_feel_asks_do_not() {
         let c = press(t, "cursor", "sharpen").check.unwrap_or_default();
         assert!(!c.contains("root cause"), "{t}: {c}");
     }
-    assert_eq!(root_cause_check("Playtest it and tell me how it feels before you call it done."), "Find the root cause and fix it, then playtest it and tell me how it feels before you call it done.");
+    assert_eq!(root_cause_check("Playtest it and tell me how it feels before you call it done."), "Find the root cause first, then playtest it and tell me how it feels before you call it done.");
 }
 
 #[test]
@@ -295,4 +295,103 @@ fn guard_catches_a_lost_number_and_a_dropped_reference() {
     let bad = "Aerial flyover of Tokyo at night, slow forward drift over neon-lit streets, then a descending crane move toward a man standing in the rain.";
     assert!(issues(said, bad, "video", "sharpen", true, "format").iter().any(|i| i.contains("Blade Runner")), "{:?}", issues(said, bad, "video", "sharpen", true, "format"));
     assert!(issues(said, &format!("{bad} A Blade Runner feel."), "video", "sharpen", true, "format").is_empty());
+}
+
+// ---------- Polish pass (Neon's ideal rewrites, evals/frontier-judgement.md) ----------
+
+fn tidy_t(text: &str, target: &str, plus: &str) -> String {
+    tidy::tidy(&tidy::TidyInput { text: text.into(), target: Some(target.into()), plus: Some(plus.into()) })
+}
+
+#[test]
+fn tidy_capitalizes_collapses_spaces_and_leaves_code_alone() {
+    // up04: lowercase start, trailing spaces, a line with no period running into the expert line.
+    assert_eq!(
+        tidy_t("make it pop  \nOne strong focal point,  higher contrast. Check it in the browser.  ", "coding-agent", "line"),
+        "Make it pop.\nOne strong focal point, higher contrast. Check it in the browser."
+    );
+    // up14: lowercase start only.
+    assert_eq!(tidy_t("this is so slow when there's a lot of orders, make it faster.", "coding-agent", "line"), "This is so slow when there's a lot of orders, make it faster.");
+    // Sentence starts after a period, not after an abbreviation, a version or a file name.
+    assert_eq!(tidy_t("fix the modal. then check it, e.g. on safari. v1.2 is fine. see app.tsx too", "coding-agent", "line"), "Fix the modal. Then check it, e.g. on safari. v1.2 is fine. See app.tsx too");
+    // Code is untouched: inline, fenced, and an identifier or command at the start.
+    assert_eq!(tidy_t("`useEffect`  runs twice", "coding-agent", "none"), "`useEffect` runs twice");
+    assert_eq!(tidy_t("npm run build fails with `Error:  x`", "coding-agent", "none"), "npm run build fails with `Error:  x`");
+    assert_eq!(tidy_t("the error is\n```\nfoo   bar  \n```\nfix it", "coding-agent", "line"), "The error is\n```\nfoo   bar  \n```\nfix it");
+    assert_eq!(tidy_t("src/app.tsx is slow", "coding-agent", "none"), "src/app.tsx is slow");
+    assert_eq!(tidy_t("node.js crashes", "coding-agent", "none"), "node.js crashes");
+    // Already clean text comes back byte-identical; lists keep their lines; blank lines collapse to one.
+    let clean = "The jump feels floaty. Options that fit: a faster fall than rise, variable jump height.";
+    assert_eq!(tidy_t(clean, "coding-agent", "line"), clean);
+    assert_eq!(tidy_t("fix these\n- one\n- two", "coding-agent", "line"), "Fix these\n- one\n- two");
+    assert_eq!(tidy_t("fix these\n\n- one\n- two", "coding-agent", "line"), "Fix these\n\n- one\n- two");
+    assert_eq!(tidy_t("Subject: Quick update\nHi Sam, the demo moved.", "chat", "none"), "Subject: Quick update\nHi Sam, the demo moved.");
+    assert_eq!(tidy_t("a\n\n\n\nb", "chat", "none"), "A\n\nB");
+    // Format targets: spaces only for messages and media, no added periods; music style lines stay lowercase tags.
+    assert_eq!(tidy_t("hey Sam\nThanks", "chat", "format"), "Hey Sam\nThanks");
+    assert_eq!(tidy_t("lo-fi hip hop,  warm keys", "music", "format"), "lo-fi hip hop, warm keys");
+    // The JSON entry point the app calls.
+    let v: serde_json::Value = serde_json::from_str(&tidy_json(r#"{"text":"make it pop  "}"#)).unwrap();
+    assert_eq!(v["text"], "Make it pop");
+}
+
+#[test]
+fn cleaning_settles_self_corrections_and_drops_hedge_filler() {
+    // up07 kept "and not blurry"; up12, ho03, ho04 kept "kinda"; up08 and up32 kept "or something".
+    let b = press("make the navbar sticky and blurry, actually no not blurry, just solid black when you scroll down", "cursor", "sharpen");
+    assert!(b.system.contains("is \"sticky and solid black\""), "{}", b.system);
+    assert!(b.system.contains("\"kinda\", \"or something\""));
+    // The static base stays small.
+    let base = press("Are we ensuring the prompt keeps the person's intention?", "terminal", "sharpen");
+    assert!(base.system.chars().count() < 2500, "{}", base.system.chars().count());
+}
+
+#[test]
+fn expert_line_is_one_sentence_of_options_that_agree_with_the_ask() {
+    let b = press("when I hit the enemies it doesn't feel like anything, there's no oomph", "cursor", "sharpen");
+    assert_eq!(b.plus, Plus::Line);
+    assert!(b.system.contains("one full sentence") && b.system.contains("\"Options that fit:"), "{}", b.system);
+    assert!(b.system.contains("nothing they ruled out or want kept"));
+    assert!(b.system.contains("bare noun fragments"));
+    // up12: a bullet list instead of the sentence is caught; the sentence passes.
+    let said = "the camera is super annoying, it kinda lags behind and then snaps, and when you run right you can't see what's coming";
+    let list = "The camera is super annoying: it lags behind and then snaps, and when you run right you can't see what's coming.\n\n- camera smoothing\n- look-ahead in the direction of travel\n\nPlaytest it and tell me how it feels before you call it done.";
+    assert!(issues(said, list, "coding-agent", "sharpen", true, "line").iter().any(|i| i.contains("not a list")));
+    let good = "The camera is super annoying: it lags behind and then snaps, and when you run right you can't see what's coming. Options that fit: camera smoothing, look-ahead in the direction of travel, a dead zone. Playtest it and tell me how it feels before you call it done.";
+    assert!(issues(said, good, "coding-agent", "sharpen", true, "line").is_empty(), "{:?}", issues(said, good, "coding-agent", "sharpen", true, "line"));
+}
+
+#[test]
+fn questions_keep_their_shape_and_the_tag_comma() {
+    // rp35: "it wasn't at all, right?" became "wasn't at all right?".
+    let b = press("So let me get this straight, uh, right now the processing of what happened, it, uh, Like, it wasn't at all, right? It was straight up. uh, or what dictation, right?", "terminal", "sharpen");
+    assert!(b.system.contains("\"it wasn't at all, right?\" keeps the comma"));
+    let said = "so let me get this straight, uh, right now the processing of what happened, it, uh, like, it wasn't at all, right? it was straight up. uh, or what dictation, right?";
+    let bad = "Let me get this straight: the processing of what happened wasn't at all right? It was straight up. Or what dictation?";
+    assert!(issues(said, bad, "coding-agent", "sharpen", false, "none").iter().any(|i| i.contains("comma before the tag question")));
+    let good = "Let me get this straight: right now the processing didn't happen at all, right? It was straight-up dictation?";
+    assert!(guard::lost_tag_comma(said, &good.to_lowercase()).is_none());
+    // "Is that right?" with no tag in what they said is not a lost comma.
+    assert!(guard::lost_tag_comma("is that right?", "is that right?").is_none());
+}
+
+#[test]
+fn music_keeps_the_song_topic_and_a_short_style_line() {
+    // ho06: "about driving at night" vanished; up19: duplicate tags in a long style line.
+    let b = press("make a song that sounds kinda like daft punk, like french house, robot vocals, about driving at night, upbeat", "suno", "sharpen");
+    assert!(b.system.contains("(\"about driving at night\")") && b.system.contains("six to ten") && b.system.contains("no near-duplicate tags"), "{}", b.system);
+    let said = "make a song that sounds kinda like daft punk, like french house, robot vocals, about driving at night, upbeat";
+    let bad = "French house, upbeat, bright synths, vocoder robot vocals, crisp electronic production, driving groove";
+    assert!(issues(said, bad, "music", "sharpen", true, "format").iter().any(|i| i.contains("about driving at night")));
+    assert!(issues(said, &format!("{bad}, about driving at night"), "music", "sharpen", true, "format").is_empty());
+    assert_eq!(guard::song_topic("a lofi beat for studying, no vocals"), None);
+    assert_eq!(tidy_t("lo-fi hip hop, warm keys, rain ambience, Warm keys, instrumental\n\n[Verse]\nrain, rain", "music", "format"), "lo-fi hip hop, warm keys, rain ambience, instrumental\n\n[Verse]\nrain, rain");
+}
+
+#[test]
+fn root_cause_clause_does_not_echo_fix_it() {
+    // ho18, up06: "Fix it. Find the root cause and fix it, then ..." read twice.
+    let b = press("the csv export is wrong, the dates are all shifted by like a day for people in the US, fix it", "terminal", "sharpen");
+    let c = b.check.unwrap_or_default();
+    assert!(c.starts_with("Find the root cause first, then ") && !c.contains("fix it"), "{c}");
 }

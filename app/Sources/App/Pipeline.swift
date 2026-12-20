@@ -118,7 +118,7 @@ struct Pipeline {
             Log.info("guard: meaning still changed on clean, pasted the local cleanup")
             return out
         }
-        out.text = pick.text
+        out.text = engine.tidy(pick.text, request: req)
         out.terms = engine.termsAdded(said: said, output: pick.text, domains: req.domains)
         return out
     }
@@ -134,7 +134,7 @@ struct Pipeline {
         let msgs: [LLMClient.Message] = [.init(role: "system", content: lit.system), .init(role: "user", content: lit.user)]
         if case .success(let s) = await router.complete(messages: msgs, maxTokens: lit.maxTokens, onDelta: { _ in }), !s.cutOff,
            !s.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            o.text = s.text
+            o.text = engine.tidy(s.text, request: lit)
             o.retryMs += s.totalMs
         }
         return o
