@@ -307,6 +307,9 @@ impl Llm {
             let status = resp.status().as_u16();
             let q = quota_from(resp.headers());
             if std::env::var("SLOP_QUOTA_LOG").is_ok() {
+                for (k, v) in resp.headers().iter().filter(|(k, _)| k.as_str().starts_with("x-ratelimit")) {
+                    eprintln!("[slop]   {k}: {}", v.to_str().unwrap_or("?"));
+                }
                 eprintln!("[slop] quota: minute left {:?}, hour left {:?}, resets {:?} / {:?} s", q.minute_left, q.hour_left, q.minute_reset_s, q.hour_reset_s);
             }
             self.quota.set(q);

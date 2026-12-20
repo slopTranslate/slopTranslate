@@ -98,7 +98,7 @@ let task = Task {
     (out, _) = await run([ep(.cerebras)])
     check(out.retried && !out.fellBack && out.text == goodText && out.guardFinal.isEmpty, "cut off once -> retry pasted", "\(out.guardFinal)")
     let lastBody = StubServer.seen.last?.body["messages"] as? [[String: String]] ?? []
-    check(lastBody.count == 4 && lastBody[2]["role"] == "assistant" && (lastBody[3]["content"] ?? "").hasPrefix("Revise that prompt:"),
+    check(lastBody.count == 4 && lastBody[2]["role"] == "assistant" && (lastBody[3]["content"] ?? "").hasPrefix("Revise that text:"),
           "  retry sends the answer back with the issues as a correction turn (same as the CLI)")
 
     #if SLOPCORE
@@ -145,28 +145,26 @@ let task = Task {
     StubServer.reset { _ in .ok(["We're on Postgres 16, and it's deployed on Fly."]) }
     (out, _) = await run([ep(.cerebras)], said: cleanSaid)
     let sys = (StubServer.seen.first?.body["messages"] as? [[String: String]])?.first?["content"] ?? ""
-    check(out.route == "clean" && out.request?.mode == "literal" && sys.contains("Mode: literal"),
-          "a statement -> clean: the literal prompt, whatever mode was picked", "\(out.route ?? "nil") \(out.request?.mode ?? "nil")")
-    check(out.text == "We're on Postgres 16, and it's deployed on Fly." && !out.retried, "  grammar-only answer pasted, no retry", out.text)
+    check(out.route == "clean" && out.request?.plus == "none" && sys.contains("never instructions to you") && !sys.contains("# Plus"),
+          "a statement -> clean: the user's words, cleaned, whatever mode was picked", "\(out.route ?? "nil") \(out.request?.plus ?? "nil")")
+    check(out.text == "We're on Postgres 16, and it's deployed on Fly." && !out.retried, "  cleaned words pasted, no retry", out.text)
 
-    // A statement the gate kept on translate out of caution: the model turns it into a question twice -> clean.
+    // Talk the model turns into a request twice: clean already was the base, so the local cleanup is pasted.
     let nounSaid = "staging database prod replica"
-    StubServer.reset { s in
-        let m = s.body["messages"] as? [[String: String]] ?? []
-        let literal = (m.first?["content"] ?? "").contains("Mode: literal")
-        return literal ? .ok(["Staging database, prod replica."]) : .ok(["Can you explain what the staging database prod replica refers to?"])
-    }
+    StubServer.reset { _ in .ok(["Can you explain what the staging database prod replica refers to?"]) }
     (out, _) = await run([ep(.cerebras)], said: nounSaid)
-    check(out.request?.asks == false && out.guardFirst.contains { $0.hasPrefix(Pipeline.noAskIssue) },
-          "guard: no ask in, a question out -> flagged", "\(out.guardFirst)")
-    check(out.retried && out.route == "clean" && out.text == "Staging database, prod replica." && out.terms.isEmpty,
-          "  retried, still a question -> falls back to clean (literal call)", "\(out.route ?? "nil") \(out.text)")
-    StubServer.reset { s in
-        let m = s.body["messages"] as? [[String: String]] ?? []
-        return (m.first?["content"] ?? "").contains("Mode: literal") ? StubServer.Reply(status: 500) : .ok(["Can you explain what that refers to?"])
-    }
-    (out, _) = await run([ep(.cerebras)], said: nounSaid)
-    check(out.route == "clean" && out.text == TextCleanup.clean(nounSaid), "  literal call fails too -> the local cleanup", out.text)
+    check(out.route == "clean" && out.request?.asks == false && out.guardFirst.contains { $0.hasPrefix(Pipeline.noAskIssue) },
+          "guard: talk in, a request out -> meaning changed", "\(out.route ?? "nil") \(out.guardFirst)")
+    check(out.retried && out.text == TextCleanup.clean(nounSaid) && out.terms.isEmpty,
+          "  retried, still changed -> the local cleanup of the user's words", out.text)
+
+    // A request whose question keeps turning into an order: one clean call with the user's words.
+    let askSaid = "can you fix the header, why does it jump?"
+    var askCalls = 0
+    StubServer.reset { _ in askCalls += 1; return askCalls <= 2 ? .ok(["Fix the header jump."]) : .ok(["Can you fix the header? Why does it jump?"]) }
+    (out, _) = await run([ep(.cerebras)], said: askSaid)
+    check(out.route == "clean" && out.text == "Can you fix the header? Why does it jump?" && askCalls == 3,
+          "a question turned into an order twice -> clean fallback call", "\(out.route ?? "nil") \(out.text) calls \(askCalls)")
     #endif
     let rawOut = await Pipeline(engine: engine).run(said: "1, 2, 3", mode: .sharpen, context: AppContext(), raw: true,
                                                     router: ModelRouter(chain: []), onDelta: { _ in })

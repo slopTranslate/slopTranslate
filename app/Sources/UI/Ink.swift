@@ -305,9 +305,9 @@ extension Mode {
     }
     var blurb: String {
         switch self {
-        case .literal: "Cleans up your words. Nothing added."
-        case .sharpen: "Says it like an expert. The default."
-        case .expand: "The full detailed version."
+        case .literal: "Your words, cleaned. Nothing added."
+        case .sharpen: "Your words, plus the expert line. The default."
+        case .expand: "Your words, plus a short expert brief for big builds."
         }
     }
 }

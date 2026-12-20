@@ -68,15 +68,19 @@ struct EngineRequest: Codable {
     var mode: String? = nil
     var precision: Bool? = nil
     var followUp: Bool? = nil
-    /// Route gate: "as_said" (paste `asSaid`, no model call), "clean" (literal prompt), "translate". Nil = translate.
+    /// Route gate: "as_said" (paste `asSaid`, no model call), "clean" (talk: the user's words, cleaned), "translate"
+    /// (a request: the cleaned words plus what `plus` says). Nil = translate.
     var route: String? = nil
     var routeReason: String? = nil
     var asSaid: String? = nil
     /// False: nothing was asked, so the guard rejects an output that invents a request.
     var asks: Bool? = nil
+    /// What goes on top of the user's cleaned words: "none" (the base), "line" (one expert line), "brief" (Tryhard),
+    /// "format" (image, video, music prompt or a message to a person). Nil from older engines.
+    var plus: String? = nil
     enum CodingKeys: String, CodingKey {
         case system, user, domains, target, maxTokens = "max_tokens", kind, mode, precision, followUp = "follow_up"
-        case route, routeReason = "route_reason", asSaid = "as_said", asks
+        case route, routeReason = "route_reason", asSaid = "as_said", asks, plus
     }
 }
 
