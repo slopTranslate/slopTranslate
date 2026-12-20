@@ -56,8 +56,8 @@ final class PillModel: ObservableObject {
     /// 3 x stagger: never more than three words in transition at once.
     static let wordDuration: TimeInterval = 0.084
     static let transcriptFade: TimeInterval = 0.2
-    static let windowLines = 4
-    static let textWidth: CGFloat = 448        // 560 card - 2 x 56 inset
+    static let windowLines = 3
+    static let textWidth: CGFloat = 376        // 440 card - 2 x 32 inset
 
     /// Prompt typeface: SF Pro Text Medium 13 (default) or SF Mono 12. Previews render both.
     static var promptMono = false

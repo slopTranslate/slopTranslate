@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The Ink pill. Always black, white ink, one hairline.
-/// Recording is a 180 x 36 capsule with a centered waveform. The first live word locks it into a 560 pt card with a
-/// 56 pt text inset that never moves again. On release the card takes its final 4-line height at once; the waveform
+/// Recording is a 148 x 32 capsule with a centered waveform. The first live word locks it into a 440 pt card with a
+/// 32 pt text inset that never moves again. On release the card takes its final 3-line height at once; the waveform
 /// settles into a shimmering hairline. Then the prompt types in at the top, line by line, and pushes your words
 /// down and out (the signature moment: two texts never share a line, every frame has legible text). If the prompt
 /// is longer than the window, the last line freezes under a bottom fade. Then one calm "✓ Pasted · terms" line.
@@ -18,13 +18,13 @@ struct PillView: View {
     /// true = chips on a 10% fill without outlines. Previews render both.
     static var doneChips = false
 
-    static let cardWidth: CGFloat = 560
-    static let inset: CGFloat = 56
+    static let cardWidth: CGFloat = 440
+    static let inset: CGFloat = 32
     static let textWidth = PillModel.textWidth
-    static let lineH: CGFloat = 20
-    static let headerH: CGFloat = 36
-    static let liveSize: CGFloat = 14          // SF Pro Text: live words + held transcript
-    static let radius: CGFloat = 18
+    static let lineH: CGFloat = 18
+    static let headerH: CGFloat = 32
+    static let liveSize: CGFloat = 13          // SF Pro Text: live words + held transcript
+    static let radius: CGFloat = 16
     static let fadeH: CGFloat = 10             // top-edge fade when older lines scroll away
 
     var body: some View {
@@ -67,7 +67,7 @@ struct PillView: View {
             EmptyView()
         case .recording where model.liveWords.isEmpty:
             Waveform(levels: model.levels, now: now)
-                .frame(width: 180, height: Self.headerH)
+                .frame(width: 148, height: Self.headerH)
         case .recording:
             VStack(spacing: 0) {
                 Waveform(levels: model.levels, now: now).frame(height: Self.headerH)
@@ -247,7 +247,7 @@ struct PillView: View {
         }
     }
 
-    /// As many terms as fit in the 560 pt capsule, always at least one; the rest become "+N".
+    /// As many terms as fit in the 440 pt capsule, always at least one; the rest become "+N".
     private func fittingTerms(chips: Bool) -> (shown: [String], more: Int) {
         let budget = Self.cardWidth - 32 - 22 - (chips ? 0 : 110)
         var used: CGFloat = 0, out: [String] = []
