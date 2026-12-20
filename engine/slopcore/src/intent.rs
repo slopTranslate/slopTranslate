@@ -252,6 +252,11 @@ pub fn look_given(t: &str) -> bool {
     })
 }
 
+/// Something is actually broken ("doesn't close", "used to work", "sends me back"): the first such phrase said.
+pub fn broken_hit(t: &str) -> Option<&'static str> {
+    BROKEN.iter().copied().find(|w| contains_word(t, w))
+}
+
 /// Starts like a question ("why", "how do", "is there", "explain").
 pub fn is_question_start(core: &str) -> bool {
     starts_any(core, QUESTION_STARTS)

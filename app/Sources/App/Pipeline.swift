@@ -20,12 +20,12 @@ struct Pipeline {
         var retryMs = 0
         var guardFinal: [String] = []
         var skipped: [String] = []
-        /// "as_said" (no model call), "clean" (grammar only), "translate"; nil for raw.
+        /// "as_said" (no model call), "clean" (talk: your words, cleaned), "translate" (a request: your words plus); nil for raw.
         var route: String?
     }
 
-    /// Every guard issue about an invented request starts with this (engine `guard::NO_ASK_ISSUE`).
-    static let noAskIssue = "Nothing was asked here"
+    /// Every guard issue that means the meaning changed starts with this (engine `guard::MEANING_ISSUE`).
+    static let noAskIssue = "Meaning changed"
 
     let engine: PromptEngine
 
@@ -87,7 +87,7 @@ struct Pipeline {
         if !out.guardFirst.isEmpty {
             out.retried = true
             let fix = messages + [.init(role: "assistant", content: first.text),
-                                  .init(role: "user", content: "Revise that prompt: \(out.guardFirst.joined(separator: " ")) Output only the revised prompt.")]
+                                  .init(role: "user", content: "Revise that text: \(out.guardFirst.joined(separator: " ")) Output only the revised text.")]
             let retryRouter = ModelRouter(chain: [first.endpoint] + router.chain.filter { $0 != first.endpoint },
                                           budget: router.budget, firstTokenTimeout: router.firstTokenTimeout)
             if case .success(let second) = await retryRouter.complete(messages: fix, maxTokens: req.maxTokens, onDelta: { _ in }) {
@@ -107,9 +107,16 @@ struct Pipeline {
         // Both answers cut off: neither is whole, paste the user's own words.
         if pick.cutOff { return fallBack(out, note: "AI answer cut off, pasted your words", log: "llm: cut off twice") }
 
-        // Still turning a statement into a request after the retry: fall back to the clean route (grammar only).
-        if out.route == "translate", out.guardFinal.contains(where: { $0.hasPrefix(Self.noAskIssue) }) {
-            return await cleanFallback(out, said: said, context: context, recent: recent, router: router)
+        // The meaning still changed after the retry (a question became an order, a "not" got lost): a request falls
+        // back to one clean call; talk already was the clean call, so it pastes the local cleanup of the user's words.
+        if out.guardFinal.contains(where: { $0.hasPrefix(Self.noAskIssue) }) {
+            if out.route == "translate" {
+                return await cleanFallback(out, said: said, context: context, recent: recent, router: router)
+            }
+            out.text = cleaned
+            out.terms = []
+            Log.info("guard: meaning still changed on clean, pasted the local cleanup")
+            return out
         }
         out.text = pick.text
         out.terms = engine.termsAdded(said: said, output: pick.text, domains: req.domains)

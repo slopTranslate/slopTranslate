@@ -2,7 +2,7 @@
 id: web-design
 kind: domain
 name: Web, UI and motion design
-triggers: [hero, landing page, landing, homepage, website, navbar, navigation bar, header, footer, section, button, buttons, card, cards, modal, layout, spacing, padding, font, fonts, typography, colors, palette, gradient, animation, animations, animate, transition, transitions, hover, scroll, scrolling, parallax, responsive, mobile, phone, premium, cheap, sleek, modern, aesthetic, ui, ux, web, webpage, html, css!, tailwind!, shadcn!, framer!, framer-motion!, gsap!, lenis!, "dark mode", "looks cheap", "looks ugly", "looks bad", "looks off", "make it pop", "pricing page", "landing page", "too plain", "looks boring", "like linear", "like stripe", "like apple", "feels janky"]
+triggers: [hero, "ai slop", "looks like ai", "look like ai", "wow factor", landing page, landing, homepage, website, navbar, navigation bar, header, footer, section, button, buttons, card, cards, modal, layout, spacing, padding, font, fonts, typography, colors, palette, gradient, animation, animations, animate, transition, transitions, hover, scroll, scrolling, parallax, responsive, mobile, phone, premium, cheap, sleek, modern, aesthetic, ui, ux, web, webpage, html, css!, tailwind!, shadcn!, framer!, framer-motion!, gsap!, lenis!, "dark mode", "looks cheap", "looks ugly", "looks bad", "looks off", "make it pop", "pricing page", "landing page", "too plain", "looks boring", "like linear", "like stripe", "like apple", "feels janky"]
 apps: [figma.com, com.figma.desktop, framer.com, webflow.com]
 ---
 # Web, UI and motion design
@@ -20,6 +20,7 @@ apps: [figma.com, com.figma.desktop, framer.com, webflow.com]
 - "morph" / "morph into" / "expands into" [game, gaming, esports, steam, trailer, rpg, shooter, studio game] -> a character or emblem that transforms between sections, a reveal that wipes from one scene to the next
 - "morph" / "morph into" / "expands into" [portfolio, personal, resume, designer, photographer, artist, agency, creative] -> a project thumbnail that grows into its case study, shared-element page transition, continuous navigation
 - "morph" / "morph into" / "expands into" [default] -> shared-element transition, an element growing from where it was tapped, continuity between states
+- "wow factor" / "look cool" / "looks cool" / "look amazing" / "cool animations" / "more transitions" -> one signature moment instead of effects everywhere, a scroll-told story, shared-element transitions between states, motion that answers an action
 - "make it pop" / "boring" / "too plain" -> one strong focal point, higher contrast, a single accent on the main action, bolder type hierarchy
 - "like linear" -> dark and dense, hairline structure instead of boxes, precise small type, fast quiet motion
 - "like stripe" -> layered depth, rich same-hue gradients, real product UI as the visuals, crisp typography
@@ -32,7 +33,8 @@ apps: [figma.com, com.figma.desktop, framer.com, webflow.com]
 - "techy" / "futuristic" -> dark base, mono labels, grid texture, one bright signal color
 - "luxury" / "elegant" -> high-contrast serif, wide-tracked caps, deep neutrals, slow fades
 - "editorial" / "magazine" -> serif display, strong grid, pull quotes, big imagery
-- "flat" / "needs depth" -> layered surfaces, tinted shadows, a light edge highlight, subtle grain
+- "flat" / "no oomph" / "satisfying" [click, clicks, clicked, press, pressed, tap, tapped] -> a quick press response: a slight scale-down that springs back, a color or shadow shift, instant feedback
+- "flat" / "needs depth" [default] -> layered surfaces, tinted shadows, a light edge highlight, subtle grain
 - "font looks generic" / "boring font" -> a distinctive display face paired with a quiet text face
 - "hard to read" / "text too small" -> larger body text, comfortable line length, stronger contrast
 - "hierarchy is flat" / "everything looks the same" -> clear levels of emphasis, muted secondary text, one primary action
