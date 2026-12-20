@@ -357,6 +357,9 @@ fn expert_line_is_one_sentence_of_options_that_agree_with_the_ask() {
     let said = "the camera is super annoying, it kinda lags behind and then snaps, and when you run right you can't see what's coming";
     let list = "The camera is super annoying: it lags behind and then snaps, and when you run right you can't see what's coming.\n\n- camera smoothing\n- look-ahead in the direction of travel\n\nPlaytest it and tell me how it feels before you call it done.";
     assert!(issues(said, list, "coding-agent", "sharpen", true, "line").iter().any(|i| i.contains("not a list")));
+    // The live re-run's variant: one "Add ..." line per option, no bullets.
+    let lines = "The camera is super annoying, it lags behind and then snaps, and when you run right you can't see what's coming.\n\nAdd camera smoothing to reduce lag and snapping.\nAdd a look-ahead so the view shifts toward the direction you run.\nAdd a dead zone to keep the camera steady.\n\nPlaytest it and tell me how it feels before you call it done.";
+    assert!(issues(said, lines, "coding-agent", "sharpen", true, "line").iter().any(|i| i.contains("not a list")));
     let good = "The camera is super annoying: it lags behind and then snaps, and when you run right you can't see what's coming. Options that fit: camera smoothing, look-ahead in the direction of travel, a dead zone. Playtest it and tell me how it feels before you call it done.";
     assert!(issues(said, good, "coding-agent", "sharpen", true, "line").is_empty(), "{:?}", issues(said, good, "coding-agent", "sharpen", true, "line"));
 }

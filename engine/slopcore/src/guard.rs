@@ -424,7 +424,9 @@ pub fn check(input: &CheckInput) -> CheckOutput {
     // 3g. The expert line is one sentence, not a list (up12).
     if plus == "line" {
         let list = |s: &str| s.lines().filter(|l| { let t = l.trim_start(); t.starts_with("- ") || t.starts_with("* ") || t.starts_with("• ") }).count();
-        if list(out) > list(said) {
+        let lines = |s: &str| s.lines().filter(|l| !l.trim().is_empty()).count();
+        // Their words, the options and the check: three lines at most on top of what they said.
+        if list(out) > list(said) || lines(out) > lines(said) + 3 {
             issues.push("Write the options as one sentence after their words (\"Options that fit: a, b, c.\"), not a list.".into());
         }
     }
