@@ -677,3 +677,140 @@ fn writing_builds_get_no_open_look_avoid_list_and_messages_get_no_type_menu() {
     assert_eq!(m.kind, ReqKind::Message);
     assert!(!m.system.contains("this type needs"), "a message is the text itself: no type menu");
 }
+
+// ---------- route gate ----------
+
+/// Every case in evals/passthrough-cases.jsonl routes as its `route` says (as_said, clean, translate).
+#[test]
+fn gate_passthrough_cases() {
+    let text = include_str!("../../../evals/passthrough-cases.jsonl");
+    let p = ps();
+    let mut bad = Vec::new();
+    let mut n = 0;
+    for line in text.lines().filter(|l| !l.trim().is_empty()) {
+        let c: serde_json::Value = serde_json::from_str(line).unwrap();
+        let said = c["said"].as_str().unwrap();
+        let out = build_request_with(&p, &input(said, serde_json::json!({}))).unwrap();
+        let want = c["route"].as_str().unwrap();
+        if out.route.as_str() != want {
+            bad.push(format!("{said:?}: want {want}, got {} ({})", out.route.as_str(), out.route_reason));
+        }
+        n += 1;
+    }
+    assert!(n >= 45, "only {n} cases");
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+/// Existing suites never leave translate: a missed ask is worse than a missed downgrade.
+#[test]
+fn gate_keeps_existing_suites_on_translate() {
+    let p = ps();
+    let mut bad = Vec::new();
+    for text in [
+        include_str!("../../../evals/upgrades-cases.jsonl"),
+        include_str!("../../../evals/round2-holdout.jsonl"),
+        include_str!("../../../evals/web-cases.jsonl"),
+        include_str!("../../../evals/round2-blind.jsonl"),
+        include_str!("../../../evals/ab-cases.jsonl"),
+        include_str!("../../../evals/cases.jsonl"),
+    ] {
+        for line in text.lines().filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with("//")) {
+            let c: serde_json::Value = serde_json::from_str(line).unwrap();
+            let said = c["said"].as_str().unwrap_or("");
+            if said.is_empty() {
+                continue;
+            }
+            let out = build_request_with(&p, &input(said, serde_json::json!({}))).unwrap();
+            if out.route != gate::Route::Translate {
+                bad.push(format!("{said:?} -> {} ({})", out.route.as_str(), out.route_reason));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn gate_near_misses_translate() {
+    for s in [
+        "make it pop", "it's broken again", "why is this slow", "two buttons are misaligned", "option B but make it darker",
+        "yes and also fix the header", "the jump feels floaty", "this is so slow", "the modal doesn't close", "it crashed",
+        "the score is always zero", "there's a typo in the title", "the login takes forever", "and the footer", "bigger", "dark mode",
+        "refactor", "dockerize it", "header sticky", "the page is blank", "users get logged out randomly", "it froze",
+        "the agent stopped halfway", "option 3 but smaller", "go with B and add a test", "yes but not the footer",
+    ] {
+        let g = gate::route(s, 0.0);
+        assert_eq!(g.route, gate::Route::Translate, "{s:?}: {}", g.reason);
+    }
+}
+
+#[test]
+fn gate_as_said_text() {
+    for (said, want) in [
+        ("One, two, three.", "1, 2, 3"),
+        ("one and three", "1 and 3"),
+        ("Yes.", "Yes"),
+        ("um, option B.", "Option B"),
+        ("src/app/page.tsx.", "src/app/page.tsx"),
+        ("https://sloptranslate.com/pricing", "https://sloptranslate.com/pricing"),
+        ("the second one", "The second one"),
+    ] {
+        let g = gate::route(said, 0.0);
+        assert_eq!(g.route, gate::Route::AsSaid, "{said:?}: {}", g.reason);
+        assert_eq!(g.text.as_deref(), Some(want), "{said:?}");
+    }
+}
+
+#[test]
+fn gate_clean_forces_literal_and_is_reported() {
+    let p = ps();
+    let mut i = input("we're on Postgres 16 and it's deployed on Fly", serde_json::json!({}));
+    i.mode = Some("expand".into());
+    let out = build_request_with(&p, &i).unwrap();
+    assert_eq!(out.route, gate::Route::Clean);
+    assert_eq!(out.mode, Mode::Literal);
+    assert!(out.system.contains("Mode: literal"));
+    assert!(!out.asks);
+    let v: serde_json::Value = serde_json::from_str(&build_request_json(r#"{"transcript":"1, 2, 3"}"#)).unwrap();
+    assert_eq!(v["route"], "as_said");
+    assert_eq!(v["as_said"], "1, 2, 3");
+    // gate off, or a forced kind: always translate
+    let v: serde_json::Value = serde_json::from_str(&build_request_json(r#"{"transcript":"1, 2, 3","gate":false}"#)).unwrap();
+    assert_eq!(v["route"], "translate");
+    let v: serde_json::Value = serde_json::from_str(&build_request_json(r#"{"transcript":"yes","kind":"question"}"#)).unwrap();
+    assert_eq!(v["route"], "translate");
+    // the window title naming a game does not make a statement an ask
+    let out = build("the user is logged out at that point", serde_json::json!({"window_title": "PlayerController.cs - MyGame"}));
+    assert_eq!(out.route, gate::Route::Clean, "{}", out.route_reason);
+}
+
+#[test]
+fn guard_rejects_invented_requests() {
+    let chk = |said: &str, output: &str, asks: Option<bool>| {
+        guard::check(&guard::CheckInput { said: said.into(), output: output.into(), asks, ..Default::default() })
+    };
+    let said = "staging database prod replica";
+    let r = chk(said, "What does the sequence 'staging database prod replica' refer to, and how should it be interpreted?", Some(false));
+    assert!(r.issues.iter().any(|i| i.starts_with(guard::NO_ASK_ISSUE)), "{:?}", r.issues);
+    let r = chk(said, "Please make sure the staging database uses the prod replica.", Some(false));
+    assert!(r.issues.iter().any(|i| i.starts_with(guard::NO_ASK_ISSUE)), "{:?}", r.issues);
+    let long = "Staging database and prod replica. ".repeat(6);
+    let r = chk(said, &long, Some(false));
+    assert!(r.issues.iter().any(|i| i.starts_with(guard::NO_ASK_ISSUE) && i.contains("long")), "{:?}", r.issues);
+    assert!(chk(said, "Staging database, prod replica.", Some(false)).ok);
+    // default (asks unknown) and real asks: unchanged
+    assert!(!chk(said, "Can you explain the staging database prod replica?", None).issues.iter().any(|i| i.starts_with(guard::NO_ASK_ISSUE)));
+}
+
+#[test]
+fn gate_under_1ms() {
+    let t = Instant::now();
+    let mut n = 0;
+    for s in ["One, two, three.", "we're on Postgres 16 and it's deployed on Fly", "the jump feels floaty, make it feel like celeste", "option B but make it darker"] {
+        for _ in 0..50 {
+            n += gate::route(s, 0.0).text.map(|t| t.len()).unwrap_or(1);
+        }
+    }
+    let per = t.elapsed().as_secs_f64() * 1000.0 / 200.0;
+    assert!(n > 0);
+    assert!(per < 1.0, "gate took {per:.3} ms per call");
+}

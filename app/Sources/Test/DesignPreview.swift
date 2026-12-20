@@ -46,6 +46,7 @@ enum DesignPreview {
             ("pill-09-done-line", { $0.stage(.done, terms: terms) }),
             ("pill-09b-done-chips-alt", { _ in PillView.doneChips = true }),
             ("pill-10-pasted-plain", { $0.stage(.done) }),
+            ("pill-10b-pasted-as-said", { $0.stage(.done, partial: "one, two, three", asSaid: true) }),
             ("pill-11-fallback", { $0.stage(.done, note: "AI unavailable, pasted your words") }),
             ("pill-12-raw", { $0.stage(.done, raw: true) }),
             ("pill-13-cancelled", { $0.stage(.message, note: "Cancelled, nothing pasted", kind: .cancelled) }),

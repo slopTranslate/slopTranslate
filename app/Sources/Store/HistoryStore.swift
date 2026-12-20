@@ -17,6 +17,8 @@ struct HistoryEntry: Codable, Identifiable, Equatable {
     var kind: String? = nil
     var servedBy: String? = nil
     var retried: Bool? = nil
+    /// "as_said", "clean" or "translate" (nil: older entries and raw).
+    var route: String? = nil
 
     /// Terms the user has met, most frequent first (speech hints, so the recognizer hears them right).
     static func learnedTerms(_ entries: [HistoryEntry], limit: Int) -> [String] {

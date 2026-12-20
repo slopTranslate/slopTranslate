@@ -252,6 +252,24 @@ pub fn look_given(t: &str) -> bool {
     })
 }
 
+/// Starts like a question ("why", "how do", "is there", "explain").
+pub fn is_question_start(core: &str) -> bool {
+    starts_any(core, QUESTION_STARTS)
+}
+
+/// Lists that mean the user wants something: problems, feel, looks, redesign, precision, agents, builds.
+const ASK_LISTS: &[&[&str]] = &[FIX_WORDS, SOFT_FIX_WORDS, FEEL_WORDS, BROKEN, REDESIGN_WORDS, LOOK_WORDS, EXPLICIT_SLOP, PRECISION_WORDS, AGENT_WORDS, BUILD_PHRASES];
+
+/// The first ask word said (lowercased text), for the route gate.
+pub fn ask_hit(t: &str) -> Option<&'static str> {
+    ASK_LISTS.iter().flat_map(|l| l.iter().copied()).find(|w| contains_word(t, w))
+}
+
+/// One token that is an ask word on its own.
+pub fn ask_word(tok: &str) -> bool {
+    ASK_LISTS.iter().any(|l| l.contains(&tok))
+}
+
 /// Rule-based kind. Returns (kind, confident). Not confident means "create by default".
 pub fn detect_kind(t: &str, ctx: &Context, domains: &[String], target: &str) -> (ReqKind, bool) {
     let c = core_text(t);

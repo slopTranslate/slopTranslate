@@ -42,14 +42,17 @@ struct EngineInput: Codable {
     var context: AppContext
     /// Last up to 3 results from the same app within 10 minutes, newest first. Empty = omitted.
     var recent: [RecentItem] = []
+    /// Route gate (as_said / clean / translate). Nil = engine default (on); false = always translate.
+    var gate: Bool? = nil
 
-    enum CodingKeys: String, CodingKey { case transcript, mode, context, recent }
+    enum CodingKeys: String, CodingKey { case transcript, mode, context, recent, gate }
     func encode(to e: Encoder) throws {
         var c = e.container(keyedBy: CodingKeys.self)
         try c.encode(transcript, forKey: .transcript)
         try c.encode(mode, forKey: .mode)
         try c.encode(context, forKey: .context)
         if !recent.isEmpty { try c.encode(recent, forKey: .recent) }
+        if let gate { try c.encode(gate, forKey: .gate) }
     }
 }
 
@@ -65,8 +68,15 @@ struct EngineRequest: Codable {
     var mode: String? = nil
     var precision: Bool? = nil
     var followUp: Bool? = nil
+    /// Route gate: "as_said" (paste `asSaid`, no model call), "clean" (literal prompt), "translate". Nil = translate.
+    var route: String? = nil
+    var routeReason: String? = nil
+    var asSaid: String? = nil
+    /// False: nothing was asked, so the guard rejects an output that invents a request.
+    var asks: Bool? = nil
     enum CodingKeys: String, CodingKey {
         case system, user, domains, target, maxTokens = "max_tokens", kind, mode, precision, followUp = "follow_up"
+        case route, routeReason = "route_reason", asSaid = "as_said", asks
     }
 }
 

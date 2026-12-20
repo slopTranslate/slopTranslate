@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 
 // Offline unit checks: `make unit`. Network is stubbed (StubServer), keys live in a temp dir, no permissions.
 // Exit code = number of failed checks.
@@ -125,6 +126,62 @@ let task = Task {
     check(!Pipeline.preferSecond(firstIssues: ["a"], firstCut: false, secondIssues: ["a", "b"], secondCut: false), "better-of-two: worse retry loses")
     check(!Pipeline.preferSecond(firstIssues: ["a"], firstCut: false, secondIssues: [], secondCut: true), "better-of-two: cut retry never wins")
     check(Pipeline.preferSecond(firstIssues: ["a", "b"], firstCut: true, secondIssues: ["a", "b", "c"], secondCut: false), "better-of-two: whole beats cut")
+
+    // MARK: route gate
+    section("route gate")
+    #if SLOPCORE
+    StubServer.reset { _ in .ok(good) }
+    (out, shown) = await run([ep(.cerebras)], said: "One, two, three.")
+    check(out.route == "as_said" && out.text == "1, 2, 3" && !out.fellBack && out.note == nil,
+          "a numbered choice (\"One, two, three.\") -> as_said, pasted as \"1, 2, 3\"", "\(out.route ?? "nil") \(out.text)")
+    check(StubServer.seen.isEmpty && shown.isEmpty, "  no network call at all", "\(StubServer.hosts)")
+    (out, _) = await run([], said: "yeah go ahead")
+    check(out.route == "as_said" && out.text == "Yeah go ahead" && out.note == nil && !out.fellBack,
+          "as_said works with no API key (no \"No API key\" note)", "\(out.text) \(out.note ?? "")")
+    (out, _) = await run([ep(.cerebras)], said: "option B but make it darker")
+    check(out.route == "translate" && StubServer.seen.count == 1, "near miss \"option B but make it darker\" -> translate", out.route ?? "nil")
+
+    let cleanSaid = "we're on Postgres 16 and it's deployed on Fly"
+    StubServer.reset { _ in .ok(["We're on Postgres 16, and it's deployed on Fly."]) }
+    (out, _) = await run([ep(.cerebras)], said: cleanSaid)
+    let sys = (StubServer.seen.first?.body["messages"] as? [[String: String]])?.first?["content"] ?? ""
+    check(out.route == "clean" && out.request?.mode == "literal" && sys.contains("Mode: literal"),
+          "a statement -> clean: the literal prompt, whatever mode was picked", "\(out.route ?? "nil") \(out.request?.mode ?? "nil")")
+    check(out.text == "We're on Postgres 16, and it's deployed on Fly." && !out.retried, "  grammar-only answer pasted, no retry", out.text)
+
+    // A statement the gate kept on translate out of caution: the model turns it into a question twice -> clean.
+    let nounSaid = "staging database prod replica"
+    StubServer.reset { s in
+        let m = s.body["messages"] as? [[String: String]] ?? []
+        let literal = (m.first?["content"] ?? "").contains("Mode: literal")
+        return literal ? .ok(["Staging database, prod replica."]) : .ok(["Can you explain what the staging database prod replica refers to?"])
+    }
+    (out, _) = await run([ep(.cerebras)], said: nounSaid)
+    check(out.request?.asks == false && out.guardFirst.contains { $0.hasPrefix(Pipeline.noAskIssue) },
+          "guard: no ask in, a question out -> flagged", "\(out.guardFirst)")
+    check(out.retried && out.route == "clean" && out.text == "Staging database, prod replica." && out.terms.isEmpty,
+          "  retried, still a question -> falls back to clean (literal call)", "\(out.route ?? "nil") \(out.text)")
+    StubServer.reset { s in
+        let m = s.body["messages"] as? [[String: String]] ?? []
+        return (m.first?["content"] ?? "").contains("Mode: literal") ? StubServer.Reply(status: 500) : .ok(["Can you explain what that refers to?"])
+    }
+    (out, _) = await run([ep(.cerebras)], said: nounSaid)
+    check(out.route == "clean" && out.text == TextCleanup.clean(nounSaid), "  literal call fails too -> the local cleanup", out.text)
+    #endif
+    let rawOut = await Pipeline(engine: engine).run(said: "1, 2, 3", mode: .sharpen, context: AppContext(), raw: true,
+                                                    router: ModelRouter(chain: []), onDelta: { _ in })
+    check(rawOut.route == nil && rawOut.request == nil, "raw (Ctrl) is unchanged: no engine, no route")
+    let oldJSON = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","date":0,"said":"a","output":"b","mode":"sharpen","domains":[],"terms":[],"fellBack":false,"latencyMs":1}"#
+    let old = try? JSONDecoder().decode(HistoryEntry.self, from: Data(oldJSON.utf8))
+    check(old != nil && old?.route == nil, "history: older entries without a route still load")
+    let undoDisarmed = await MainActor.run { () -> Bool in
+        let u = UndoPaste()
+        u.arm(pasted: "Make it pop.", raw: "make it pop", app: NSRunningApplication.current)
+        let armed = u.isArmed
+        u.disarm()
+        return armed && !u.isArmed
+    }
+    check(undoDisarmed, "Fn+Z: an as_said paste disarms the previous undo")
 
     // MARK: short-term memory
     section("short-term memory")

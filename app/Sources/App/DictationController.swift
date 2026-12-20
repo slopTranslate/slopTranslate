@@ -132,6 +132,7 @@ final class DictationController {
     private func deliver(_ out: Pipeline.Output, context: AppContext, latencyMs: Int, speechMs: Int) {
         servedBy = out.servedBy
         let memory = out.request?.followUp == true ? ", follow-up" : ""
+        if let r = out.route, r != "translate" { Log.info("route \(r) (\(out.request?.routeReason ?? ""))") }
         Log.info("done in \(latencyMs) ms (speech \(speechMs), engine \(out.engineMs), first token \(out.firstTokenMs), llm \(out.llmMs)\(out.retried ? ", guard retry \(out.retryMs)" : "")) via \(out.servedBy ?? "none")\(memory)")
         if let b = context.bundleID {
             if let p = context.project { lastStack[b] = p.stackHints }
@@ -140,9 +141,12 @@ final class DictationController {
         let target = NSWorkspace.shared.frontmostApplication
         switch Inserter.insert(out.text) {
         case .pasted:
-            if !raw, !out.fellBack { undo.arm(pasted: out.text, raw: TextCleanup.clean(out.said), app: target) }
+            // As said: what was pasted already is the user's words, so Fn+Z has nothing to go back to.
+            let asSaid = !raw && out.route == "as_said"
+            if !raw, !out.fellBack, !asSaid { undo.arm(pasted: out.text, raw: TextCleanup.clean(out.said), app: target) }
+            if asSaid { undo.disarm() }
             if raw { pill.showDone(terms: [], note: nil) }
-            else { pill.showDone(terms: out.terms, note: out.note, final: out.text) }
+            else { pill.showDone(terms: out.terms, note: out.note, final: out.text, asSaid: asSaid) }
         case .copiedOnly:
             pill.flash("Copied. Press ⌘V", kind: .copied)
         case .secureField:
@@ -153,7 +157,8 @@ final class DictationController {
         HistoryStore.shared.add(HistoryEntry(
             said: out.said, output: out.text, mode: raw ? "raw" : settings.mode.rawValue, app: context.appName,
             domains: out.request?.domains ?? [], terms: out.terms, fellBack: out.fellBack, latencyMs: latencyMs,
-            bundleID: context.bundleID, kind: out.request?.kind, servedBy: out.servedBy, retried: out.retried ? true : nil))
+            bundleID: context.bundleID, kind: out.request?.kind, servedBy: out.servedBy, retried: out.retried ? true : nil,
+            route: raw ? nil : out.route))
         transcriber = nil
         phase = .idle
     }

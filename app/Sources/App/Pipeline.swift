@@ -20,7 +20,12 @@ struct Pipeline {
         var retryMs = 0
         var guardFinal: [String] = []
         var skipped: [String] = []
+        /// "as_said" (no model call), "clean" (grammar only), "translate"; nil for raw.
+        var route: String?
     }
+
+    /// Every guard issue about an invented request starts with this (engine `guard::NO_ASK_ISSUE`).
+    static let noAskIssue = "Nothing was asked here"
 
     let engine: PromptEngine
 
@@ -46,6 +51,12 @@ struct Pipeline {
         }
         out.engineMs = clock.ms
         guard let req = out.request else { return out }
+        out.route = req.route ?? "translate"
+        // Nothing to translate and nothing to fix ("1, 2, 3", "yes", a lone name): paste it, no network at all.
+        if req.route == "as_said" {
+            out.text = req.asSaid.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 } ?? cleaned
+            return out
+        }
         guard !router.chain.isEmpty else { return fallBack(out, note: "No API key, pasted your words", log: nil) }
 
         // 1. First answer, streamed into the pill.
@@ -96,9 +107,30 @@ struct Pipeline {
         // Both answers cut off: neither is whole, paste the user's own words.
         if pick.cutOff { return fallBack(out, note: "AI answer cut off, pasted your words", log: "llm: cut off twice") }
 
+        // Still turning a statement into a request after the retry: fall back to the clean route (grammar only).
+        if out.route == "translate", out.guardFinal.contains(where: { $0.hasPrefix(Self.noAskIssue) }) {
+            return await cleanFallback(out, said: said, context: context, recent: recent, router: router)
+        }
         out.text = pick.text
         out.terms = engine.termsAdded(said: said, output: pick.text, domains: req.domains)
         return out
+    }
+
+    /// One literal call; if it fails or is cut off, the local cleanup. Either way the route is "clean", no terms.
+    private func cleanFallback(_ o: Output, said: String, context: AppContext, recent: [RecentItem], router: ModelRouter) async -> Output {
+        var o = o
+        o.route = "clean"
+        o.terms = []
+        o.text = TextCleanup.clean(said)
+        Log.info("guard: still added a request, falling back to clean")
+        guard let lit = try? engine.buildRequest(EngineInput(transcript: said, mode: .literal, context: context, recent: recent, gate: false)) else { return o }
+        let msgs: [LLMClient.Message] = [.init(role: "system", content: lit.system), .init(role: "user", content: lit.user)]
+        if case .success(let s) = await router.complete(messages: msgs, maxTokens: lit.maxTokens, onDelta: { _ in }), !s.cutOff,
+           !s.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            o.text = s.text
+            o.retryMs += s.totalMs
+        }
+        return o
     }
 
     /// The retry wins when it passes, or when it is whole and has no more issues than the first (it saw the fixes).
