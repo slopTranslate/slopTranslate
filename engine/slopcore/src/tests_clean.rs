@@ -112,7 +112,7 @@ fn format_targets_keep_their_full_translation() {
 fn not_ai_slop_offers_the_packs_avoid_list() {
     let b = press("make the landing page not look like AI slop, it looks so generic", "cursor", "sharpen");
     assert_eq!(b.plus, Plus::Line);
-    assert!(b.system.contains("steer clear of the defaults") && b.system.contains("glow blobs"), "{}", b.system);
+    assert!(b.system.contains("the defaults to avoid") && b.system.contains("glow blobs"), "{}", b.system);
 }
 
 #[test]

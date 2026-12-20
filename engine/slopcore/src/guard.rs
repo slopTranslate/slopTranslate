@@ -266,7 +266,7 @@ pub fn impl_tokens(s: &str) -> Vec<String> {
 // ---------- the six checks ----------
 
 /// Tag questions and fillers that end in a question mark without asking anything ("right?", "yeah?").
-const TAGS: &[&str] = &["right?", "yeah?", "yes?", "you know?", "okay?", "ok?", "huh?", "no?", "correct?", "eh?", "innit?", "alright?"];
+const TAGS: &[&str] = &["right?", "yeah?", "yes?", "you know?", "okay?", "ok?", "huh?", "no?", "correct?", "eh?", "innit?", "alright?", "maybe?", "or something?", "not sure?", "i guess?", "i think?"];
 
 /// A question was asked. In a request, a tag ("we start cooking, right?") is a tic, not a question; in talk,
 /// "it was straight dictation, right?" asks for a yes or no, so it counts.

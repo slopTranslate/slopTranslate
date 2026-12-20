@@ -233,13 +233,15 @@ pub fn vocab_rows(ps: &PackSet, domains: &[String], said: &str, subject: &str, p
     let slop = intent::explicit_anti_slop(&said_l);
     domain_packs(ps, domains)
         .into_iter()
+        // Coding rows name causes and fixes (batching, indexes, regressions): the agent that sees the code owns those.
+        .filter(|p| p.id != "coding")
         .filter_map(|p| {
             let mut r = matched_rows(p, subject, &said_l, precise);
             if slop {
                 if let Some(a) = p.section("anti-slop") {
                     let items: Vec<&str> = a.lines().map(|l| l.trim().trim_start_matches("- ").trim()).filter(|l| !l.is_empty()).take(5).collect();
                     if !items.is_empty() {
-                        r.push(format!("- \"AI slop\" / \"generic\" -> steer clear of the defaults: {}", items.join("; ")));
+                        r.push(format!("- \"AI slop\" / \"generic\" -> the defaults to avoid (say them as things to avoid): {}", items.join("; ")));
                     }
                 }
             }
@@ -270,7 +272,7 @@ pub fn system_prompt(ps: &PackSet, target: &str, domains: &[String], _mode: Mode
         match o.plus {
             Plus::Line => {
                 if !rows.is_empty() {
-                    s.push_str("# Plus one line\nThis is a request to make, fix or change something, and their vague words have expert equivalents. After their cleaned words, add one short sentence that offers the options below that fit this subject, as a menu they or the agent can pick from, for example: \"Game-feel levers that fit: a faster fall than rise, variable jump height, a landing squash and sound.\" Name what it should feel or look like, never how to build it: no code, file names, numbers or lists. If none fit, add nothing.\n");
+                    s.push_str("# Plus one line\nThis is a request to make, fix or change something, and their vague words have expert equivalents. After their cleaned words, add one short sentence that offers the options below that fit this subject, as a menu they or the agent can pick from, for example: \"Game-feel levers that fit: a faster fall than rise, variable jump height, a landing squash and sound.\" or, for \"not AI slop\": \"Avoid the usual AI defaults: purple gradients, glow blobs, identical rounded cards.\" Name what it should feel or look like, never how to build it: no code, file names, numbers or lists. If none fit, add nothing.\n");
                     push_rows(&mut s, &rows);
                 }
                 if let Some(c) = &o.check {
