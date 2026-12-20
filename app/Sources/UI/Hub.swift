@@ -144,16 +144,16 @@ struct HubView: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                if let mark = MenuBarGlyph.mark {
-                    Image(nsImage: mark).resizable().renderingMode(.template).foregroundStyle(Ink.ink)
-                        .frame(width: 30, height: 15)
+            Group {
+                // The wordmark (../brand/wordmark.svg): "slop" cut through, running into "Translate".
+                if let mark = Bundle.main.image(forResource: "wordmark") {
+                    Image(nsImage: { mark.isTemplate = true; return mark }()).resizable().renderingMode(.template)
+                        .foregroundStyle(Ink.ink).frame(width: 128, height: 18)
                 } else {
-                    SettleWave().stroke(Ink.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-                        .frame(width: 20, height: 7)
+                    Text("slopTranslate").font(Ink.text(13, .semibold)).foregroundStyle(Ink.ink)
                 }
-                Text("slopTranslate").font(Ink.text(13, .semibold)).foregroundStyle(Ink.ink)
             }
+            .accessibilityLabel("slopTranslate")
             .padding(.horizontal, 22)
             .padding(.top, 52)
             .padding(.bottom, 20)
@@ -538,7 +538,15 @@ private struct SetupPane: View {
 /// The Dock icon while the main window is open: the bundle's AppIcon.icns (../brand), the word "slop" cut through.
 @MainActor
 enum AppIcon {
-    static let image: NSImage? = Bundle.main.image(forResource: "AppIcon")
+    /// The sharpest representation of the bundle icon, sized to its pixels so SwiftUI never upscales a small one.
+    static let image: NSImage? = {
+        guard let icns = Bundle.main.image(forResource: "AppIcon") else { return nil }
+        let reps = icns.representations.sorted { $0.pixelsWide > $1.pixelsWide }
+        guard let best = reps.first else { return icns }
+        let img = NSImage(size: NSSize(width: best.pixelsWide, height: best.pixelsHigh))
+        reps.forEach { img.addRepresentation($0) }
+        return img
+    }()
 
     static var view: some View {
         Group {

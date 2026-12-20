@@ -242,3 +242,5 @@ footer a:hover { color: var(--ink); }
 
 /* grid children may shrink below their content (wide table, pre, nowrap numbers) */
 .steps > *, .targets > *, .trio > *, .modes > *, .areas > *, .stats > *, .priv > *, .oss > * { min-width: 0; }
+
+.mark .wordmark{width:auto;height:20px;display:block;color:#f5f5f5}

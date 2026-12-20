@@ -68,7 +68,7 @@ unit: filecheck $(UNIT_BIN)
 	@$(UNIT_BIN)
 
 # Brand art (see ../brand): app icon and the menu bar template glyphs.
-RESOURCES := Support/AppIcon.icns Support/menubar.png Support/menubar@2x.png Support/menubar-rec.png Support/menubar-rec@2x.png
+RESOURCES := Support/AppIcon.icns Support/menubar.png Support/menubar@2x.png Support/menubar-rec.png Support/menubar-rec@2x.png Support/wordmark.png Support/wordmark@2x.png Support/wordmark@3x.png
 resources: $(RESOURCES)
 	@mkdir -p $(APP)/Contents/Resources
 	@cp $(RESOURCES) $(APP)/Contents/Resources/
