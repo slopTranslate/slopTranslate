@@ -121,7 +121,7 @@
       L.mat = L.card + 0.42 * k; L.matD = 1.1 * k;
       L.terms = L.mat + L.matD - 0.25 * k; L.termsD = 0.85 * k;
       L.paste = L.terms + L.termsD + (first ? 0.45 : 0.25); L.pasteD = first ? 0.8 : 0.5;
-      L.res = L.paste + L.pasteD + (first ? 0.1 : 0); L.resD = [4.0, 1.9, 1.6, 1.4, 1.2][i];
+      L.res = L.paste + L.pasteD + (first ? 0.1 : 0); L.resD = [4.6, 1.9, 1.6, 1.4, 1.2][i];
       L.end = L.res + L.resD + (first ? 0.9 : 0.5);
       s.L = L; s.t0 = T; T += L.end;
     });
@@ -150,7 +150,7 @@
     done: '<svg class="st" viewBox="0 0 14 14" aria-label="Done"><circle cx="7" cy="7" r="6.4" fill="currentColor"/><path d="M4.4 7.2l1.8 1.8 3.4-3.6" fill="none" stroke="#0c0c0d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
   function ROW(k, id, st, t, who, d) { return '<div' + (k ? ' data-k="' + k + '" class="tr"' : ' class="tr fin"') + '><span class="id">' + id + '</span>' + ST[st] + '<span class="tt">' + t + '</span><span class="as">' + who + '</span><span class="dt">' + d + '</span></div>'; }
-  var CLEAN = '<div class="clean"><div class="nav-c"><b data-k="n">TaskFlow</b><span data-k="l"><a>Product</a><a>Pricing</a><a>Changelog</a><a>Sign in</a></span></div>' +
+  var CLEAN = '<div class="clean"><div class="nav-c"><b data-k="n">TaskFlow</b><span data-k="l"><a>Pricing</a><a>Changelog</a><a>Sign in</a></span></div>' +
     '<h1 data-k="h" class="h-c">Plan the work.<br>Ship it.</h1>' +
     '<p data-k="s" class="s-c">One quiet list for what your team ships this week: owners, dates, status. Nothing else.</p>' +
     '<div class="bt-c"><span data-k="b1" class="b-c b1c"><em>Get started</em><i class="acc"><em>Get started</em></i></span><span data-k="b2" class="b-c b2c">Watch demo</span></div>' +
@@ -161,6 +161,12 @@
     ROW("", "TF\u2011140", "todo", "Empty state for new projects", "SN", "Jan 06") +
     '</div></div>';
   // fixture:end
+  // the comparison chrome: a label per side (each clipped to its own side), a hairline, a round handle (a real slider)
+  var CMP = '<div class="cmp-l" aria-hidden="true"><span class="lb"><span class="lg">What AI usually makes</span><span class="sh">AI slop</span></span></div>' +
+    '<div class="cmp-r" aria-hidden="true"><i class="dsh"></i><span class="lb"><span class="lg">After slopTranslate</span><span class="sh">After</span></span></div>' +
+    '<i class="dvl" aria-hidden="true"></i>' +
+    '<div class="dvh" role="slider" tabindex="0" aria-label="Before and after: what AI usually makes, and the page after slopTranslate" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="Before 50%, after 50%">' +
+    '<svg viewBox="0 0 20 12" aria-hidden="true"><path d="M7 2.2 3.2 6 7 9.8M13 2.2 16.8 6 13 9.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
 
   // ---------- app panes (generic chrome, app names as plain text)
   function phIn(s, ph) { return '<div class="inp ph-in" data-in><span class="ph">' + ph + '</span><span class="typed">' + esc(s.prompt) + "</span></div>"; }
@@ -171,10 +177,10 @@
       '<div class="msg old">' + lines([68, 92, 44]) + '</div><div class="msg user"><p>' + P + '</p></div><div class="think"><span>Thinking</span><i class="gl"></i></div>' +
       '<div class="msg ai"><em>Editing</em> hero.tsx<br><em>Editing</em> globals.css</div></div>' +
       '<div class="inp dk-in" data-in><span class="ph">Message the agent</span><span class="typed">' + P + '</span></div></div>' +
-      '<div class="main"><div class="tabs"><span class="tab">hero.tsx</span><span class="tab on">Preview</span></div><div class="prev"><div class="url">localhost:3000</div><div class="site" aria-hidden="true">' +
-      // the solid ground sweeps in above the draining gradient but under the slop's own elements, so each one can still morph
-      SLOP.replace('<div class="halo"></div>', '<div class="halo"></div><div class="washf"><div class="wash"></div></div>') + CLEAN +
-      '<div class="gridov"></div><div class="shim"></div></div></div>' + phIn(s, "Message the agent") + "</div>";
+      '<div class="main"><div class="tabs"><span class="tab">hero.tsx</span><span class="tab on">Preview</span></div><div class="prev"><div class="url">localhost:3000</div><div class="site">' +
+      // before/after: the crafted page sits over the slop one and is clipped at the divider, so the first frame is a comparison
+      SLOP.replace('<div class="slop"', '<div class="slop" aria-hidden="true"') + CLEAN.replace('<div class="clean"', '<div class="clean" aria-hidden="true"') +
+      '<div class="shim"></div>' + CMP + '</div></div>' + phIn(s, "Message the agent") + "</div>";
     if (i === 1) {
       var sp = ""; for (var k = 0; k < 7; k++) sp += '<i style="transform:rotate(' + (k * 51 - 20) + 'deg)"></i>';
       return '<div class="main"><div class="tool-strip"><b>Home</b><span>Model</span><span>Test</span><span>View</span><span style="margin-left:auto">Play</span></div>' +
@@ -343,8 +349,15 @@
       });
     });
     // payoff elements (scene 1 preview)
-    G.k = QA(".slop [data-k]", panes[0]).map(function (c) {
-      var k = c.getAttribute("data-k"), p = Q('.clean [data-k="' + k + '"]', panes[0]); return { k: k, c: c, p: p, C: rel(c), P: rel(p), box: k[0] === "b" || k[0] === "r" };
+    // the comparison: pane width, label widths, and when the reveal sweep passes each part of the crafted page
+    var sr = DVE.site.getBoundingClientRect(); G.sw = DVE.site.clientWidth; G.lbL = DVE.ll.offsetWidth; G.lbR = DVE.lr.offsetWidth;
+    var kx = sr.width ? G.sw / sr.width : 1, nb = Q(".slop .nav-s b", panes[0]).getBoundingClientRect(), nl = Q(".clean .nav-c span", panes[0]).getBoundingClientRect();
+    G.lbMin = (nb.right - sr.left) * kx + 10; G.lbMax = (nl.left - sr.left) * kx - 10; // labels never sit on either page's nav
+    var L0 = SC[0].L, s0 = L0.res + 1.0;
+    CL.forEach(function (c) {
+      var r = c.el.getBoundingClientRect(), f = sr.width ? cl((r.right - sr.left) / sr.width, 0, 1) : .5, a = 0, b = 1;
+      for (var i = 0; i < 24; i++) { var m = (a + b) / 2; if (1 - E.io(m) > f) a = m; else b = m; } // when the sweep (1 -> 0 on E.io) first uncovers it
+      c.tk = s0 + SWD * b;
     });
     var lg = rel(endLogo); G.logo = { x: lg.x - 44, y: lg.y - 24, w: lg.w + 88, h: lg.h + 48, r: (lg.h + 48) / 2 };
     G.endCap = { x: W / 2 - 118, y: lg.y + lg.h / 2 - 23, w: 236, h: 46, r: 23 };
@@ -448,7 +461,7 @@
     // each scene's words, fillers, flights, card and paste
     SC.forEach(function (s, si) { scene(s, si, T - s.t0, T, now); });
     // results
-    payoff(T - SC[0].t0, SC[0].L);
+    divider(T); payoff(T - SC[0].t0, SC[0].L);
     roblox(T - SC[1].t0, SC[1].L, now); mj(T - SC[2].t0, SC[2].L); suno(T - SC[3].t0, SC[3].L, now); slack(T - SC[4].t0, SC[4].L);
     // end frame
     var lk = E.io(seg(e, 1.15, 0.6));
@@ -510,37 +523,82 @@
     });
   }
 
-  // ---------- scene 1 payoff: the slop is stripped off the hero, tell by tell, and the crafted page sets in
+  // ---------- scene 1: before / after. The crafted page is clipped at a divider over the slop one. The film moves the
+  // divider (an idle sweep, a glide to all-slop while the user speaks, a right-to-left reveal on paste, a settle at 50%);
+  // the visitor can take it at any time (pointer, touch, keys). Their position holds while engaged, then hands back.
   var P0 = Q(".msg.user", panes[0]), PT = Q(".think", panes[0]), PTg = Q(".think .gl", panes[0]), PA = Q(".msg.ai", panes[0]),
-    wash = Q(".wash", panes[0]), washf = Q(".washf", panes[0]), clean = Q(".clean", panes[0]), gridov = Q(".gridov", panes[0]), shim = Q(".shim", panes[0]),
-    sbg = Q(".slop .sbg", panes[0]), halo = Q(".slop .halo", panes[0]), acc = Q(".acc", panes[0]), pops = QA(".slop .pop", panes[0]), fins = QA(".clean .fin", panes[0]);
-  // order: emoji, chips and glows pop off; the gradient drains to grey; the solid ground sweeps in; type re-sets;
-  // the buttons snap onto the grid; the three cards collapse into the task rows; last, the one accent fills the primary button.
-  var KT = { n: [.18, .3], l: [.2, .3], h: [.22, .34], s: [.28, .3], b1: [.40, .24], b2: [.44, .24], r1: [.52, .3], r2: [.57, .3], r3: [.62, .3] };
+    clean = Q(".clean", panes[0]), shim = Q(".shim", panes[0]), acc = Q(".acc", panes[0]);
+  var DVE = { site: Q(".site", panes[0]), line: Q(".dvl", panes[0]), h: Q(".dvh", panes[0]), cl: Q(".cmp-l", panes[0]), cr: Q(".cmp-r", panes[0]),
+    ll: Q(".cmp-l .lb", panes[0]), lr: Q(".cmp-r .lb", panes[0]), sh: Q(".dsh", panes[0]) };
+  var CL = QA(".clean [data-k], .clean .fin", panes[0]).map(function (n) { return { el: n, tk: 0 }; });
+  var SWD = 1.4, IDLE = 4000, BACK = 900;
+  var DV = { u: .5, on: false, drag: null, focus: false, last: 0, w: 0, pos: .5, aria: -1 };
+  // the film's divider, by scene-1 time t: [time, position], eased between keys (position = share of the pane that is "before")
+  function divFilm(t, L) {
+    if (RM) return { p: .5, lab: 1, sh: 0 };
+    var s0 = L.res + 1.0, K = [[.3, .5], [.85, .62], [1.45, .4], [1.95, .5], [2.5, .5], [3.8, 1], [s0, 1], [s0 + SWD, 0], [L.res + 3.0, 0], [L.res + 3.9, .5]], p = .5;
+    if (t <= K[0][0]) p = K[0][1]; else if (t >= K[K.length - 1][0]) p = K[K.length - 1][1];
+    else for (var i = 1; i < K.length; i++) if (t < K[i][0]) { p = mix(K[i - 1][1], K[i][1], E.io(seg(t, K[i - 1][0], K[i][0] - K[i - 1][0]))); break; }
+    return { p: p, lab: cl(1 - seg(t, 2.3, .35) + seg(t, L.res + 3.5, .5), 0, 1), sh: .9 * bell(seg(t, s0, SWD)) };
+  }
+  function divider(T) {
+    var L = SC[0].L, t = T - SC[0].t0, now = performance.now(), w = 0, W = G.sw;
+    if (DV.on) {
+      if (DV.drag || DV.focus) DV.last = now;
+      var idle = now - DV.last - IDLE; w = idle <= 0 ? 1 : 1 - E.io(cl(idle / BACK, 0, 1));
+      if (w <= 0) DV.on = false;
+    }
+    DV.w = w;
+    var f = divFilm(t, L), pos = cl(mix(f.p, DV.u, w), 0, 1), X = pos * W, ex = Math.abs(pos - .5);
+    DV.pos = pos;
+    var right = "inset(0 0 0 " + X.toFixed(1) + "px)";
+    S(clean, "clipPath", right); S(DVE.cr, "clipPath", right); S(DVE.cl, "clipPath", "inset(0 " + (W - X).toFixed(1) + "px 0 0)");
+    tf(DVE.line, X - 1, 0); op(DVE.line, Math.max(w, 1 - seg(ex, .47, .03)));
+    tf(DVE.h, cl(X, 22, W - 22) - 22, 0); op(DVE.h, Math.max(w, 1 - seg(ex, .4, .08)));
+    var lo = Math.max(f.lab, w);
+    var xl = cl(X - 10 - G.lbL, 10, W - 10 - G.lbL), xr = cl(X + 10, 10, W - 10 - G.lbR);
+    tf(DVE.ll, xl, 0); op(DVE.ll, lo * seg(xl, G.lbMin - 18, 18));
+    tf(DVE.lr, xr, 0); op(DVE.lr, lo * (1 - seg(xr + G.lbR, G.lbMax, 18)));
+    tf(DVE.sh, X, 0); op(DVE.sh, f.sh * (1 - w));
+    var a = Math.round(pos * 100);
+    if (a !== DV.aria) { DV.aria = a; DVE.h.setAttribute("aria-valuenow", a); DVE.h.setAttribute("aria-valuetext", "Before " + a + "%, after " + (100 - a) + "%"); }
+  }
   function payoff(t, L) {
     var send = seg(t, L.res, 0.25); op(P0, send); tf(P0, 0, 10 * (1 - send));
     var th = seg(t, L.res + 0.2, .15) * (1 - seg(t, L.res + 1.05, .15)); op(PT, th); S(PTg, "transform", "translateX(" + (-100 + 260 * frac((t - L.res) * 1.3)).toFixed(1) + "%)");
     op(PA, seg(t, L.res + 1.0, .25));
     op(shim, th * 0.9); tf(shim, -0.6 * 900 + 1800 * frac((t - L.res) * 0.9), 0);
-    var q = (t - (L.res + 1.0)) / 3.0;
-    pops.forEach(function (p, i) { var e = E.o3(seg(q, .012 * i, .16)); tf(p, 0, -6 * e, 1 - .45 * e); op(p, 1 - e); blur(p, 6 * e); });
-    op(halo, 1 - E.o3(seg(q, 0, .25)));
-    var dr = seg(q, .02, .3); S(sbg, "filter", dr > 0.001 ? "saturate(" + (1 - E.io(dr)).toFixed(3) + ") brightness(" + (1 - .35 * E.io(dr)).toFixed(3) + ")" : "none");
-    var wq = E.io(seg(q, .12, .38)); S(wash, "clipPath", "circle(" + (150 * wq).toFixed(1) + "% at 0% 50%)");
-    // feathered leading edge: the clipped disc is blurred by its wrapper while it travels, sharp once it covers
-    var wf = wq > 0 && wq < 1 ? 46 * (1 - seg(wq, .7, .3)) : 0; S(washf, "filter", wf > 0.5 ? "blur(" + wf.toFixed(1) + "px)" : "none");
-    op(clean, q > 0 ? 1 : 0);
-    G.k.forEach(function (o) {
-      var tm = KT[o.k], e = seg(q, tm[0], tm[1]), ee = E.expo(e), C = o.C, P = o.P;
-      var dx = (P.x + P.w / 2) - (C.x + C.w / 2), dy = (P.y + P.h / 2) - (C.y + C.h / 2);
-      var sx = o.box ? P.w / C.w : P.h / C.h, sy = P.h / C.h;
-      tf(o.c, dx * ee, dy * ee, mix(1, sx, ee), mix(1, sy, ee)); op(o.c, 1 - seg(e, o.k[0] === "r" ? 0.04 : 0.15, 0.3)); blur(o.c, bell(e) * (o.k[0] === "r" ? 4 : 2));
-      tf(o.p, -dx * (1 - ee), -dy * (1 - ee), mix(1 / sx, 1, ee), mix(1 / sy, 1, ee)); op(o.p, seg(e, 0.1, 0.35)); blur(o.p, (1 - seg(e, 0.25, 0.5)) * 3);
-    });
-    fins.forEach(function (f) { var e = E.o3(seg(q, .55, .3)); op(f, e); blur(f, 3 * (1 - e)); });
-    op(gridov, bell(seg(q, .34, .5)));
-    op(acc, E.o3(seg(q, .86, .14)));
+    // behind the reveal edge, each part of the crafted page settles in as the sweep passes it (film only, never under a drag)
+    var s0 = L.res + 1.0, sweep = !RM && DV.w < 0.01 && t >= s0 && t < s0 + SWD + 0.8;
+    CL.forEach(function (c) { var e = sweep ? E.o3(seg(t, c.tk, 0.45)) : 1; tf(c.el, 8 * (1 - e), 0); op(c.el, 0.78 + 0.22 * e); });
+    // the one accent fills the primary button once the page is in
+    op(acc, !RM && t >= s0 ? E.o3(seg(t, s0 + SWD + 0.1, .4)) : 1);
   }
+  function setFromX(x) {
+    var r = DVE.site.getBoundingClientRect(); if (!r.width) return;
+    DV.u = cl((x - r.left) / r.width, 0, 1); DV.on = true; DV.last = performance.now(); if (!running && booted) draw();
+  }
+  function release() { DV.on = false; DV.drag = null; DV.u = .5; }
+  DVE.site.addEventListener("pointerdown", function (e) {
+    if (e.button > 0) return;
+    DV.drag = { id: e.pointerId, mouse: e.pointerType === "mouse" };
+    try { DVE.site.setPointerCapture(e.pointerId); } catch (x) {}
+    if (DV.drag.mouse) { e.preventDefault(); setFromX(e.clientX); } else { DV.on = true; DV.u = DV.pos; DV.last = performance.now(); }
+  });
+  DVE.site.addEventListener("pointermove", function (e) {
+    if (DV.drag && e.pointerId === DV.drag.id) setFromX(e.clientX);
+    else if (DV.on) DV.last = performance.now(); // a pointer resting over the preview keeps the visitor's position
+  });
+  function up(e) { if (!DV.drag || e.pointerId !== DV.drag.id) return; if (e.type === "pointerup") setFromX(e.clientX); DV.drag = null; DV.last = performance.now(); }
+  DVE.site.addEventListener("pointerup", up); DVE.site.addEventListener("pointercancel", up); DVE.site.addEventListener("lostpointercapture", up);
+  DVE.h.addEventListener("keydown", function (e) {
+    var k = e.key, v = DV.on ? DV.u : DV.pos, st = e.shiftKey ? .1 : .05;
+    if (k === "ArrowLeft" || k === "ArrowDown") v -= st; else if (k === "ArrowRight" || k === "ArrowUp") v += st;
+    else if (k === "PageDown") v -= .25; else if (k === "PageUp") v += .25; else if (k === "Home") v = 0; else if (k === "End") v = 1; else return;
+    e.preventDefault(); DV.u = cl(v, 0, 1); DV.on = true; DV.last = performance.now(); if (!running && booted) draw();
+  });
+  DVE.h.addEventListener("focus", function () { var fv = true; try { fv = DVE.h.matches(":focus-visible"); } catch (x) {} DV.focus = fv; if (fv) { DV.on = true; DV.u = DV.pos; DV.last = performance.now(); } });
+  DVE.h.addEventListener("blur", function () { DV.focus = false; DV.last = performance.now(); });
   // ---------- Roblox: a dead swing, then the prompt's game feel: hit-stop, hit flash, knockback, shake
   var RB = { cam: Q(".cam", panes[1]), en: Q(".fig.e", panes[1]), fl: Q(".flash", panes[1]), sw: Q(".sword", panes[1]), sp: QA(".spark i", panes[1]), ring: Q(".ring", panes[1]) };
   function roblox(t, L, now) {
@@ -600,7 +658,7 @@
     if (playing && !fading && nowMs >= holdUntil) {
       if (RM) { var K = keys(), i = 0; K.forEach(function (k, j) { if (T >= k - 0.01) i = j; }); var nx = K[(i + 1) % K.length]; holdUntil = nowMs + RM_STEP; fadeTo(function () { T = nx; draw(); }); }
       else if (T < TOTAL) { T = Math.min(TOTAL, T + dt * rate(T)); clk += dt; if (T >= TOTAL) holdUntil = nowMs + HOLD_END; }
-      else fadeTo(function () { T = 0; holdUntil = performance.now() + 900; draw(); });
+      else fadeTo(function () { T = 0; release(); holdUntil = performance.now() + 900; draw(); });
     }
     if (!fading) render(T, clk, dt || 0.016);
     if (inView && !document.hidden && (playing || fading)) requestAnimationFrame(frameLoop); else running = false;
@@ -611,7 +669,7 @@
   railB.forEach(function (bt, i) { bt.addEventListener("click", function () {
     var to = RM ? keys()[i + 1] : SC[i].t0 + (i ? 0.02 : 1.6);
     if (!RM) playing = true; syncPP();
-    fadeTo(function () { T = to; holdUntil = performance.now() + (RM ? RM_STEP : 200); draw(); });
+    fadeTo(function () { T = to; release(); holdUntil = performance.now() + (RM ? RM_STEP : 200); draw(); });
   }); });
   var rz = 0; addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if (booted) { layout(); draw(); } }, 120); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) start(); });
@@ -624,7 +682,7 @@
     if (waited && xs.animate) xs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: RM ? 200 : 520, easing: "cubic-bezier(.16,1,.3,1)" });
     holdUntil = performance.now() + START_DELAY; start();
     window.__X = { ready: true, total: TOTAL, scenes: SC.map(function (s) { return { app: s.app, t0: s.t0, end: s.L.end, L: s.L }; }), end: END,
-      T: function () { return T; }, seek: function (t) { T = cl(t, 0, TOTAL); clk = T; layout(); draw(); }, pause: function () { playing = false; syncPP(); }, play: function () { playing = true; syncPP(); start(); } };
+      T: function () { return T; }, seek: function (t) { T = cl(t, 0, TOTAL); clk = T; release(); layout(); draw(); }, divider: function () { return { pos: DV.pos, on: DV.on, w: DV.w }; }, pause: function () { playing = false; syncPP(); }, play: function () { playing = true; syncPP(); start(); } };
   }
   // fonts: InterX is preloaded with font-display: optional, so whatever face is on screen at first paint stays for the
   // whole visit. Boot at once, so the first painted frame is already the composed stage (no wait, no fade-in, no swap).
