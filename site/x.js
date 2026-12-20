@@ -216,7 +216,7 @@
     '<div class="frame-shadow"></div><div class="frame-ring"></div><div class="frame"></div>' +
     SC.map(function (s, i) { return '<div class="pane row" data-p="' + i + '">' + PANE(i, s) + "</div>"; }).join("") +
     '<div class="tbar"><i></i><i></i><i></i></div><div class="ttl">' + titles + '</div><div class="iris"></div><div class="dim"></div></div>' +
-    '<h1 class="x-h">You write the slop. <span>We do the rest.</span></h1>' +
+    '<div class="x-h"><h1>You write the slop. <span>We do the rest.</span></h1><p class="x-sub">Hold Fn and say it however it comes out. Let go, and an expert prompt lands in the app you\u2019re in.</p></div>' +
     '<nav class="rail" aria-label="Use cases">' + rail + "</nav>" +
     '<div class="pg"></div><div class="pr"></div><div class="pf"></div>' +
     '<div class="prow"><span class="fn"><i class="dn"></i><em>fn</em></span><span class="wv">' + bars + '</span><span class="mode-l">Cracked</span></div>' +
@@ -250,7 +250,7 @@
       s.tok.forEach(function (k) {
         if (k.ws) { box.appendChild(document.createTextNode(k.ws)); return; }
         if (k.lead) box.appendChild(el("span", "sp-s", k.lead));
-        var w = el("span", k.slop ? "w slop" : "w"); w.textContent = k.word;
+        var w = el("span", k.slop ? "w wslop" : "w"); w.textContent = k.word;
         if (k.slop && !measure) { var st = el("i", "st"); w.appendChild(st); w.__st = st; }
         box.appendChild(w); list.push({ el: w, slop: !!k.slop });
         if (k.trail) box.appendChild(el("span", k.slop ? "sp-s" : "sp", k.trail));
@@ -399,7 +399,7 @@
     if (inEnd) { camS -= 0.05 * E.io(seg(e, 0, 1.2)); }
     tf(world, 0, camY, camS);
     // the pushed-in camera crops the menubar's ends; its labels arrive as the camera settles
-    var mbo = seg(c, 0.35, 0.5); mbK.forEach(function (n) { op(n, mbo); });
+    var mbo = seg(c, 0.35, 0.5); op(mbK[0].parentNode, mbo);
     var h = E.io(seg(T, 0.45, 1.15)); tf(head, 0, -70 * h, 1 - 0.04 * h); op(head, 1 - h); blur(head, 4 * bell(h * 0.5));
     op(railEl, seg(T, 1.35, 0.45) * (1 - seg(T, END.t0, 0.5)));
     railB.forEach(function (bt, i) { var on = i === cur && !inEnd; if (bt.__on !== on) { bt.__on = on; bt.classList.toggle("on", on); if (on) bt.setAttribute("aria-current", "step"); else bt.removeAttribute("aria-current"); } var s = SC[i]; tf(bt.lastChild, 0, 0, cl((T - s.t0) / s.L.end, 0, 1), 1); });

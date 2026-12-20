@@ -225,6 +225,8 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
 /* ---------- headline + rail */
 .x-h { position: absolute; left: 0; right: 0; top: 0; text-align: center; margin: 0; padding: 0 24px; font-size: clamp(44px, 6.4vw, 92px); line-height: .98; letter-spacing: -.045em; font-weight: 700; will-change: transform, opacity, filter; }
 .x-h span { color: var(--ink-3); }
+.x-h h1 { font: inherit; letter-spacing: inherit; margin: 0; }
+.x-sub { font: 400 clamp(15px, 1.3vw, 19px)/1.45 var(--sans); letter-spacing: 0; color: #a3a3a3; margin: 22px auto 0; max-width: 46ch; text-wrap: balance; }
 .x-hint { position: absolute; left: 0; right: 0; text-align: center; font: 12.5px/1 var(--mono); color: #9a9a9a; }
 .rail { position: absolute; left: 0; right: 0; top: 60px; height: 26px; align-items: center; display: flex; justify-content: center; gap: 22px; font: 12px/1 var(--mono); color: #8a8a8a; z-index: 3; }
 .rail button { all: unset; cursor: pointer; padding: 4px 2px; position: relative; color: inherit; }
