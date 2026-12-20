@@ -8,152 +8,141 @@
 <h3 align="center">You write the slop. We do the rest.</h3>
 
 <p align="center">
-Hold <b>Fn</b>. Say what you want, however it comes out. Let go.<br>
-An expert prompt lands in the app you're in: Claude Code, Cursor, ChatGPT, Midjourney, Suno, anything with a text box.
+Hold <b>Fn</b>. Yap. Let go.<br>
+Your words land in Claude Code, Cursor, ChatGPT, Midjourney or Suno, cleaned up, with the one expert line you didn't know to say.
 </p>
 
-<p align="center"><img src="docs/demo.gif" alt="A sloppy spoken line: the filler drips away and an expert prompt types in" width="720"></p>
+<p align="center"><img src="docs/demo.gif" alt="A sloppy spoken line: the filler drips away and the prompt types in" width="720"></p>
 
-<p align="center">
-Free and MIT. A Mac menu bar app in Swift with a Rust engine. Your words are heard on your Mac, and you bring your own AI key.<br>
-<a href="https://sloptranslate.com">sloptranslate.com</a>
-</p>
+<p align="center"><a href="https://sloptranslate.com">sloptranslate.com</a> · free · MIT · Mac</p>
 
----
+&nbsp;
 
-## Try saying
+## Say it like you're live
 
-| where you are | what you say |
-|---|---|
-| Cursor | *"make it pop"* |
-| Roblox Studio | *"yo chat, the sword feels so bad bro"* |
-| Claude Code | *"it logs me in then kicks me straight back out"* |
-| Midjourney | *"cozy cafe at night, rainy, kinda moody"* |
-| Flow | *"drone shot over tokyo at night, kinda blade runner"* |
-| Suno | *"sounds kinda like daft punk, about driving at night"* |
-| Slack | *"tell Sam the demo moved to Thursday at 3"* |
-| anywhere | *"1, 2, 3"*, and it's pasted as you said it |
+You don't need to know the words. Say it the way you'd say it to chat.
 
-It reads which app you're in. A coding agent gets a brief, Midjourney an image prompt, Suno a style line, Slack the message itself, and a plain answer gets its grammar fixed and nothing more.
+> *"swarm it. actually no, zerg it."*
+>
+> *"do the git thing, I don't know what it is, just do that"*
+>
+> *"stop thinking and start doing, man"*
+>
+> *"the boss is a zebra mutant centaur double-horned flying bat. cook me a one of one"*
+>
+> *"my job is to write slop prompts. your job is the code"*
+>
+> *"make it pop"*
+
+&nbsp;
 
 ## What comes out
 
-Real output from the shipped engine (`gpt-oss-120b` on Cerebras). The time runs from letting go of Fn to the finished prompt.
+**🎮 Roblox Studio, mid-stream**
 
-**Streaming a Roblox game, in Roblox Studio** · 259 ms
 > 🎙 *yo chat look at this, the sword is so bad bro, like when I hit the guy nothing happens, make it feel like a real game, like actually good, it's so bad*
 
-> My sword hits register nothing. Make combat feel impactful using the usual game-feel tools that fit: hit-stop, a hit flash on the target, knockback, a punchy hit sound, a clear swing animation, a small camera shake. Leave all other sword behavior unchanged. Test it in Play mode, with two players when it's multiplayer, before you call it done.
+> The sword is so bad; when I hit the guy nothing happens. Make it feel like a real game, actually good. Options for improving the sword feel: hit-stop, a hit flash on the target, knockback, a punchy hit sound, a swing that reads clearly, a small camera shake. Find the root cause and fix it, then test it in Play mode, with two players when it's multiplayer, before you call it done.
 
-Chat, bro and "it's so bad" twice all drip away. What's left is the problem plus the six things a game-feel designer would reach for.
+Chat and bro are gone, and your words are still yours. You also get six things a game-feel designer would say.
 
-**Streaming a vibe-coding session, in Claude Code** · 338 ms
-> 🎙 *just make the app great, swarm, do subagents, your job is to execute the code, my job is to write slop prompts, be fast, I want to see what's going on*
+**🤖 Claude Code, agents everywhere**
 
-> Make the app great by finding the biggest wins in polish, speed, and bugs and fixing those. Run parallel subagents for independent parts, assigning one owner per area, and work through the whole list end to end with the biggest wins first. Move quickly in small safe steps, skip ceremony, and execute calls yourself, asking only if truly blocked. Post a one-line update when each subagent starts and when it finishes.
+> 🎙 *bro stop thinking and start doing man. swarm it. actually zerg it. and do the git thing, I don't know what it is, just do that*
 
-**A landing page, in Cursor** · 797 ms
-> 🎙 *ok so the hero section looks kinda cheap honestly, like, make it feel more premium, more like linear or something, and the buttons are kind of all over the place*
+> Stop thinking and start doing. Swarm it. Actually zerg it. Do the git thing, I don't know what it is, just do that.
+>
+> Parallel subagent options that fit: spin up agents for independent parts, one owner per area.
 
-> Redesign the hero section to feel premium and in the spirit of Linear, using restraint, generous whitespace, considered typography, and a single accent color. Align the buttons into a clear hierarchy with one primary and one secondary style, shared size, and grid-aligned placement. Keep the existing content and functionality unchanged. Check it in the browser at phone and desktop width before you call it done.
+**🔐 Claude Code, a bug at 2 am**
+
+> 🎙 *the login thing is broken again, it like logs me in and then just sends me straight back to the login page, I think it's the cookie thing maybe? not sure*
+
+> The login thing is broken again, it logs me in and then just sends me straight back to the login page, I think it's the cookie thing maybe? Not sure. Find the root cause and fix it, then run the failing case or the tests and show me the result before you call it done.
+
+You keep your hunch, and the agent still goes after the real cause. Everything comes back in about half a second.
+
+&nbsp;
+
+## It reads the room
+
+| you're in | you get |
+|---|---|
+| Claude Code, Cursor, Codex | your words plus one expert line, and how to check it's done |
+| Midjourney, Flow | a real image or shot prompt |
+| Suno | a style line |
+| Slack, email | the message, cleaned |
+| anywhere | *"1, 2, 3"* stays 1, 2, 3 |
+
+&nbsp;
 
 ## For streamers
 
-<p align="center"><img src="docs/streamer-overlay.png" alt="Streamer mode: what you said, slop struck through, next to what the AI got" width="640"></p>
+<p align="center"><img src="docs/streamer-overlay.png" alt="Streamer mode: what you said, slop struck through, next to what the AI got" width="620"></p>
 
-Say *"chat, watch this"* and Streamer mode unlocks. It's a clean window you can add to OBS. Chat sees what you said, with the slop struck through, right next to what the AI actually got. Talk to chat mid-sentence ("yo chat", "bro", "look at this") and it drips away like any other filler.
+Say *"chat, watch this"* to unlock Streamer mode. It's a window you drop into OBS: chat sees what you said, with the slop struck through, next to what the AI actually got.
 
-<p align="center"><img src="docs/egg-chat.png" alt="chat can't hear you. I can." width="520"></p>
+Every week you get a **Slop Report**: how much slop you said, your top filler word, and how many prompts you shipped. It's made to be screenshotted.
 
-Every week there's a **Slop Report**: how much slop you said, your most-used filler, and how many prompts you made. It's a card made to be screenshotted and posted.
+<p align="center"><img src="docs/slop-report.png" alt="The weekly Slop Report card" width="320"></p>
 
-<p align="center"><img src="docs/slop-report.png" alt="The weekly Slop Report card" width="360"></p>
+&nbsp;
 
-## Modes
+## Three modes
 
-| mode | what it does |
-|---|---|
-| **Unslop** | Cleans up your words. Nothing added. |
-| **Cracked** (default) | Says it like an expert: your intent plus the words people in that field use. |
-| **Tryhard** | The full detailed version, for big jobs. |
+**Unslop** cleans your words and adds nothing. **Cracked**, the default, gives you your words plus the expert line. **Tryhard** adds a short expert brief for big builds.
 
-## The app
+&nbsp;
 
-<p align="center"><img src="docs/app-home.png" alt="The slopTranslate window: Home, History, Slop Report, Settings, Setup" width="720"></p>
-
-One window holds Home, History, Slop Report, Settings and Setup. It only asks for **Microphone** and **Accessibility**, and it reads no files by default. Any OpenAI-compatible provider works: Cerebras is the default, and Groq, OpenRouter, OpenAI, Ollama, LM Studio and your own server also work. Add a second key and a rate limit never costs you a prompt.
-
-## Install
-
-Needs macOS 26 on Apple silicon.
+## Get it
 
 1. Download the DMG from [Releases](https://github.com/slopTranslate/slopTranslate/releases/latest) and drag slopTranslate to Applications.
-2. Open it. The setup asks for **Microphone** (to hear you) and **Accessibility** (to paste into other apps).
-3. Paste an API key. [Cerebras](https://cloud.cerebras.ai) with `gpt-oss-120b` is the fastest setup we measured.
-4. Hold Fn and talk.
+2. Open it and allow **Microphone** and **Accessibility**.
+3. Paste a free key from [Cerebras](https://cloud.cerebras.ai).
+4. Hold Fn and yap.
 
-About 0.4 s from letting go to the prompt, and about a tenth of a cent a prompt on your own key.
+It runs on macOS 26 on Apple silicon.
+
+&nbsp;
 
 ## Privacy
 
-- Speech is turned into text on your Mac. No audio leaves it.
-- Each prompt is one request to the AI provider you picked, with your key. There's no account, no analytics and no server of ours.
-- No file access by default, and password fields are skipped.
-- The key stays in `~/.config/sloptranslate/key`, readable only by you.
+Your voice becomes text on your Mac, and no audio leaves it. Each prompt is one request to the AI you picked, with your own key. There's no account, no tracking and no server of ours, and it reads none of your files.
 
-## For developers: packs
+&nbsp;
 
-What it knows lives in [`packs/`](packs): plain markdown, one file per field. Built in: coding, web design, native UI, game dev, Roblox, image, video, music, writing, agents, plus target packs for coding agents, chat, image, video and music tools.
+<details>
+<summary><b>Nerd corner</b>: packs, building from source, the CLI</summary>
 
-A pack is frontmatter plus a few sections. The vibe dictionary maps what people say to what experts say:
+&nbsp;
+
+**Packs.** Everything it knows lives in [`packs/`](packs) as plain markdown, one file per field: coding, web, native UI, game dev, Roblox, image, video, music, writing, agents. Each pack has a vibe dictionary that maps what people say to what experts say:
 
 ```markdown
----
-id: roblox
-kind: domain
-name: Roblox Studio and Luau
-triggers: [roblox!, luau!, sword, obby!, "roblox studio"]
-apps: [com.roblox.robloxstudio]
----
-# Roblox Studio and Luau
-
-## Vibe dictionary
 - "sword feels bad" / "make it feel like a real game" -> hit-stop, a hit flash on the target, knockback, a punchy hit sound
-
-## Prompt skeleton
-Say what the player sees now and what they should feel, in game-feel words.
-
-## Anti-slop
-- extra systems the user didn't ask for: leaderboards, shops, pets
 ```
 
-**Add or override a pack:** drop a `.md` file in `~/.config/sloptranslate/packs/`. A file with the same `id` as a built-in pack replaces it; a new `id` adds a field. The full format (trigger weights, subject-tagged rows, target packs) is in [`engine/REPORT.md`](engine/REPORT.md#pack-format-for-the-pack-writers).
+To add or override a pack, drop a `.md` file in `~/.config/sloptranslate/packs/`. The format is in [`engine/REPORT.md`](engine/REPORT.md#pack-format-for-the-pack-writers). Pack pull requests are welcome; run `slop eval` before and after.
 
-Pull requests with new packs are welcome. Run the eval before and after (`slop eval`) and include the diff.
-
-## Build from source
-
-You need Xcode Command Line Tools (`xcode-select --install`) with the macOS 26 SDK, and Rust (`rustup`).
+**Build from source.** You need Xcode Command Line Tools and Rust.
 
 ```sh
-git clone https://github.com/slopTranslate/slopTranslate
-cd slopTranslate
-(cd engine && cargo build --release)   # libslopcore.a + the slop CLI
-make -C app identity                   # optional, once: a local signing identity so permissions survive rebuilds
-make -C app                            # builds app/build/slopTranslate.app
+git clone https://github.com/slopTranslate/slopTranslate && cd slopTranslate
+(cd engine && cargo build --release)
 make -C app run
 ```
 
-Without the engine built, the app falls back to a simpler Swift path. To package a DMG: `app/scripts/make-dmg.sh app/build/slopTranslate.app dist/`.
+To make a signed DMG, follow [RELEASE.md](RELEASE.md).
 
-There's also a terminal tool that shares the engine:
+**CLI.**
 
 ```sh
 echo "make the jump less floaty" | engine/target/release/slop
 engine/target/release/slop --app midjourney "cozy cafe at night"
-engine/target/release/slop score "um so like the jump is kinda floaty"   # filler score, no API call
 ```
 
-## License
+</details>
 
-[MIT](LICENSE). Nothing is for sale.
+&nbsp;
+
+<p align="center"><a href="LICENSE">MIT</a>. Nothing for sale. Go yap.</p>
