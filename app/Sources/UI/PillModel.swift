@@ -66,6 +66,8 @@ final class PillModel: ObservableObject {
         WordLayout.layout(words, mono: promptMono, size: promptSize, width: textWidth, medium: !promptMono)
     }
 
+    /// Set by `--design-preview`: the one-time flags are neither read nor written.
+    static var previewMode = false
     // One-time onboarding flags, persisted.
     private static let d = UserDefaults.standard
     static var hintPending: Bool {
@@ -85,7 +87,7 @@ final class PillModel: ObservableObject {
 
     func startRecording() {
         cancelPending()
-        if Self.hintPending { Self.hintPending = false }  // the hint has done its job: never again
+        if !Self.previewMode, Self.hintPending { Self.hintPending = false }  // the hint has done its job: never again
         partial = ""; liveWords = []; previewText = ""; transcript = []; prompt = []
         promptOverflows = false; transcriptFadeAt = nil; firstUnslop = false
         terms = []; note = nil; rawMode = false; smoothed = 0
@@ -131,7 +133,7 @@ final class PillModel: ObservableObject {
         schedule(final: true)
         self.terms = terms
         self.note = note
-        if !rawMode, note == nil, !Self.firstUnslopShown {
+        if !Self.previewMode, !rawMode, note == nil, !Self.firstUnslopShown {
             firstUnslop = true
             Self.firstUnslopShown = true
         }

@@ -20,6 +20,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusBar.openWindow = { [weak self] in self?.windows.show($0) }
         statusBar.statusLine = { [weak self] in self?.statusLine }
         controller.onNeedsSetup = { [weak self] in self?.windows.show(.onboarding) }
+        windows.onHandoff = { [weak self] in
+            guard let self else { return }
+            PillModel.hintPending = true
+            self.windows.shrinkAway(.onboarding, toward: self.statusBar.iconFrame) { self.pill.showHint() }
+        }
         controller.prepareAudio()
 
         hotkey.choice = Settings.shared.hotkey
@@ -47,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         Task { await SpeechService.shared.prepare() }
         if !Settings.shared.onboarded || !Permission.allRequiredGranted { windows.show(.onboarding) }
+        else if PillModel.hintPending { pill.showHint() }  // until the first real dictation
         let perms = Permission.allCases.map { "\($0.title)=\($0.granted)" }.joined(separator: " ")
         Log.info("launched, engine=\(controller.engineName), hotkey active=\(hotkey.isActive), \(perms)")
     }

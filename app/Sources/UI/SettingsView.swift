@@ -1,15 +1,52 @@
 import SwiftUI
 import ServiceManagement
 
-/// Settings, the Ink way: grouped hairline panels, keycaps for the hotkey, a custom mode switch, mono for values.
+/// Settings, the Ink way: grouped hairline panels, keycaps for the hotkey, a custom mode switch, the model as one
+/// row ("Cerebras · gpt-oss-120b · Connected" + Edit). SF Mono only for literal values (base URL, model id, path).
 struct SettingsView: View {
     @ObservedObject private var settings = Settings.shared
     @State private var key = ""
-    @State private var keyStatus = ""
     @State private var testResult = ""
     @State private var testing = false
     @State private var globeOK = GlobeKeySetting.isDoNothing
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var editingModel = false
+    @State private var hasKey = KeyStore.load() != nil
+    var previewEditing = false
+
+    /// The provider as a name: "Cerebras" for api.cerebras.ai, otherwise the host.
+    private var provider: String {
+        let host = URL(string: settings.baseURL)?.host ?? settings.baseURL
+        for (needle, name) in [("cerebras", "Cerebras"), ("openai", "OpenAI"), ("groq", "Groq"), ("openrouter", "OpenRouter"),
+                               ("together", "Together"), ("fireworks", "Fireworks"), ("localhost", "Local"), ("127.0.0.1", "Local")]
+        where host.contains(needle) { return name }
+        return host
+    }
+
+    /// "Connected" once a test (or onboarding's key check) passed for this exact base URL + model.
+    private var status: String {
+        guard hasKey else { return "No API key" }
+        return UserDefaults.standard.string(forKey: "ui.verifiedModel") == "\(settings.baseURL)|\(settings.model)"
+            ? "Connected" : "Key saved"
+    }
+
+    private var modelRow: some View {
+        HStack(spacing: 0) {
+            Text(provider).foregroundStyle(Ink.ink)
+            Text("  ·  ").foregroundStyle(Ink.tertiary)
+            Text(settings.model).font(Ink.mono(12)).foregroundStyle(Ink.secondary)
+            Text("  ·  ").foregroundStyle(Ink.tertiary)
+            Circle().fill(status == "No API key" ? Color.clear : Ink.ink)
+                .overlay(Circle().strokeBorder(Ink.secondary, lineWidth: status == "No API key" ? 1 : 0))
+                .frame(width: 6, height: 6).padding(.trailing, 6)
+            Text(status).foregroundStyle(Ink.secondary)
+            Spacer(minLength: 8)
+            Button(editingModel ? "Done" : "Edit") { withAnimation(Ink.quick) { editingModel.toggle() } }
+                .buttonStyle(InkButtonStyle(prominent: false, compact: true))
+        }
+        .font(Ink.text(13))
+        .lineLimit(1)
+    }
 
     var body: some View {
         ScrollView {
@@ -28,13 +65,13 @@ struct SettingsView: View {
                         Keycap(label: "esc", size: 10)
                         Text("cancels.").foregroundStyle(Ink.tertiary)
                     }
-                    .font(Ink.text(12))
+                    .font(Ink.text(13))
                     if settings.hotkey == .fn && !globeOK {
                         HStack(spacing: 12) {
                             Text("The Globe key also opens emoji or switches input.")
-                                .font(Ink.text(12)).foregroundStyle(Ink.secondary)
+                                .font(Ink.text(13)).foregroundStyle(Ink.secondary)
                             Spacer(minLength: 8)
-                            Button("Set to Do Nothing") { GlobeKeySetting.setDoNothing(); globeOK = GlobeKeySetting.isDoNothing }
+                            Button("Turn off Globe shortcut") { GlobeKeySetting.setDoNothing(); globeOK = GlobeKeySetting.isDoNothing }
                                 .buttonStyle(InkButtonStyle(prominent: false, compact: true))
                         }
                     }
@@ -45,32 +82,39 @@ struct SettingsView: View {
                 }
 
                 section("Model") {
-                    labeled("api key") {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 8) {
-                                InkField(placeholder: "paste a key to replace it", text: $key, secure: true, onSubmit: saveKey)
-                                Button("Save", action: saveKey)
-                                    .buttonStyle(InkButtonStyle(prominent: !key.isEmpty, compact: true))
-                                    .disabled(key.isEmpty)
+                    modelRow
+                    if editingModel {
+                        VStack(alignment: .leading, spacing: 10) {
+                            labeled("API key") {
+                                HStack(spacing: 8) {
+                                    InkField(placeholder: "Paste a key to replace it", text: $key, secure: true, onSubmit: saveKey)
+                                    Button("Save", action: saveKey)
+                                        .buttonStyle(InkButtonStyle(prominent: !key.isEmpty, compact: true))
+                                        .disabled(key.isEmpty)
+                                }
                             }
-                            Text(keyStatus).font(Ink.mono(11)).foregroundStyle(Ink.tertiary)
-                        }
-                    }
-                    labeled("base url") { InkField(placeholder: Settings.defaultBaseURL, text: $settings.baseURL) }
-                    labeled("model") { InkField(placeholder: Settings.defaultModel, text: $settings.model) }
-                    HStack(spacing: 12) {
-                        Button(testing ? "Testing…" : "Test connection", action: test)
-                            .buttonStyle(InkButtonStyle(prominent: false, compact: true))
-                            .disabled(testing)
-                        Text(testResult).font(Ink.mono(11)).foregroundStyle(Ink.secondary).lineLimit(2)
-                        Spacer(minLength: 0)
-                        if settings.baseURL != Settings.defaultBaseURL || settings.model != Settings.defaultModel {
-                            Button("Reset to Cerebras") {
-                                settings.baseURL = Settings.defaultBaseURL
-                                settings.model = Settings.defaultModel
+                            labeled("Base URL") { InkField(placeholder: Settings.defaultBaseURL, text: $settings.baseURL) }
+                            labeled("Model") { InkField(placeholder: Settings.defaultModel, text: $settings.model) }
+                            HStack(spacing: 12) {
+                                Color.clear.frame(width: 64, height: 1)
+                                Button(testing ? "Testing…" : "Test connection", action: test)
+                                    .buttonStyle(InkButtonStyle(prominent: false, compact: true))
+                                    .disabled(testing)
+                                Text(testResult).font(Ink.text(13)).foregroundStyle(Ink.secondary).lineLimit(2)
+                                Spacer(minLength: 0)
+                                if settings.baseURL != Settings.defaultBaseURL || settings.model != Settings.defaultModel {
+                                    Button("Reset to Cerebras") {
+                                        settings.baseURL = Settings.defaultBaseURL
+                                        settings.model = Settings.defaultModel
+                                    }
+                                    .buttonStyle(.plain).font(Ink.text(13)).foregroundStyle(Ink.secondary)
+                                }
                             }
-                            .buttonStyle(.plain).font(Ink.text(12)).foregroundStyle(Ink.secondary)
+                            (Text("Key stored in ") + Text("~/.config/sloptranslate/key").font(Ink.mono(12)))
+                                .font(Ink.text(13)).foregroundStyle(Ink.tertiary)
+                                .padding(.leading, 76)
                         }
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
 
@@ -87,13 +131,13 @@ struct SettingsView: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.never)
-        .frame(width: 520, height: 760)
+        .frame(width: 520, height: 640)
         .background(Ink.surface)
         .onChange(of: launchAtLogin) { _, on in
             do { on ? try SMAppService.mainApp.register() : try SMAppService.mainApp.unregister() }
             catch { launchAtLogin = !on }
         }
-        .onAppear { keyStatus = KeyStore.load() == nil ? "no key yet · stored in ~/.config/sloptranslate/key" : "saved · ~/.config/sloptranslate/key" }
+        .onAppear { if previewEditing { editingModel = true } }
     }
 
     // MARK: - Pieces
@@ -109,7 +153,7 @@ struct SettingsView: View {
 
     private func labeled<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Text(label).font(Ink.mono(11)).foregroundStyle(Ink.tertiary).frame(width: 64, height: 32, alignment: .leading)
+            Text(label).font(Ink.text(13)).foregroundStyle(Ink.tertiary).frame(width: 64, height: 28, alignment: .leading)
             content()
         }
     }
@@ -138,37 +182,32 @@ struct SettingsView: View {
     private func saveKey() {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        keyStatus = KeyStore.save(trimmed) ? "saved · ~/.config/sloptranslate/key" : "couldn't save"
+        if KeyStore.save(trimmed) { hasKey = true; testResult = "Key saved" } else { testResult = "Couldn't save the key" }
         key = ""
     }
 
     private func test() {
-        guard let apiKey = KeyStore.load() else { testResult = "no key saved"; return }
+        guard let apiKey = KeyStore.load() else { testResult = "No key saved"; return }
         testing = true
         testResult = ""
         let client = LLMClient(config: .init(baseURL: settings.baseURL, model: settings.model, apiKey: apiKey))
         Task {
             do {
                 let r = try await client.stream(system: "Reply with one word.", user: "Say ok.", maxTokens: 16) { _ in }
-                testResult = "ok · first token \(r.firstTokenMs) ms · total \(r.totalMs) ms"
+                testResult = "Connected · first token \(r.firstTokenMs) ms · total \(r.totalMs) ms"
+                UserDefaults.standard.set("\(settings.baseURL)|\(settings.model)", forKey: "ui.verifiedModel")
             } catch { testResult = error.localizedDescription }
             testing = false
         }
     }
 }
 
-/// Literal / Sharpen / Expand as three columns with a sliding ink plate under the picked one.
+/// Unslop / Cracked / Tryhard as three columns with a sliding ink plate under the picked one.
 struct ModeSwitch: View {
     @Binding var mode: Mode
     @Namespace private var plate
 
-    static func line(_ m: Mode) -> String {
-        switch m {
-        case .literal: "Your words, clean grammar."
-        case .sharpen: "Expert terms, same scope."
-        case .expand: "Adds what an expert would ask."
-        }
-    }
+    static func line(_ m: Mode) -> String { m.blurb }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -176,9 +215,9 @@ struct ModeSwitch: View {
                 let on = m == mode
                 Button { withAnimation(Ink.quick) { mode = m } } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(m.title).font(Ink.text(13, .medium))
+                        Text(m.displayName).font(Ink.text(13, .medium))
                             .foregroundStyle(on ? Ink.inverse : Ink.ink)
-                        Text(Self.line(m)).font(Ink.text(11))
+                        Text(Self.line(m)).font(Ink.text(12))
                             .foregroundStyle(on ? Ink.inverse.opacity(0.64) : Ink.tertiary)
                             .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     }

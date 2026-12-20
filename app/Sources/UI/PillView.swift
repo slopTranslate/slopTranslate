@@ -93,7 +93,9 @@ struct PillView: View {
     /// Release: the waveform settles into one hairline with a light sweep. The mode shows only when it isn't the
     /// default, as plain 11 pt at 40%.
     private func header(_ now: Date) -> some View {
-        Waveform(levels: model.levels, settled: true, shimmer: model.phase == .processing, now: now)
+        // Shimmer while nothing has typed in yet (processing, and the lead-in before the first prompt word).
+        let thinking = model.phase == .processing || (model.prompt.first?.at.map { $0 > now } ?? true)
+        return Waveform(levels: model.levels, settled: true, shimmer: thinking, now: now)
             .frame(maxWidth: .infinity)
             .frame(height: Self.headerH)
             .overlay(alignment: .trailing) {
@@ -252,7 +254,8 @@ struct PillView: View {
         for t in model.terms {
             let w = chips ? WordLayout.width("+ \(t)", mono: false, size: 13) + 18 + 6
                           : WordLayout.width("\(t), ", mono: false, size: 13)
-            if !out.isEmpty, used + w > budget { break }
+            // The one-line style names at most two terms ("coyote time, jump buffering +2"): calm, scannable.
+            if !out.isEmpty, used + w > budget || (!chips && out.count == 2) { break }
             used += w; out.append(t)
         }
         return (out, model.terms.count - out.count)
@@ -342,7 +345,8 @@ private struct EdgeFade: View {
     let top: CGFloat
     var body: some View {
         VStack(spacing: 0) {
-            LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom).frame(height: top)
+            // Mostly gone: the older line only hints that there is more above.
+            LinearGradient(colors: [.black.opacity(0), .black.opacity(0.14)], startPoint: .top, endPoint: .bottom).frame(height: top)
             Color.black
         }
     }
@@ -354,7 +358,7 @@ private struct BottomFade: View {
     var body: some View {
         VStack(spacing: 0) {
             Color.black
-            LinearGradient(colors: [.black, .black.opacity(1 - 0.92 * amount)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [.black, .black.opacity(Double(1 - 0.92 * amount))], startPoint: .top, endPoint: .bottom)
                 .frame(height: 16)
         }
     }

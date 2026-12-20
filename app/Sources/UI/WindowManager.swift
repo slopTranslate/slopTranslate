@@ -17,14 +17,39 @@ final class WindowManager {
 
     func close(_ kind: AppWindow) { windows[kind]?.close() }
 
+    /// Onboarding finished: the window shrinks toward the menu bar icon and fades, then closes.
+    var onHandoff: (() -> Void)?
+    func shrinkAway(_ kind: AppWindow, toward target: NSRect?, completion: @escaping () -> Void) {
+        guard let w = windows[kind], w.isVisible else { completion(); return }
+        let end: NSRect = target.map { NSRect(x: $0.midX - 20, y: $0.midY - 14, width: 40, height: 28) }
+            ?? w.frame.insetBy(dx: w.frame.width * 0.4, dy: w.frame.height * 0.4)
+        NSAnimationContext.runAnimationGroup({ ctx in
+            ctx.duration = 0.5
+            ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.4, 0, 0.2, 1)
+            w.animator().setFrame(end, display: true)
+            w.animator().alphaValue = 0
+        }, completionHandler: {
+            MainActor.assumeIsolated {
+                w.close()
+                w.alphaValue = 1
+                self.windows[kind] = nil  // rebuilt fresh (full size) next time Setup is opened
+                completion()
+            }
+        })
+    }
+
     private func make(_ kind: AppWindow) -> NSWindow {
         let (title, view, size, resizable): (String, AnyView, NSSize, Bool) = switch kind {
-        case .settings: ("Settings", AnyView(SettingsView()), NSSize(width: 520, height: 760), false)
+        case .settings: ("Settings", AnyView(SettingsView()), NSSize(width: 520, height: 640), false)
         case .history: ("History", AnyView(HistoryView()), NSSize(width: 620, height: 640), true)
         case .onboarding: ("Set up slopTranslate",
-                           AnyView(OnboardingView { [weak self] in self?.close(.onboarding) }), NSSize(width: 560, height: 680), false)
+                           AnyView(OnboardingView(onDone: { [weak self] in self?.close(.onboarding) },
+                                                  onHandoff: { [weak self] in self?.onHandoff?() })),
+                           NSSize(width: 640, height: 600), false)
         }
-        return Self.inkWindow(title: title, view: view, size: size, resizable: resizable)
+        let w = Self.inkWindow(title: title, view: view, size: size, resizable: resizable)
+        if kind == .onboarding { w.appearance = NSAppearance(named: .darkAqua) }  // always the black stage
+        return w
     }
 
     /// Ink chrome: content runs under a transparent title bar, no title text, the surface color as the background.

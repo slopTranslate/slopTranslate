@@ -8,6 +8,7 @@ enum DesignPreview {
     static func run(outDir: String) -> Int32 {
         let dir = URL(fileURLWithPath: outDir, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        PillModel.previewMode = true  // never touch the real one-time flags from a preview run
         var written: [String] = []
         var failed = 0
         func save(_ name: String, _ data: Data?) {
@@ -32,32 +33,52 @@ enum DesignPreview {
         let terms = ["coyote time", "jump buffering", "variable jump height", "fall multiplier"]
 
         typealias Stage = (String, (PillModel) -> Void)
+        // Morph frames: the prompt starts typing at now - elapsed, with the real rhythm (28 ms/word, line beats).
+        func morph(_ elapsed: Double) -> (PillModel) -> Void {
+            { $0.stage(.streaming, partial: said, prompt: prompt, morphStart: now.addingTimeInterval(-elapsed)) }
+        }
         let stages: [Stage] = [
-            ("pill-01-recording", { $0.stage(.recording, levels: levels, at: now) }),
-            ("pill-02-recording-words", { $0.stage(.recording, partial: said, levels: levels, at: now) }),
-            ("pill-03-recording-overflow", { $0.stage(.recording, partial: longSaid, levels: levels, at: now) }),
-            ("pill-04-released-holding", { $0.stage(.processing, partial: said, levels: levels, at: now) }),
-            ("pill-05-morph-mid", { $0.stage(.streaming, partial: said, prompt: prompt, shownPromptWords: 11, at: now) }),
-            ("pill-06-morph-late", { $0.stage(.streaming, partial: said, prompt: prompt, shownPromptWords: 34, at: now) }),
-            ("pill-07-streaming-scrolled", { $0.stage(.streaming, partial: said, prompt: prompt, shownPromptWords: 96, at: now) }),
-            ("pill-08-pasted-chips", { $0.stage(.done, at: now, terms: terms) }),
-            ("pill-09-pasted-plain", { $0.stage(.done, at: now) }),
-            ("pill-10-fallback", { $0.stage(.done, at: now, note: "AI unavailable, pasted your words") }),
-            ("pill-11-raw", { $0.stage(.done, at: now, raw: true, mode: "raw") }),
-            ("pill-12-cancelled", { $0.stage(.message, at: now, note: "Cancelled, nothing pasted", kind: .cancelled) }),
-            ("pill-13-nothing-heard", { $0.stage(.message, at: now, note: "Nothing heard, nothing pasted", kind: .nothingHeard) }),
-            ("pill-14-copied-only", { $0.stage(.message, at: now, note: "Copied. Allow Accessibility to auto-paste", kind: .warning) }),
+            ("pill-01-recording", { $0.stage(.recording, levels: levels) }),
+            ("pill-02-recording-words", { $0.stage(.recording, partial: said, levels: levels) }),
+            ("pill-03-recording-overflow", { $0.stage(.recording, partial: longSaid, levels: levels) }),
+            ("pill-04-released-holding", { $0.stage(.processing, partial: said, levels: levels) }),
+            ("pill-04b-released-tryhard", { $0.stage(.processing, partial: said, levels: levels, mode: .expand) }),
+            ("pill-09-done-line", { $0.stage(.done, terms: terms) }),
+            ("pill-09b-done-chips-alt", { _ in PillView.doneChips = true }),
+            ("pill-10-pasted-plain", { $0.stage(.done) }),
+            ("pill-11-fallback", { $0.stage(.done, note: "AI unavailable, pasted your words") }),
+            ("pill-12-raw", { $0.stage(.done, raw: true) }),
+            ("pill-13-cancelled", { $0.stage(.message, note: "Cancelled, nothing pasted", kind: .cancelled) }),
+            ("pill-14-nothing-heard", { $0.stage(.message, note: "Nothing heard, nothing pasted", kind: .nothingHeard) }),
+            ("pill-15-copied-only", { $0.stage(.message, note: "Copied. Press ⌘V", kind: .copied) }),
+            ("pill-16-hint", { $0.stage(.hint) }),
+            ("pill-17-first-unslop", { $0.stage(.done, terms: Array(terms.prefix(3)), firstUnslop: true) }),
         ]
         for (name, setup) in stages {
             let m = PillModel()
+            if name.hasPrefix("pill-09b") { m.stage(.done, terms: terms) }
             setup(m)
             save(name, pill(m, frozen: now))
+            PillView.doneChips = false
         }
+        // The prompt inside the morph, in both typefaces: SF Pro Text Medium 13 (default) and SF Mono 12.
+        // 05 first line typing, 06 two lines in (your words pushed down), 07 window nearly full, 08 frozen.
+        for mono in [false, true] {
+            PillModel.promptMono = mono
+            let sfx = mono ? "mono" : "text"
+            for (name, dt) in [("pill-05-morph-early", 0.30), ("pill-06-morph-mid", 0.85),
+                               ("pill-07-morph-late", 1.45), ("pill-08-morph-frozen", 2.6)] {
+                let m = PillModel()
+                morph(dt)(m)
+                save("\(name)-\(sfx)", pill(m, frozen: now))
+            }
+        }
+        PillModel.promptMono = false
 
         // The morph through the real scheduling path (startProcessing + appendPreview + showDone), frame by frame.
         do {
             let m = PillModel()
-            m.stage(.recording, partial: said, levels: levels, at: now)
+            m.stage(.recording, partial: said, levels: levels)
             m.startProcessing(raw: false)
             let t0 = Date()
             var rest = Substring(prompt)
@@ -66,26 +87,44 @@ enum DesignPreview {
                 m.appendPreview(String(rest.prefix(n)))
                 rest = rest.dropFirst(n)
             }
-            m.showDone(terms: terms, note: nil)  // the model finished: the rest of the morph lands within ~0.4 s
-            for (k, dt) in [0.0, 0.06, 0.12, 0.2, 0.3, 0.45, 0.6, 0.9].enumerated() {
+            m.showDone(terms: terms, note: nil)
+            let end = m.morphEnd.timeIntervalSince(t0)
+            print(String(format: "real-path morph: %d words in window, overflow=%@, ends %.2f s after release",
+                         m.prompt.filter { !$0.isBreak }.count, m.promptOverflows ? "yes" : "no", end))
+            for (k, dt) in [0.0, 0.1, 0.2, 0.35, 0.6, 0.9, 1.2, end].enumerated() {
                 save("morph-frame-\(k)-\(Int(dt * 1000))ms", pill(m, frozen: t0.addingTimeInterval(dt)))
             }
             m.hide()
         }
 
-        // Windows, both appearances.
+        // Onboarding: always the black stage.
+        let loop = MorphLoop.self
+        for (name, t) in [("a-holding", 0.9), ("b-typing", loop.morphAt + 0.45), ("c-result", loop.resultAt + 0.7),
+                          ("d-fading", loop.resultAt + 1.5 + 0.3)] {
+            save("onboarding-0-loop-\(name)", window(OnboardingView(onDone: {}, preview: .init(mic: false, ax: false, hadKey: false),
+                                                                    loopTime: t), size: NSSize(width: 640, height: 600), dark: true))
+        }
+        print(String(format: "onboarding loop: result at %.2f s, period %.2f s", loop.resultAt, loop.period))
+        let resultT = loop.resultAt + 0.7
+        let onboardingStates: [(String, OnboardingState, String, String?)] = [
+            ("onboarding-1-hear", .init(mic: false, ax: false, hadKey: false), "", nil),
+            ("onboarding-2-type", .init(mic: true, ax: false, hadKey: false), "", nil),
+            ("onboarding-2b-type-guide", .init(mic: true, ax: false, axAsked: true, hadKey: false), "", nil),
+            ("onboarding-3-brain", .init(mic: true, ax: true, hadKey: false), "", nil),
+            ("onboarding-3b-brain-bad-key", .init(mic: true, ax: true, hadKey: false), "csk-not-a-real-key-000000000",
+             "That key didn't work. Check it and paste again."),
+            ("onboarding-4-handoff", .init(mic: true, ax: true, hadKey: false, brainDone: true), "", nil),
+        ]
+        for (name, st, k, err) in onboardingStates {
+            save(name, window(OnboardingView(onDone: {}, preview: st, loopTime: resultT, previewKeyText: k, previewKeyError: err),
+                              size: NSSize(width: 640, height: 600), dark: true))
+        }
+
+        // Settings and History, both appearances.
         let entries = sampleHistory(now: now)
         for dark in [true, false] {
             let sfx = dark ? "dark" : "light"
-            save("onboarding-1-fresh-\(sfx)", window(OnboardingView(onDone: {}, preview: .init(mic: false, ax: false)),
-                                                     size: NSSize(width: 560, height: 680), dark: dark))
-            save("onboarding-2-accessibility-\(sfx)",
-                 window(OnboardingView(onDone: {}, preview: .init(mic: true, ax: false, axAsked: true)),
-                        size: NSSize(width: 560, height: 680), dark: dark))
-            save("onboarding-3-ready-\(sfx)",
-                 window(OnboardingView(onDone: {}, preview: .init(mic: true, ax: true), previewPractice: entries[1]),
-                        size: NSSize(width: 560, height: 680), dark: dark))
-            save("settings-\(sfx)", window(SettingsView(), size: NSSize(width: 520, height: 760), dark: dark))
+            save("settings-\(sfx)", window(SettingsView(), size: NSSize(width: 520, height: 640), dark: dark))
             save("history-empty-\(sfx)", window(HistoryList(entries: [], termsLearned: 0, now: now),
                                                 size: NSSize(width: 620, height: 640), dark: dark))
             save("history-filled-\(sfx)",
@@ -93,6 +132,10 @@ enum DesignPreview {
                                     hoveredPreview: entries[0].id),
                         size: NSSize(width: 620, height: 640), dark: dark))
         }
+        save("settings-model-edit-light", window(SettingsView(previewEditing: true), size: NSSize(width: 520, height: 640), dark: false))
+        save("history-clear-confirm-dark",
+             window(HistoryList(entries: entries, termsLearned: 9, now: now, confirmPreview: true),
+                    size: NSSize(width: 620, height: 640), dark: true))
         save("menubar-glyph", menuBarStrip())
         // Same chips through both render paths, to tell real artifacts from capture artifacts.
         let chips = HStack(spacing: 6) { ForEach(terms, id: \.self) { TermChip(term: $0) } }.padding(16).background(Ink.surface)

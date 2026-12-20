@@ -8,14 +8,20 @@ struct HistoryView: View {
     }
 }
 
-/// Before/after log: what you said (quiet) above the prompt you got (mono), its terms, app and time.
+/// Before/after log: what you said (quiet) above the prompt you got (3 lines, double-click for all), its terms, meta.
 struct HistoryList: View {
     let entries: [HistoryEntry]
     let termsLearned: Int
     var onClear: () -> Void = {}
     var now: Date? = nil
     var hoveredPreview: UUID? = nil
+    var confirmPreview = false
     @ObservedObject private var settings = Settings.shared
+    @State private var confirming = false
+    private var confirmingClear: Bool {
+        get { confirming || confirmPreview }
+        nonmutating set { confirming = newValue }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -23,11 +29,18 @@ struct HistoryList: View {
                 Text("History").inkHeading(24)
                 Spacer()
                 if !entries.isEmpty {
-                    Text("\(entries.count) prompts · \(termsLearned) terms learned")
-                        .font(Ink.mono(11)).foregroundStyle(Ink.tertiary)
-                    Button("Clear", action: onClear)
-                        .buttonStyle(InkButtonStyle(prominent: false, compact: true))
-                        .padding(.leading, 8)
+                    if confirmingClear {
+                        Text("Clear all \(entries.count) prompts?").font(Ink.text(13)).foregroundStyle(Ink.secondary)
+                        Button("Clear") { confirmingClear = false; onClear() }
+                            .buttonStyle(.plain).font(Ink.text(13, .medium)).foregroundStyle(Ink.ink).padding(.leading, 12)
+                        Button("Cancel") { withAnimation(Ink.quick) { confirmingClear = false } }
+                            .buttonStyle(.plain).font(Ink.text(13)).foregroundStyle(Ink.tertiary).padding(.leading, 12)
+                    } else {
+                        Text("\(entries.count) prompts · \(termsLearned) terms learned")
+                            .font(Ink.text(13)).foregroundStyle(Ink.tertiary)
+                        Button("Clear") { withAnimation(Ink.quick) { confirmingClear = true } }
+                            .buttonStyle(.plain).font(Ink.text(13)).foregroundStyle(Ink.tertiary).padding(.leading, 16)
+                    }
                 }
             }
             .padding(.horizontal, 32)
@@ -42,7 +55,7 @@ struct HistoryList: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(entries) { e in
                             HistoryRow(entry: e, now: now ?? Date(), forceHover: hoveredPreview == e.id)
-                            Rectangle().fill(Ink.hairline).frame(height: 1).padding(.horizontal, 32)
+                            Rectangle().fill(Ink.hairline).frame(height: 1).padding(.horizontal, HistoryRow.edge)
                         }
                     }
                 }
@@ -84,7 +97,10 @@ private struct HistoryRow: View {
     @State private var hover = false
     @State private var copied = false
     @State private var expanded = false
+    @State private var textWidth: CGFloat = 556
 
+    /// Dividers and the hover plate share this inset, so the highlight lines up with the hairlines.
+    static let edge: CGFloat = 20
     private var showsCopy: Bool { hover || forceHover || copied }
 
     var body: some View {
@@ -93,50 +109,65 @@ private struct HistoryRow: View {
                 .font(Ink.text(13)).foregroundStyle(Ink.tertiary)
                 .lineLimit(2)
                 .textSelection(.enabled)
-                .padding(.trailing, 120)
-            Text(entry.output)
-                .font(Ink.mono(12)).foregroundStyle(Ink.ink)
+                .padding(.trailing, 64)
+            Text(expanded ? entry.output : Self.clip(entry.output, lines: 3, width: textWidth))
+                .font(Ink.text(13)).foregroundStyle(Ink.ink)
                 .lineSpacing(4)
-                .lineLimit(expanded ? nil : 6)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { textWidth = $0 }
                 .onTapGesture(count: 2) { withAnimation(Ink.quick) { expanded.toggle() } }
             if !entry.terms.isEmpty {
                 HStack(spacing: 6) { ForEach(entry.terms.prefix(5), id: \.self) { TermChip(term: $0) } }
                     .padding(.top, 2)
             }
-            HStack(spacing: 8) {
-                Text(meta).font(Ink.mono(11)).foregroundStyle(Ink.tertiary)
-                if entry.fellBack { MonoTag(text: "fallback") }
-                if entry.mode == "raw" { MonoTag(text: "raw") }
-            }
+            Text(meta).font(Ink.text(13)).foregroundStyle(Ink.tertiary)
         }
         .padding(.horizontal, 32)
         .padding(.vertical, 20)
-        .background(Ink.ink.opacity(showsCopy ? 0.025 : 0))
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Ink.ink.opacity(showsCopy ? 0.035 : 0))
+                .padding(.horizontal, Self.edge).padding(.vertical, 4)
+        )
         .overlay(alignment: .topTrailing) {
             Button { copy() } label: {
-                HStack(spacing: 6) {
-                    Text(copied ? "Copied" : "Copy").font(Ink.text(12, .medium))
-                    if !copied { Text("prompt").font(Ink.text(12)).foregroundStyle(Ink.tertiary) }
-                }
-                .foregroundStyle(Ink.ink)
-                .padding(.horizontal, 10).frame(height: 26)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Ink.raised))
-                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Ink.hairline, lineWidth: 1))
+                Text(copied ? "Copied" : "Copy").font(Ink.text(13, .medium))
+                    .foregroundStyle(copied ? Ink.ink : Ink.secondary)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.top, 17).padding(.trailing, 32)
+            .padding(.top, 20).padding(.trailing, 32)
             .opacity(showsCopy ? 1 : 0)
         }
         .onHover { h in withAnimation(.easeOut(duration: 0.12)) { hover = h } }
+    }
+
+    /// Collapsed prompt: paragraphs joined, cut at a word boundary to `lines` lines, trailing punctuation dropped
+    /// before a single "…" (SwiftUI's own truncation gave "logic.…" when the cut fell on a line break).
+    static func clip(_ text: String, lines: Int, width: CGFloat) -> String {
+        let words = PillModel.words(text)
+        let lay = WordLayout.layout(words, mono: false, size: 13, width: max(width, 100))
+        guard lay.lines > lines else { return text }
+        let ell = WordLayout.width(" …", mono: false, size: 13)
+        var keep = lay.items.filter { $0.line < lines }
+        // Make room for the ellipsis on the last line.
+        while let last = keep.last, last.line == lines - 1,
+              last.x + WordLayout.width(words[last.index], mono: false, size: 13) + ell > width {
+            keep.removeLast()
+        }
+        var out = keep.map { words[$0.index] }.joined(separator: " ")
+        while let c = out.last, ".,;:—-".contains(c) { out.removeLast() }
+        return out + "…"
     }
 
     private var meta: String {
         let f = RelativeDateTimeFormatter()
         f.unitsStyle = .short
         let when = now.timeIntervalSince(entry.date) < 45 ? "just now" : f.localizedString(for: entry.date, relativeTo: now)
-        let parts = [entry.app, when, entry.domains.first, "\(entry.latencyMs) ms"].compactMap { $0 }.filter { !$0.isEmpty }
+        let mode = entry.mode == Mode.sharpen.rawValue ? nil : (Mode(rawValue: entry.mode).map(\.displayName) ?? (entry.mode == "raw" ? "Raw" : nil))
+        let parts = [entry.app, when, entry.domains.first, mode, entry.fellBack ? "Your words, not rewritten" : nil,
+                     "\(entry.latencyMs) ms"].compactMap { $0 }.filter { !$0.isEmpty }
         return parts.joined(separator: " · ")
     }
 

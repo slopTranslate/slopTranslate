@@ -166,7 +166,8 @@ struct InkField: View {
         ZStack(alignment: .leading) {
             // Own placeholder: AppKit's placeholder ignores the ink opacity in some render paths.
             if text.isEmpty {
-                Text(placeholder).foregroundStyle(Ink.tertiary).lineLimit(1).allowsHitTesting(false)
+                // A hint, not a value: always SF Pro Text, even in a mono field.
+                Text(placeholder).font(Ink.text(13)).foregroundStyle(Ink.tertiary).lineLimit(1).allowsHitTesting(false)
             }
             Group {
                 if secure { SecureField("", text: $text) } else { TextField("", text: $text) }
