@@ -17,6 +17,8 @@ final class Settings: ObservableObject {
     @Published var baseURL: String { didSet { d.set(baseURL, forKey: "baseURL") } }
     @Published var model: String { didSet { d.set(model, forKey: "model") } }
     @Published var onboarded: Bool { didSet { d.set(onboarded, forKey: "onboarded") } }
+    /// Off by default: the app never reads files, so macOS never asks for file access. Opt-in for richer project context.
+    @Published var readProjectFiles: Bool { didSet { d.set(readProjectFiles, forKey: "readProjectFiles") } }
 
     static let defaultBaseURL = "https://api.cerebras.ai/v1"
     static let defaultModel = "gpt-oss-120b"
@@ -27,5 +29,6 @@ final class Settings: ObservableObject {
         baseURL = d.string(forKey: "baseURL") ?? Self.defaultBaseURL
         model = d.string(forKey: "model") ?? Self.defaultModel
         onboarded = d.bool(forKey: "onboarded")
+        readProjectFiles = d.bool(forKey: "readProjectFiles")
     }
 }

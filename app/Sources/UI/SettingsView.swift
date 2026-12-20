@@ -124,6 +124,15 @@ struct SettingsView: View {
                         Spacer()
                         InkSwitch(isOn: $launchAtLogin)
                     }
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Read project files").font(Ink.text(13)).foregroundStyle(Ink.ink)
+                            Text("Looks at a project's settings files for better context. macOS will ask for file access. Off by default.")
+                                .font(Ink.text(12)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 16)
+                        InkSwitch(isOn: $settings.readProjectFiles)
+                    }
                 }
             }
             .padding(.horizontal, 32)

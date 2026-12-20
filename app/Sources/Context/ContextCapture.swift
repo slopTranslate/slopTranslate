@@ -28,8 +28,13 @@ enum ContextCapture {
             if let bundle, browsers.contains(bundle), let window {
                 ctx.url = BrowserURL.find(in: window, budgetMs: 150)
             }
-            if let root = ProjectDetector.root(bundleID: bundle, pid: pid, windowTitle: title, document: document) {
+            if Settings.shared.readProjectFiles,
+               let root = ProjectDetector.root(bundleID: bundle, pid: pid, windowTitle: title, document: document) {
                 ctx.project = AppContext.Project(root: root, stackHints: ProjectDetector.stackHints(root: root))
+            } else {
+                // Default: no file access at all. Hints come only from text we already have (window title, file name).
+                let hints = TitleHints.hints(title: title, document: document)
+                if !hints.isEmpty { ctx.project = AppContext.Project(root: TitleHints.folderName(title: title) ?? "", stackHints: hints) }
             }
             Log.info("context in \(clock.ms) ms: \(name ?? "?") project=\(ctx.project?.root ?? "-")")
             return ctx
@@ -52,5 +57,30 @@ enum BrowserURL {
             queue.append(contentsOf: AX.children(el))
         }
         return nil
+    }
+}
+
+/// Stack hints from text only (window title, document file name). Never touches the file system.
+enum TitleHints {
+    private static let byExt: [String: [String]] = [
+        "swift": ["swift"], "tsx": ["react", "typescript"], "jsx": ["react"], "ts": ["typescript"], "js": ["javascript"],
+        "vue": ["vue"], "svelte": ["svelte"], "astro": ["astro"], "css": ["css"], "html": ["html"],
+        "cs": ["c#", "unity"], "gd": ["godot", "gdscript"], "tscn": ["godot"], "luau": ["roblox", "luau"], "lua": ["lua"],
+        "rs": ["rust"], "py": ["python"], "go": ["go"], "kt": ["kotlin"], "java": ["java"], "cpp": ["c++"], "uasset": ["unreal"],
+        "sql": ["sql"], "md": [],
+    ]
+    static func hints(title: String?, document: URL?) -> [String] {
+        var names: [String] = []
+        if let d = document { names.append(d.lastPathComponent) }
+        if let t = title { names += t.components(separatedBy: CharacterSet(charactersIn: " —–|")) }
+        for n in names {
+            let ext = (n as NSString).pathExtension.lowercased()
+            if let h = byExt[ext], !h.isEmpty { return h }
+        }
+        return []
+    }
+    /// "page.tsx — my-app — Cursor" -> "my-app" (a label only; nothing is opened).
+    static func folderName(title: String?) -> String? {
+        ProjectDetector.folderNames(in: title ?? "").first
     }
 }

@@ -37,8 +37,11 @@ ifeq ($(origin SIGN_ID),undefined)
   endif
 endif
 
-.PHONY: all run test preview clean sign identity
-all: $(APP)/Contents/Info.plist $(BIN) sign
+.PHONY: all filecheck run test preview clean sign identity
+all: filecheck $(APP)/Contents/Info.plist $(BIN) sign
+
+filecheck:
+	@./scripts/check-no-protected-files.sh
 
 $(BIN): $(SOURCES) $(ENGINE_DEP) Makefile
 	@mkdir -p $(dir $@)

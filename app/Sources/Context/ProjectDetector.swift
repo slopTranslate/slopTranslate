@@ -9,6 +9,13 @@ enum ProjectDetector {
     private static let markers = [".git", "package.json", "Cargo.toml", "pyproject.toml", "go.mod", "Package.swift",
                                   "CLAUDE.md", "project.godot", "ProjectSettings"]
     private static let home = FileManager.default.homeDirectoryForCurrentUser.path
+    /// macOS-protected folders: touching them triggers a file-access prompt. Never look inside, even when opted in.
+    static let protectedDirs = ["Documents", "Desktop", "Downloads", "Library/Mobile Documents", "Library/CloudStorage"]
+        .map { (FileManager.default.homeDirectoryForCurrentUser.path as NSString).appendingPathComponent($0) }
+    static func isProtected(_ path: String) -> Bool {
+        let p = (path as NSString).standardizingPath
+        return protectedDirs.contains { p == $0 || p.hasPrefix($0 + "/") }
+    }
     private static let lock = NSLock()
     nonisolated(unsafe) private static var hintCache: [String: [String]] = [:]
     nonisolated(unsafe) private static var nameCache: [String: String] = [:]
@@ -29,7 +36,7 @@ enum ProjectDetector {
         let regex = try! NSRegularExpression(pattern: #"(~|/Users)/[^\s:—–|]+"#)
         return regex.matches(in: title, range: NSRange(title.startIndex..., in: title)).compactMap {
             Range($0.range, in: title).map { String(title[$0]).replacingOccurrences(of: "~", with: home) }
-        }.filter { FileManager.default.fileExists(atPath: $0) }
+        }.filter { !isProtected($0) && FileManager.default.fileExists(atPath: $0) }
     }
 
     /// "page.tsx — my-app — Cursor" -> ["my-app", ...]: plain segments that could be a folder name.
@@ -41,6 +48,7 @@ enum ProjectDetector {
 
     /// Climbs from `path` to the nearest directory holding a project marker (stops at home).
     static func walkUp(_ path: String) -> String? {
+        if isProtected(path) { return nil }
         var dir = URL(fileURLWithPath: path).standardizedFileURL
         var isDir: ObjCBool = false
         if FileManager.default.fileExists(atPath: dir.path, isDirectory: &isDir), !isDir.boolValue { dir.deleteLastPathComponent() }
@@ -54,7 +62,7 @@ enum ProjectDetector {
     /// Resolves a bare folder name against the usual code directories (depth 2), cached.
     private static func lookup(folder: String) -> String? {
         if let hit = lock.withLock({ nameCache[folder] }) { return hit }
-        let parents = ["", "Projects", "projects", "code", "Code", "dev", "Developer", "src", "repos", "GitHub", "Documents", "Desktop"]
+        let parents = ["", "Projects", "projects", "code", "Code", "dev", "Developer", "src", "repos", "GitHub"]
         let fm = FileManager.default
         for p in parents {
             let base = (home as NSString).appendingPathComponent(p)
@@ -80,6 +88,7 @@ enum ProjectDetector {
     ]
 
     static func stackHints(root: String) -> [String] {
+        if isProtected(root) { return [] }
         if let hit = lock.withLock({ hintCache[root] }) { return hit }
         var hints: [String] = []
         let fm = FileManager.default
