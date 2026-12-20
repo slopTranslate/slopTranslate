@@ -1,0 +1,41 @@
+[1/37] gpt-oss-120b (low) | rp07 -> native-ui / coding-agent / question ... [translate] 425 / 451 ms
+[2/37] gpt-oss-120b (low) | rp11 -> general / coding-agent / question ... [translate] 7318 / 7318 ms
+[3/37] gpt-oss-120b (low) | rp19 -> web-design / coding-agent / tweak ... [translate] 382 / 383 ms
+[4/37] gpt-oss-120b (low) | rp22 -> web-design / coding-agent / build ... [translate] 293 / 301 ms
+[5/37] gpt-oss-120b (low) | rp26 -> web-design / coding-agent / redesign ... [translate] 394 / 407 ms (guard retry 382 ms, fixed)
+[6/37] gpt-oss-120b (low) | rp28 -> agents / coding-agent / agent ... [translate] 766 / 766 ms
+[7/37] gpt-oss-120b (low) | rp29 -> web-design / coding-agent / tweak ... [translate] 329 / 329 ms (guard retry 379 ms, fixed)
+[8/37] gpt-oss-120b (low) | cheap hero, like Linear -> web-design / coding-agent / redesign ... [translate] 364 / 375 ms
+[9/37] gpt-oss-120b (low) | AI slop landing -> web-design / coding-agent / redesign ... [translate] 1376 / 1387 ms
+[10/37] gpt-oss-120b (low) | make it pop (2 words) -> web-design / coding-agent / tweak ... [translate] 354 / 367 ms
+[11/37] gpt-oss-120b (low) | janky scroll -> web-design / coding-agent / tweak ... [translate] 314 / 323 ms
+[12/37] gpt-oss-120b (low) | phone broken -> web-design, coding / coding-agent / fix ... [translate] 320 / 327 ms
+[13/37] gpt-oss-120b (low) | morph, portfolio -> web-design / coding-agent / tweak ... [translate] 336 / 336 ms
+[14/37] gpt-oss-120b (low) | web: cheap-looking hero -> web-design / coding-agent / redesign ... [translate] 377 / 378 ms
+[15/37] gpt-oss-120b (low) | game: floaty jump -> game-dev / coding-agent / tweak ... [translate] 295 / 297 ms
+[16/37] gpt-oss-120b (low) | game: weak combat feel -> game-dev / coding-agent / fix ... [translate] 1019 / 1020 ms
+[17/37] gpt-oss-120b (low) | coding: login loop -> coding / coding-agent / fix ... [translate] 3378 / 3620 ms
+[18/37] gpt-oss-120b (low) | coding: slow dashboard + selection -> coding / coding-agent / fix ... [translate] 343 / 359 ms
+[19/37] gpt-oss-120b (low) | image: product shot (chatgpt) -> image-gen / chat / build ... [translate] 430 / 430 ms
+[20/37] gpt-oss-120b (low) | native: app UI like Wispr Flow (founder failure) -> native-ui / coding-agent / tweak ... [translate] 307 / 335 ms
+[21/37] gpt-oss-120b (low) | roblox: streamer sword -> roblox / coding-agent / fix ... [translate] 350 / 374 ms
+[22/37] gpt-oss-120b (low) | web: make it pop (short) -> web-design / coding-agent / tweak ... [translate] 276 / 284 ms
+[23/37] gpt-oss-120b (low) | agent: streamer orchestration -> agents / coding-agent / agent ... [translate] 387 / 398 ms
+[24/37] gpt-oss-120b (low) | web: not AI slop -> web-design / coding-agent / redesign ... [translate] 358 / 382 ms (guard retry 341 ms, fixed)
+[25/37] gpt-oss-120b (low) | web: smoother morph -> web-design / coding-agent / tweak ... [slop] quota guard: 1 requests left this minute, 60 this hour; pausing 61 s for the minute window
+[translate] 560 / 560 ms
+[26/37] gpt-oss-120b (low) | variety 1/3: fintech dashboard -> web-design / coding-agent / tweak ... [translate] 413 / 422 ms
+[27/37] gpt-oss-120b (low) | variety 2/3: game landing page -> web-design / coding-agent / tweak ... [translate] 328 / 344 ms
+[28/37] gpt-oss-120b (low) | variety 3/3: portfolio -> web-design / coding-agent / tweak ... [translate] 403 / 419 ms
+[29/37] gpt-oss-120b (low) | web ref: pricing like Stripe -> web-design / coding-agent / tweak ... [translate] 381 / 388 ms
+[30/37] gpt-oss-120b (low) | native ref: Apple settings -> native-ui / coding-agent / tweak ... [translate] 422 / 427 ms
+[31/37] gpt-oss-120b (low) | web ref: Notion docs, from scratch -> native-ui / coding-agent / build ... [translate] 292 / 303 ms
+[32/37] gpt-oss-120b (low) | game ref: Hollow Knight feel -> game-dev / coding-agent / tweak ... [translate] 385 / 403 ms
+[33/37] gpt-oss-120b (low) | feel tweak: button no oomph -> web-design / coding-agent / tweak ... [translate] 367 / 377 ms
+[34/37] gpt-oss-120b (low) | real bug: modal doesn't close -> coding / coding-agent / fix ... [translate] 320 / 345 ms
+[35/37] gpt-oss-120b (low) | mixed: floaty enemy + crash -> game-dev / coding-agent / fix ... [translate] 287 / 296 ms
+[36/37] gpt-oss-120b (low) | web type: dashboard overload -> web-design / coding-agent / tweak ... [translate] 278 / 285 ms
+[37/37] gpt-oss-120b (low) | writing: LinkedIn post hiring -> writing, native-ui / chat / build ... [translate] 330 / 354 ms
+[slop] gpt-oss-120b (low): 37 ok, 0 errors | median chars 248 | first 364 ms, total 377 ms, with retry 378 ms (p90 1020) | guard fail first pass 3/37, after retry 0/37
+[slop] wrote clean-slate-runs/rerun.jsonl
+[slop] wrote clean-slate-runs/rerun.md

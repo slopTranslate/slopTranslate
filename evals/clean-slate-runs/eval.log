@@ -1,0 +1,1360 @@
+[1/93] gpt-oss-120b (low) | rp01 -> general / chat / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 39
+[slop]   x-ratelimit-remaining-requests-day: 2066
+[slop]   x-ratelimit-remaining-tokens-minute: 28586
+[slop]   x-ratelimit-remaining-tokens-hour: 2998586
+[slop]   x-ratelimit-remaining-tokens-day: 857405
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(39), resets None / None s
+[translate] 685 / 721 ms
+[2/93] gpt-oss-120b (low) | rp02 -> general / coding-agent / tweak ... [slop] quota guard: 4 requests left this minute, 39 this hour; pausing 902 s for the hour window
+[slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 76
+[slop]   x-ratelimit-remaining-requests-day: 2090
+[slop]   x-ratelimit-remaining-tokens-minute: 28569
+[slop]   x-ratelimit-remaining-tokens-hour: 2998569
+[slop]   x-ratelimit-remaining-tokens-day: 867653
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(76), resets None / None s
+[clean] 1031 / 1031 ms
+[3/93] gpt-oss-120b (low) | rp03 -> general / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 75
+[slop]   x-ratelimit-remaining-requests-day: 2089
+[slop]   x-ratelimit-remaining-tokens-minute: 28559
+[slop]   x-ratelimit-remaining-tokens-hour: 2998559
+[slop]   x-ratelimit-remaining-tokens-day: 867294
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(75), resets None / None s
+[translate] 1327 / 1340 ms
+[4/93] gpt-oss-120b (low) | rp04 -> general / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 75
+[slop]   x-ratelimit-remaining-requests-day: 2089
+[slop]   x-ratelimit-remaining-tokens-minute: 28577
+[slop]   x-ratelimit-remaining-tokens-hour: 2998577
+[slop]   x-ratelimit-remaining-tokens-day: 867329
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(75), resets None / None s
+[translate] 1390 / 1390 ms
+[5/93] gpt-oss-120b (low) | rp05 -> general / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 74
+[slop]   x-ratelimit-remaining-requests-day: 2088
+[slop]   x-ratelimit-remaining-tokens-minute: 28478
+[slop]   x-ratelimit-remaining-tokens-hour: 2998478
+[slop]   x-ratelimit-remaining-tokens-day: 866952
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(74), resets None / None s
+[translate] 1579 / 1599 ms
+[6/93] gpt-oss-120b (low) | rp06 -> general / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 74
+[slop]   x-ratelimit-remaining-requests-day: 2088
+[slop]   x-ratelimit-remaining-tokens-minute: 28567
+[slop]   x-ratelimit-remaining-tokens-hour: 2998567
+[slop]   x-ratelimit-remaining-tokens-day: 866832
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(74), resets None / None s
+[clean] 385 / 385 ms
+[7/93] gpt-oss-120b (low) | rp07 -> native-ui / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 73
+[slop]   x-ratelimit-remaining-requests-day: 2087
+[slop]   x-ratelimit-remaining-tokens-minute: 28052
+[slop]   x-ratelimit-remaining-tokens-hour: 2998052
+[slop]   x-ratelimit-remaining-tokens-day: 866411
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(73), resets None / None s
+[slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 72
+[slop]   x-ratelimit-remaining-requests-day: 2086
+[slop]   x-ratelimit-remaining-tokens-minute: 27359
+[slop]   x-ratelimit-remaining-tokens-hour: 2996975
+[slop]   x-ratelimit-remaining-tokens-day: 865718
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(72), resets None / None s
+[translate] 341 / 344 ms (guard retry 304 ms, fixed)
+[8/93] gpt-oss-120b (low) | rp08 -> general / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 72
+[slop]   x-ratelimit-remaining-requests-day: 2086
+[slop]   x-ratelimit-remaining-tokens-minute: 28530
+[slop]   x-ratelimit-remaining-tokens-hour: 2998530
+[slop]   x-ratelimit-remaining-tokens-day: 865552
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(72), resets None / None s
+[clean] 318 / 324 ms
+[9/93] gpt-oss-120b (low) | rp09 -> general / coding-agent / tweak ... [as_said] 0 / 0 ms
+[10/93] gpt-oss-120b (low) | rp10 -> native-ui / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 71
+[slop]   x-ratelimit-remaining-requests-day: 2085
+[slop]   x-ratelimit-remaining-tokens-minute: 28569
+[slop]   x-ratelimit-remaining-tokens-hour: 2998569
+[slop]   x-ratelimit-remaining-tokens-day: 865522
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(71), resets None / None s
+[clean] 322 / 322 ms
+[11/93] gpt-oss-120b (low) | rp11 -> general / coding-agent / question ... FAILED: request failed: io: No route to host (os error 65)
+[12/93] gpt-oss-120b (low) | rp12 -> general / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 74
+[slop]   x-ratelimit-remaining-requests-day: 2087
+[slop]   x-ratelimit-remaining-tokens-minute: 28552
+[slop]   x-ratelimit-remaining-tokens-hour: 2998552
+[slop]   x-ratelimit-remaining-tokens-day: 866360
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(74), resets None / None s
+[clean] 347 / 347 ms
+[13/93] gpt-oss-120b (low) | rp13 -> general / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 73
+[slop]   x-ratelimit-remaining-requests-day: 2086
+[slop]   x-ratelimit-remaining-tokens-minute: 28541
+[slop]   x-ratelimit-remaining-tokens-hour: 2998541
+[slop]   x-ratelimit-remaining-tokens-day: 866351
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(73), resets None / None s
+[clean] 288 / 295 ms
+[14/93] gpt-oss-120b (low) | rp14 -> general / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 73
+[slop]   x-ratelimit-remaining-requests-day: 2086
+[slop]   x-ratelimit-remaining-tokens-minute: 28571
+[slop]   x-ratelimit-remaining-tokens-hour: 2998571
+[slop]   x-ratelimit-remaining-tokens-day: 866315
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(73), resets None / None s
+[clean] 562 / 563 ms
+[15/93] gpt-oss-120b (low) | rp15 -> general / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 72
+[slop]   x-ratelimit-remaining-requests-day: 2085
+[slop]   x-ratelimit-remaining-tokens-minute: 28520
+[slop]   x-ratelimit-remaining-tokens-hour: 2998520
+[slop]   x-ratelimit-remaining-tokens-day: 866377
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(72), resets None / None s
+[translate] 442 / 457 ms
+[16/93] gpt-oss-120b (low) | rp16 -> general / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 72
+[slop]   x-ratelimit-remaining-requests-day: 2085
+[slop]   x-ratelimit-remaining-tokens-minute: 28565
+[slop]   x-ratelimit-remaining-tokens-hour: 2998565
+[slop]   x-ratelimit-remaining-tokens-day: 866385
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(72), resets None / None s
+[clean] 696 / 1105 ms
+[17/93] gpt-oss-120b (low) | rp17 -> general / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 71
+[slop]   x-ratelimit-remaining-requests-day: 2084
+[slop]   x-ratelimit-remaining-tokens-minute: 28558
+[slop]   x-ratelimit-remaining-tokens-hour: 2998558
+[slop]   x-ratelimit-remaining-tokens-day: 866391
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(71), resets None / None s
+[translate] 270 / 273 ms
+[18/93] gpt-oss-120b (low) | rp18 -> general / coding-agent / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 71
+[slop]   x-ratelimit-remaining-requests-day: 2084
+[slop]   x-ratelimit-remaining-tokens-minute: 28571
+[slop]   x-ratelimit-remaining-tokens-hour: 2998571
+[slop]   x-ratelimit-remaining-tokens-day: 866452
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(71), resets None / None s
+[translate] 288 / 288 ms
+[19/93] gpt-oss-120b (low) | rp19 -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 70
+[slop]   x-ratelimit-remaining-requests-day: 2083
+[slop]   x-ratelimit-remaining-tokens-minute: 28125
+[slop]   x-ratelimit-remaining-tokens-hour: 2998125
+[slop]   x-ratelimit-remaining-tokens-day: 866068
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(70), resets None / None s
+[translate] 857 / 857 ms
+[20/93] gpt-oss-120b (low) | rp20 -> general / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 70
+[slop]   x-ratelimit-remaining-requests-day: 2083
+[slop]   x-ratelimit-remaining-tokens-minute: 28538
+[slop]   x-ratelimit-remaining-tokens-hour: 2998538
+[slop]   x-ratelimit-remaining-tokens-day: 866370
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(70), resets None / None s
+[clean] 930 / 930 ms
+[21/93] gpt-oss-120b (low) | rp21 -> general / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 69
+[slop]   x-ratelimit-remaining-requests-day: 2082
+[slop]   x-ratelimit-remaining-tokens-minute: 28561
+[slop]   x-ratelimit-remaining-tokens-hour: 2998561
+[slop]   x-ratelimit-remaining-tokens-day: 866368
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(69), resets None / None s
+[clean] 504 / 506 ms
+[22/93] gpt-oss-120b (low) | rp22 -> web-design / coding-agent / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 69
+[slop]   x-ratelimit-remaining-requests-day: 2082
+[slop]   x-ratelimit-remaining-tokens-minute: 28119
+[slop]   x-ratelimit-remaining-tokens-hour: 2998119
+[slop]   x-ratelimit-remaining-tokens-day: 865972
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(69), resets None / None s
+[translate] 282 / 291 ms
+[23/93] gpt-oss-120b (low) | rp23 -> general / coding-agent / tweak ... [as_said] 0 / 0 ms
+[24/93] gpt-oss-120b (low) | rp24 -> native-ui / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 68
+[slop]   x-ratelimit-remaining-requests-day: 2081
+[slop]   x-ratelimit-remaining-tokens-minute: 28578
+[slop]   x-ratelimit-remaining-tokens-hour: 2998578
+[slop]   x-ratelimit-remaining-tokens-day: 866396
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(68), resets None / None s
+[translate] 2796 / 2796 ms
+[25/93] gpt-oss-120b (low) | rp25 -> general / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 68
+[slop]   x-ratelimit-remaining-requests-day: 2081
+[slop]   x-ratelimit-remaining-tokens-minute: 28559
+[slop]   x-ratelimit-remaining-tokens-hour: 2998559
+[slop]   x-ratelimit-remaining-tokens-day: 866479
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(68), resets None / None s
+[translate] 310 / 314 ms
+[26/93] gpt-oss-120b (low) | rp26 -> web-design / coding-agent / redesign ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 67
+[slop]   x-ratelimit-remaining-requests-day: 2080
+[slop]   x-ratelimit-remaining-tokens-minute: 28094
+[slop]   x-ratelimit-remaining-tokens-hour: 2998094
+[slop]   x-ratelimit-remaining-tokens-day: 866055
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(67), resets None / None s
+[translate] 388 / 396 ms
+[27/93] gpt-oss-120b (low) | rp27 -> general / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 67
+[slop]   x-ratelimit-remaining-requests-day: 2080
+[slop]   x-ratelimit-remaining-tokens-minute: 28533
+[slop]   x-ratelimit-remaining-tokens-hour: 2998533
+[slop]   x-ratelimit-remaining-tokens-day: 866257
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(67), resets None / None s
+[translate] 345 / 347 ms
+[28/93] gpt-oss-120b (low) | rp28 -> agents / coding-agent / agent ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 66
+[slop]   x-ratelimit-remaining-requests-day: 2079
+[slop]   x-ratelimit-remaining-tokens-minute: 28175
+[slop]   x-ratelimit-remaining-tokens-hour: 2998175
+[slop]   x-ratelimit-remaining-tokens-day: 865744
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(66), resets None / None s
+[translate] 384 / 384 ms
+[29/93] gpt-oss-120b (low) | rp29 -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 67
+[slop]   x-ratelimit-remaining-requests-day: 2079
+[slop]   x-ratelimit-remaining-tokens-minute: 28104
+[slop]   x-ratelimit-remaining-tokens-hour: 2998104
+[slop]   x-ratelimit-remaining-tokens-day: 865833
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(67), resets None / None s
+[slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 66
+[slop]   x-ratelimit-remaining-requests-day: 2078
+[slop]   x-ratelimit-remaining-tokens-minute: 27628
+[slop]   x-ratelimit-remaining-tokens-hour: 2997116
+[slop]   x-ratelimit-remaining-tokens-day: 865357
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(66), resets None / None s
+[translate] 19322 / 19357 ms (guard retry 251 ms, fixed)
+[30/93] gpt-oss-120b (low) | rp30 -> general / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 65
+[slop]   x-ratelimit-remaining-requests-day: 2077
+[slop]   x-ratelimit-remaining-tokens-minute: 28540
+[slop]   x-ratelimit-remaining-tokens-hour: 2998540
+[slop]   x-ratelimit-remaining-tokens-day: 865825
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(65), resets None / None s
+[translate] 301 / 302 ms
+[31/93] gpt-oss-120b (low) | rp31 -> general / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 65
+[slop]   x-ratelimit-remaining-requests-day: 2077
+[slop]   x-ratelimit-remaining-tokens-minute: 28574
+[slop]   x-ratelimit-remaining-tokens-hour: 2998574
+[slop]   x-ratelimit-remaining-tokens-day: 865816
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(65), resets None / None s
+[clean] 352 / 353 ms
+[32/93] gpt-oss-120b (low) | rp32 -> general / coding-agent / tweak ... [as_said] 0 / 0 ms
+[33/93] gpt-oss-120b (low) | rp33 -> general / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 64
+[slop]   x-ratelimit-remaining-requests-day: 2076
+[slop]   x-ratelimit-remaining-tokens-minute: 28576
+[slop]   x-ratelimit-remaining-tokens-hour: 2998576
+[slop]   x-ratelimit-remaining-tokens-day: 865907
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(64), resets None / None s
+[clean] 1030 / 1047 ms
+[34/93] gpt-oss-120b (low) | rp34 -> general / coding-agent / fix ... [slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 64
+[slop]   x-ratelimit-remaining-requests-day: 2076
+[slop]   x-ratelimit-remaining-tokens-minute: 28551
+[slop]   x-ratelimit-remaining-tokens-hour: 2998551
+[slop]   x-ratelimit-remaining-tokens-day: 865936
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(64), resets None / None s
+[clean] 370 / 384 ms
+[35/93] gpt-oss-120b (low) | rp35 -> general / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 64
+[slop]   x-ratelimit-remaining-requests-day: 2075
+[slop]   x-ratelimit-remaining-tokens-minute: 28542
+[slop]   x-ratelimit-remaining-tokens-hour: 2998542
+[slop]   x-ratelimit-remaining-tokens-day: 866104
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(64), resets None / None s
+[clean] 11444 / 11450 ms
+[36/93] gpt-oss-120b (low) | rp36 -> general / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 63
+[slop]   x-ratelimit-remaining-requests-day: 2075
+[slop]   x-ratelimit-remaining-tokens-minute: 28549
+[slop]   x-ratelimit-remaining-tokens-hour: 2998549
+[slop]   x-ratelimit-remaining-tokens-day: 866013
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(63), resets None / None s
+[clean] 427 / 444 ms
+[37/93] gpt-oss-120b (low) | rp37 -> general / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 63
+[slop]   x-ratelimit-remaining-requests-day: 2074
+[slop]   x-ratelimit-remaining-tokens-minute: 28522
+[slop]   x-ratelimit-remaining-tokens-hour: 2998522
+[slop]   x-ratelimit-remaining-tokens-day: 865972
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(63), resets None / None s
+[clean] 429 / 429 ms
+[38/93] gpt-oss-120b (low) | cheap hero, like Linear -> web-design / coding-agent / redesign ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 62
+[slop]   x-ratelimit-remaining-requests-day: 2074
+[slop]   x-ratelimit-remaining-tokens-minute: 28046
+[slop]   x-ratelimit-remaining-tokens-hour: 2998046
+[slop]   x-ratelimit-remaining-tokens-day: 865416
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(62), resets None / None s
+[translate] 736 / 736 ms
+[39/93] gpt-oss-120b (low) | AI slop landing -> web-design / coding-agent / redesign ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 62
+[slop]   x-ratelimit-remaining-requests-day: 2073
+[slop]   x-ratelimit-remaining-tokens-minute: 28081
+[slop]   x-ratelimit-remaining-tokens-hour: 2998081
+[slop]   x-ratelimit-remaining-tokens-day: 865135
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(62), resets None / None s
+[translate] 311 / 320 ms
+[40/93] gpt-oss-120b (low) | from scratch -> web-design / coding-agent / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 61
+[slop]   x-ratelimit-remaining-requests-day: 2073
+[slop]   x-ratelimit-remaining-tokens-minute: 28321
+[slop]   x-ratelimit-remaining-tokens-hour: 2998321
+[slop]   x-ratelimit-remaining-tokens-day: 865192
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(61), resets None / None s
+[translate] 290 / 291 ms
+[41/93] gpt-oss-120b (low) | make it pop (2 words) -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 61
+[slop]   x-ratelimit-remaining-requests-day: 2072
+[slop]   x-ratelimit-remaining-tokens-minute: 28143
+[slop]   x-ratelimit-remaining-tokens-hour: 2998143
+[slop]   x-ratelimit-remaining-tokens-day: 864987
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(61), resets None / None s
+[translate] 727 / 728 ms
+[42/93] gpt-oss-120b (low) | janky scroll -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 60
+[slop]   x-ratelimit-remaining-requests-day: 2072
+[slop]   x-ratelimit-remaining-tokens-minute: 28103
+[slop]   x-ratelimit-remaining-tokens-hour: 2998103
+[slop]   x-ratelimit-remaining-tokens-day: 864717
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(60), resets None / None s
+[translate] 288 / 294 ms
+[43/93] gpt-oss-120b (low) | phone broken -> web-design, coding / coding-agent / fix ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 60
+[slop]   x-ratelimit-remaining-requests-day: 2071
+[slop]   x-ratelimit-remaining-tokens-minute: 28128
+[slop]   x-ratelimit-remaining-tokens-hour: 2998128
+[slop]   x-ratelimit-remaining-tokens-day: 864586
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(60), resets None / None s
+[translate] 337 / 349 ms
+[44/93] gpt-oss-120b (low) | changes mind mid-sentence -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 59
+[slop]   x-ratelimit-remaining-requests-day: 2071
+[slop]   x-ratelimit-remaining-tokens-minute: 28299
+[slop]   x-ratelimit-remaining-tokens-hour: 2998299
+[slop]   x-ratelimit-remaining-tokens-day: 864600
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(59), resets None / None s
+[slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 59
+[slop]   x-ratelimit-remaining-requests-day: 2070
+[slop]   x-ratelimit-remaining-tokens-minute: 28231
+[slop]   x-ratelimit-remaining-tokens-hour: 2998231
+[slop]   x-ratelimit-remaining-tokens-day: 864285
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(59), resets None / None s
+[translate] 4489 / 4489 ms (guard retry 270 ms, fixed)
+[45/93] gpt-oss-120b (low) | morph, portfolio -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 58
+[slop]   x-ratelimit-remaining-requests-day: 2069
+[slop]   x-ratelimit-remaining-tokens-minute: 28161
+[slop]   x-ratelimit-remaining-tokens-hour: 2998161
+[slop]   x-ratelimit-remaining-tokens-day: 864076
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(58), resets None / None s
+[translate] 1222 / 1376 ms
+[46/93] gpt-oss-120b (low) | web: cheap-looking hero -> web-design / coding-agent / redesign ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 58
+[slop]   x-ratelimit-remaining-requests-day: 2069
+[slop]   x-ratelimit-remaining-tokens-minute: 28058
+[slop]   x-ratelimit-remaining-tokens-hour: 2998058
+[slop]   x-ratelimit-remaining-tokens-day: 863891
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(58), resets None / None s
+[translate] 542 / 559 ms
+[47/93] gpt-oss-120b (low) | game: floaty jump -> game-dev / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 57
+[slop]   x-ratelimit-remaining-requests-day: 2068
+[slop]   x-ratelimit-remaining-tokens-minute: 28092
+[slop]   x-ratelimit-remaining-tokens-hour: 2998092
+[slop]   x-ratelimit-remaining-tokens-day: 863216
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(57), resets None / None s
+[translate] 366 / 366 ms
+[48/93] gpt-oss-120b (low) | game: weak combat feel -> game-dev / coding-agent / fix ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 57
+[slop]   x-ratelimit-remaining-requests-day: 2068
+[slop]   x-ratelimit-remaining-tokens-minute: 28070
+[slop]   x-ratelimit-remaining-tokens-hour: 2998070
+[slop]   x-ratelimit-remaining-tokens-day: 862883
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(57), resets None / None s
+[slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 56
+[slop]   x-ratelimit-remaining-requests-day: 2067
+[slop]   x-ratelimit-remaining-tokens-minute: 27467
+[slop]   x-ratelimit-remaining-tokens-hour: 2996955
+[slop]   x-ratelimit-remaining-tokens-day: 862280
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(56), resets None / None s
+[translate] 383 / 411 ms (guard retry 1554 ms, fixed)
+[49/93] gpt-oss-120b (low) | game: camera, expand mode -> game-dev / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 55
+[slop]   x-ratelimit-remaining-requests-day: 2066
+[slop]   x-ratelimit-remaining-tokens-minute: 27600
+[slop]   x-ratelimit-remaining-tokens-hour: 2997600
+[slop]   x-ratelimit-remaining-tokens-day: 861584
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(55), resets None / None s
+[translate] 274 / 292 ms
+[50/93] gpt-oss-120b (low) | coding: login loop -> coding / coding-agent / fix ... [slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 55
+[slop]   x-ratelimit-remaining-requests-day: 2066
+[slop]   x-ratelimit-remaining-tokens-minute: 28078
+[slop]   x-ratelimit-remaining-tokens-hour: 2998078
+[slop]   x-ratelimit-remaining-tokens-day: 861893
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(55), resets None / None s
+[slop]   x-ratelimit-remaining-requests-minute: 2
+[slop]   x-ratelimit-remaining-requests-hour: 54
+[slop]   x-ratelimit-remaining-requests-day: 2065
+[slop]   x-ratelimit-remaining-tokens-minute: 27518
+[slop]   x-ratelimit-remaining-tokens-hour: 2997006
+[slop]   x-ratelimit-remaining-tokens-day: 861333
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(2), hour left Some(54), resets None / None s
+[slop]   x-ratelimit-remaining-requests-minute: 1
+[slop]   x-ratelimit-remaining-requests-hour: 53
+[slop]   x-ratelimit-remaining-requests-day: 2064
+[slop]   x-ratelimit-remaining-tokens-minute: 27703
+[slop]   x-ratelimit-remaining-tokens-hour: 2996551
+[slop]   x-ratelimit-remaining-tokens-day: 861518
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(1), hour left Some(53), resets None / None s
+[clean (guard fallback)] 235 / 235 ms (guard retry 703 ms, still failing)
+[51/93] gpt-oss-120b (low) | coding: slow dashboard + selection -> coding / coding-agent / fix ... [slop] quota guard: 1 requests left this minute, 53 this hour; pausing 61 s for the minute window
+[slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 56
+[slop]   x-ratelimit-remaining-requests-day: 2066
+[slop]   x-ratelimit-remaining-tokens-minute: 28102
+[slop]   x-ratelimit-remaining-tokens-hour: 2998102
+[slop]   x-ratelimit-remaining-tokens-day: 862145
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(56), resets None / None s
+[translate] 32324 / 32335 ms
+[52/93] gpt-oss-120b (low) | coding: flaky test, literal mode -> coding / coding-agent / fix ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 55
+[slop]   x-ratelimit-remaining-requests-day: 2065
+[slop]   x-ratelimit-remaining-tokens-minute: 28558
+[slop]   x-ratelimit-remaining-tokens-hour: 2998558
+[slop]   x-ratelimit-remaining-tokens-day: 862468
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(55), resets None / None s
+[translate] 377 / 377 ms
+[53/93] gpt-oss-120b (low) | image: cozy cafe wallpaper -> image-gen / image / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 55
+[slop]   x-ratelimit-remaining-requests-day: 2065
+[slop]   x-ratelimit-remaining-tokens-minute: 28066
+[slop]   x-ratelimit-remaining-tokens-hour: 2998066
+[slop]   x-ratelimit-remaining-tokens-day: 861996
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(55), resets None / None s
+[translate] 1322 / 1322 ms
+[54/93] gpt-oss-120b (low) | image: product shot (chatgpt) -> image-gen / chat / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 54
+[slop]   x-ratelimit-remaining-requests-day: 2064
+[slop]   x-ratelimit-remaining-tokens-minute: 28181
+[slop]   x-ratelimit-remaining-tokens-hour: 2998181
+[slop]   x-ratelimit-remaining-tokens-day: 861639
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(54), resets None / None s
+[translate] 280 / 286 ms
+[55/93] gpt-oss-120b (low) | video: drone city shot -> video-gen / video / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 54
+[slop]   x-ratelimit-remaining-requests-day: 2064
+[slop]   x-ratelimit-remaining-tokens-minute: 28058
+[slop]   x-ratelimit-remaining-tokens-hour: 2998058
+[slop]   x-ratelimit-remaining-tokens-day: 861485
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(54), resets None / None s
+[translate] 399 / 413 ms
+[56/93] gpt-oss-120b (low) | music: lofi for studying -> music-gen / music / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 53
+[slop]   x-ratelimit-remaining-requests-day: 2063
+[slop]   x-ratelimit-remaining-tokens-minute: 28081
+[slop]   x-ratelimit-remaining-tokens-hour: 2998081
+[slop]   x-ratelimit-remaining-tokens-day: 861025
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(53), resets None / None s
+[translate] 365 / 365 ms
+[57/93] gpt-oss-120b (low) | writing: cold email (Spanish speech) -> writing / chat / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 53
+[slop]   x-ratelimit-remaining-requests-day: 2063
+[slop]   x-ratelimit-remaining-tokens-minute: 28540
+[slop]   x-ratelimit-remaining-tokens-hour: 2998540
+[slop]   x-ratelimit-remaining-tokens-day: 861073
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(53), resets None / None s
+[translate] 629 / 634 ms
+[58/93] gpt-oss-120b (low) | writing: dictated note to a person -> writing / chat / message ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 52
+[slop]   x-ratelimit-remaining-requests-day: 2062
+[slop]   x-ratelimit-remaining-tokens-minute: 28346
+[slop]   x-ratelimit-remaining-tokens-hour: 2998346
+[slop]   x-ratelimit-remaining-tokens-day: 860870
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(52), resets None / None s
+[translate] 384 / 385 ms
+[59/93] gpt-oss-120b (low) | native: app UI like Wispr Flow (founder failure) -> native-ui / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 52
+[slop]   x-ratelimit-remaining-requests-day: 2062
+[slop]   x-ratelimit-remaining-tokens-minute: 27995
+[slop]   x-ratelimit-remaining-tokens-hour: 2997995
+[slop]   x-ratelimit-remaining-tokens-day: 860516
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(52), resets None / None s
+[translate] 811 / 826 ms
+[60/93] gpt-oss-120b (low) | roblox: streamer sword -> roblox / coding-agent / fix ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 51
+[slop]   x-ratelimit-remaining-requests-day: 2061
+[slop]   x-ratelimit-remaining-tokens-minute: 28048
+[slop]   x-ratelimit-remaining-tokens-hour: 2998048
+[slop]   x-ratelimit-remaining-tokens-day: 860184
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(51), resets None / None s
+[translate] 359 / 369 ms
+[61/93] gpt-oss-120b (low) | web: make it pop (short) -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 51
+[slop]   x-ratelimit-remaining-requests-day: 2061
+[slop]   x-ratelimit-remaining-tokens-minute: 28155
+[slop]   x-ratelimit-remaining-tokens-hour: 2998155
+[slop]   x-ratelimit-remaining-tokens-day: 860078
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(51), resets None / None s
+[translate] 401 / 403 ms
+[62/93] gpt-oss-120b (low) | agent: streamer orchestration -> agents / coding-agent / agent ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 50
+[slop]   x-ratelimit-remaining-requests-day: 2060
+[slop]   x-ratelimit-remaining-tokens-minute: 28037
+[slop]   x-ratelimit-remaining-tokens-hour: 2998037
+[slop]   x-ratelimit-remaining-tokens-day: 859891
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(50), resets None / None s
+[translate] 345 / 345 ms
+[63/93] gpt-oss-120b (low) | web: not AI slop -> web-design / coding-agent / redesign ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 50
+[slop]   x-ratelimit-remaining-requests-day: 2060
+[slop]   x-ratelimit-remaining-tokens-minute: 28093
+[slop]   x-ratelimit-remaining-tokens-hour: 2998093
+[slop]   x-ratelimit-remaining-tokens-day: 859688
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(50), resets None / None s
+[translate] 347 / 370 ms
+[64/93] gpt-oss-120b (low) | memory 1/2: coin pickup -> game-dev / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 49
+[slop]   x-ratelimit-remaining-requests-day: 2059
+[slop]   x-ratelimit-remaining-tokens-minute: 28328
+[slop]   x-ratelimit-remaining-tokens-hour: 2998328
+[slop]   x-ratelimit-remaining-tokens-day: 859887
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(49), resets None / None s
+[translate] 294 / 294 ms
+[65/93] gpt-oss-120b (low) | memory 2/2: follow-up -> game-dev / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 50
+[slop]   x-ratelimit-remaining-requests-day: 2059
+[slop]   x-ratelimit-remaining-tokens-minute: 28272
+[slop]   x-ratelimit-remaining-tokens-hour: 2998272
+[slop]   x-ratelimit-remaining-tokens-day: 859924
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(50), resets None / None s
+[translate] 12891 / 12891 ms
+[66/93] gpt-oss-120b (low) | question: why slow -> coding / coding-agent / question ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 49
+[slop]   x-ratelimit-remaining-requests-day: 2058
+[slop]   x-ratelimit-remaining-tokens-minute: 28537
+[slop]   x-ratelimit-remaining-tokens-hour: 2998537
+[slop]   x-ratelimit-remaining-tokens-day: 859757
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(49), resets None / None s
+[clean] 357 / 358 ms
+[67/93] gpt-oss-120b (low) | web: smoother morph -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 49
+[slop]   x-ratelimit-remaining-requests-day: 2058
+[slop]   x-ratelimit-remaining-tokens-minute: 28120
+[slop]   x-ratelimit-remaining-tokens-hour: 2998120
+[slop]   x-ratelimit-remaining-tokens-day: 859402
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(49), resets None / None s
+[translate] 1120 / 1120 ms
+[68/93] gpt-oss-120b (low) | variety 1/3: fintech dashboard -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 48
+[slop]   x-ratelimit-remaining-requests-day: 2057
+[slop]   x-ratelimit-remaining-tokens-minute: 28050
+[slop]   x-ratelimit-remaining-tokens-hour: 2998050
+[slop]   x-ratelimit-remaining-tokens-day: 859231
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(48), resets None / None s
+[translate] 389 / 390 ms
+[69/93] gpt-oss-120b (low) | variety 2/3: game landing page -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 48
+[slop]   x-ratelimit-remaining-requests-day: 2057
+[slop]   x-ratelimit-remaining-tokens-minute: 28065
+[slop]   x-ratelimit-remaining-tokens-hour: 2998065
+[slop]   x-ratelimit-remaining-tokens-day: 859048
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(48), resets None / None s
+[translate] 880 / 880 ms
+[70/93] gpt-oss-120b (low) | variety 3/3: portfolio -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 47
+[slop]   x-ratelimit-remaining-requests-day: 2056
+[slop]   x-ratelimit-remaining-tokens-minute: 28065
+[slop]   x-ratelimit-remaining-tokens-hour: 2998065
+[slop]   x-ratelimit-remaining-tokens-day: 858867
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(47), resets None / None s
+[translate] 430 / 442 ms
+[71/93] gpt-oss-120b (low) | web ref: pricing like Stripe -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 47
+[slop]   x-ratelimit-remaining-requests-day: 2056
+[slop]   x-ratelimit-remaining-tokens-minute: 28092
+[slop]   x-ratelimit-remaining-tokens-hour: 2998092
+[slop]   x-ratelimit-remaining-tokens-day: 858587
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(47), resets None / None s
+[translate] 410 / 410 ms
+[72/93] gpt-oss-120b (low) | native ref: Apple settings -> native-ui / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 46
+[slop]   x-ratelimit-remaining-requests-day: 2055
+[slop]   x-ratelimit-remaining-tokens-minute: 28161
+[slop]   x-ratelimit-remaining-tokens-hour: 2998161
+[slop]   x-ratelimit-remaining-tokens-day: 858429
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(46), resets None / None s
+[translate] 478 / 490 ms
+[73/93] gpt-oss-120b (low) | web ref: Notion docs, from scratch -> native-ui / coding-agent / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 46
+[slop]   x-ratelimit-remaining-requests-day: 2055
+[slop]   x-ratelimit-remaining-tokens-minute: 28130
+[slop]   x-ratelimit-remaining-tokens-hour: 2998130
+[slop]   x-ratelimit-remaining-tokens-day: 858345
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(46), resets None / None s
+[translate] 301 / 306 ms
+[74/93] gpt-oss-120b (low) | game ref: Hollow Knight feel -> game-dev / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 45
+[slop]   x-ratelimit-remaining-requests-day: 2054
+[slop]   x-ratelimit-remaining-tokens-minute: 28127
+[slop]   x-ratelimit-remaining-tokens-hour: 2998127
+[slop]   x-ratelimit-remaining-tokens-day: 858176
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(45), resets None / None s
+[translate] 358 / 358 ms
+[75/93] gpt-oss-120b (low) | image ref: Wes Anderson -> image-gen / image / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 45
+[slop]   x-ratelimit-remaining-requests-day: 2054
+[slop]   x-ratelimit-remaining-tokens-minute: 28133
+[slop]   x-ratelimit-remaining-tokens-hour: 2998133
+[slop]   x-ratelimit-remaining-tokens-day: 858030
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(45), resets None / None s
+[translate] 282 / 389 ms
+[76/93] gpt-oss-120b (low) | music ref: Daft Punk -> music-gen / music / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 44
+[slop]   x-ratelimit-remaining-requests-day: 2053
+[slop]   x-ratelimit-remaining-tokens-minute: 28100
+[slop]   x-ratelimit-remaining-tokens-hour: 2998100
+[slop]   x-ratelimit-remaining-tokens-day: 858015
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(44), resets None / None s
+[translate] 377 / 377 ms
+[77/93] gpt-oss-120b (low) | German: cold email to customer -> writing / chat / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 44
+[slop]   x-ratelimit-remaining-requests-day: 2053
+[slop]   x-ratelimit-remaining-tokens-minute: 28541
+[slop]   x-ratelimit-remaining-tokens-hour: 2998541
+[slop]   x-ratelimit-remaining-tokens-day: 858079
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(44), resets None / None s
+[translate] 359 / 639 ms
+[78/93] gpt-oss-120b (low) | Russian: launch post -> writing / chat / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 43
+[slop]   x-ratelimit-remaining-requests-day: 2052
+[slop]   x-ratelimit-remaining-tokens-minute: 28550
+[slop]   x-ratelimit-remaining-tokens-hour: 2998550
+[slop]   x-ratelimit-remaining-tokens-day: 858099
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(43), resets None / None s
+[translate] 384 / 384 ms
+[79/93] gpt-oss-120b (low) | French: reply to hard email -> writing / chat / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 43
+[slop]   x-ratelimit-remaining-requests-day: 2052
+[slop]   x-ratelimit-remaining-tokens-minute: 28541
+[slop]   x-ratelimit-remaining-tokens-hour: 2998541
+[slop]   x-ratelimit-remaining-tokens-day: 858127
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(43), resets None / None s
+[translate] 343 / 359 ms
+[80/93] gpt-oss-120b (low) | feel tweak: button no oomph -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 42
+[slop]   x-ratelimit-remaining-requests-day: 2051
+[slop]   x-ratelimit-remaining-tokens-minute: 28136
+[slop]   x-ratelimit-remaining-tokens-hour: 2998136
+[slop]   x-ratelimit-remaining-tokens-day: 857697
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(42), resets None / None s
+[translate] 366 / 366 ms
+[81/93] gpt-oss-120b (low) | real bug: modal doesn't close -> coding / coding-agent / fix ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 42
+[slop]   x-ratelimit-remaining-requests-day: 2051
+[slop]   x-ratelimit-remaining-tokens-minute: 28114
+[slop]   x-ratelimit-remaining-tokens-hour: 2998114
+[slop]   x-ratelimit-remaining-tokens-day: 857555
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(42), resets None / None s
+[translate] 461 / 532 ms
+[82/93] gpt-oss-120b (low) | mixed: floaty enemy + crash -> game-dev / coding-agent / fix ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 41
+[slop]   x-ratelimit-remaining-requests-day: 2050
+[slop]   x-ratelimit-remaining-tokens-minute: 28122
+[slop]   x-ratelimit-remaining-tokens-hour: 2998122
+[slop]   x-ratelimit-remaining-tokens-day: 857445
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(41), resets None / None s
+[translate] 353 / 353 ms
+[83/93] gpt-oss-120b (low) | Tryhard: onboarding flow -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 41
+[slop]   x-ratelimit-remaining-requests-day: 2050
+[slop]   x-ratelimit-remaining-tokens-minute: 28554
+[slop]   x-ratelimit-remaining-tokens-hour: 2998554
+[slop]   x-ratelimit-remaining-tokens-day: 857831
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(41), resets None / None s
+[translate] 5634 / 5639 ms
+[84/93] gpt-oss-120b (low) | web type: ecommerce product page -> general / coding-agent / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 40
+[slop]   x-ratelimit-remaining-requests-day: 2049
+[slop]   x-ratelimit-remaining-tokens-minute: 28550
+[slop]   x-ratelimit-remaining-tokens-hour: 2998550
+[slop]   x-ratelimit-remaining-tokens-day: 857874
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(40), resets None / None s
+[translate] 350 / 351 ms
+[85/93] gpt-oss-120b (low) | web type: dashboard overload -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 40
+[slop]   x-ratelimit-remaining-requests-day: 2049
+[slop]   x-ratelimit-remaining-tokens-minute: 28176
+[slop]   x-ratelimit-remaining-tokens-hour: 2998176
+[slop]   x-ratelimit-remaining-tokens-day: 857514
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(40), resets None / None s
+[translate] 845 / 845 ms
+[86/93] gpt-oss-120b (low) | writing: follow-up nobody replied -> writing / chat / message ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 39
+[slop]   x-ratelimit-remaining-requests-day: 2048
+[slop]   x-ratelimit-remaining-tokens-minute: 28338
+[slop]   x-ratelimit-remaining-tokens-hour: 2998338
+[slop]   x-ratelimit-remaining-tokens-day: 857639
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(39), resets None / None s
+[slop] quota guard: 4 requests left this minute, 39 this hour; pausing 902 s for the hour window
+[slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 76
+[slop]   x-ratelimit-remaining-requests-day: 2072
+[slop]   x-ratelimit-remaining-tokens-minute: 28244
+[slop]   x-ratelimit-remaining-tokens-hour: 2998244
+[slop]   x-ratelimit-remaining-tokens-day: 867718
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(76), resets None / None s
+[translate] 858 / 882 ms (guard retry 2017 ms, fixed)
+[87/93] gpt-oss-120b (low) | writing: LinkedIn post hiring -> writing, native-ui / chat / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 75
+[slop]   x-ratelimit-remaining-requests-day: 2071
+[slop]   x-ratelimit-remaining-tokens-minute: 28164
+[slop]   x-ratelimit-remaining-tokens-hour: 2998164
+[slop]   x-ratelimit-remaining-tokens-day: 867511
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(75), resets None / None s
+[translate] 606 / 606 ms
+[88/93] gpt-oss-120b (low) | coding: CSV export timezone -> coding / coding-agent / fix ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 75
+[slop]   x-ratelimit-remaining-requests-day: 2071
+[slop]   x-ratelimit-remaining-tokens-minute: 28310
+[slop]   x-ratelimit-remaining-tokens-hour: 2998310
+[slop]   x-ratelimit-remaining-tokens-day: 867598
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(75), resets None / None s
+[translate] 456 / 456 ms
+[89/93] gpt-oss-120b (low) | coding: add dark mode toggle -> web-design / coding-agent / tweak ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 74
+[slop]   x-ratelimit-remaining-requests-day: 2070
+[slop]   x-ratelimit-remaining-tokens-minute: 28317
+[slop]   x-ratelimit-remaining-tokens-hour: 2998317
+[slop]   x-ratelimit-remaining-tokens-day: 867584
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(74), resets None / None s
+[translate] 3629 / 3629 ms
+[90/93] gpt-oss-120b (low) | video: product reveal -> video-gen / video / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 74
+[slop]   x-ratelimit-remaining-requests-day: 2070
+[slop]   x-ratelimit-remaining-tokens-minute: 28085
+[slop]   x-ratelimit-remaining-tokens-hour: 2998085
+[slop]   x-ratelimit-remaining-tokens-day: 867328
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(74), resets None / None s
+[translate] 536 / 614 ms
+[91/93] gpt-oss-120b (low) | image: app icon -> general / chat / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 73
+[slop]   x-ratelimit-remaining-requests-day: 2069
+[slop]   x-ratelimit-remaining-tokens-minute: 28543
+[slop]   x-ratelimit-remaining-tokens-hour: 2998543
+[slop]   x-ratelimit-remaining-tokens-day: 867660
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(73), resets None / None s
+[translate] 824 / 824 ms
+[92/93] gpt-oss-120b (low) | video: tiktok hook -> video-gen / video / build ... [slop]   x-ratelimit-remaining-requests-minute: 4
+[slop]   x-ratelimit-remaining-requests-hour: 73
+[slop]   x-ratelimit-remaining-requests-day: 2069
+[slop]   x-ratelimit-remaining-tokens-minute: 28092
+[slop]   x-ratelimit-remaining-tokens-hour: 2998092
+[slop]   x-ratelimit-remaining-tokens-day: 867180
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(4), hour left Some(73), resets None / None s
+[slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 72
+[slop]   x-ratelimit-remaining-requests-day: 2068
+[slop]   x-ratelimit-remaining-tokens-minute: 27350
+[slop]   x-ratelimit-remaining-tokens-hour: 2997222
+[slop]   x-ratelimit-remaining-tokens-day: 866438
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(72), resets None / None s
+[translate] 355 / 370 ms (guard retry 383 ms, fixed)
+[93/93] gpt-oss-120b (low) | music: game boss theme -> music-gen, game-dev / music / build ... [slop]   x-ratelimit-remaining-requests-minute: 3
+[slop]   x-ratelimit-remaining-requests-hour: 71
+[slop]   x-ratelimit-remaining-requests-day: 2067
+[slop]   x-ratelimit-remaining-tokens-minute: 27993
+[slop]   x-ratelimit-remaining-tokens-hour: 2997993
+[slop]   x-ratelimit-remaining-tokens-day: 866310
+[slop]   x-ratelimit-limit-requests-minute: 5
+[slop]   x-ratelimit-limit-requests-hour: 150
+[slop]   x-ratelimit-limit-requests-day: 2400
+[slop]   x-ratelimit-limit-tokens-minute: 30000
+[slop]   x-ratelimit-limit-tokens-hour: 1000000
+[slop]   x-ratelimit-limit-tokens-day: 1000000
+[slop] quota: minute left Some(3), hour left Some(71), resets None / None s
+[translate] 329 / 331 ms
+[slop] gpt-oss-120b (low): 92 ok, 1 errors | median chars 168 | first 385 ms, total 393 ms, with retry 412 ms (p90 1965) | guard fail first pass 7/92, after retry 1/92
+[slop] wrote clean-slate-runs/new-all.jsonl
+[slop] wrote clean-slate-runs/new-all.md
