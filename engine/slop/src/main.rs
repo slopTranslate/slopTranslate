@@ -163,6 +163,67 @@ struct Llm {
     retries: u32,
     /// reasoning_effort to send; None = omit the parameter (models without reasoning control).
     reasoning: Option<String>,
+    /// Rate-limit headers from the last response: the next request waits on them (shared free-tier quota).
+    quota: std::cell::Cell<Quota>,
+}
+
+/// What the last response said about the request quota (Cerebras `x-ratelimit-*` headers).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct Quota {
+    minute_left: Option<u64>,
+    hour_left: Option<u64>,
+    /// Seconds until the minute / hour window resets, when the provider says.
+    minute_reset_s: Option<f64>,
+    hour_reset_s: Option<f64>,
+}
+
+/// Keep at least this many requests per minute and per hour for the founder's app, which shares the key.
+const QUOTA_MINUTE_FLOOR: u64 = 2;
+const QUOTA_HOUR_FLOOR: u64 = 40;
+
+/// How long to pause before the next call, and why. Pure, so it is unit tested.
+/// Minute count below 2: wait for the minute window (its reset header, else 60 s).
+/// Hour count below 40: wait for the hour window (its reset header, else 15 min, then re-check on the next answer).
+fn quota_wait(q: &Quota) -> Option<(f64, &'static str)> {
+    if q.hour_left.map(|n| n < QUOTA_HOUR_FLOOR).unwrap_or(false) {
+        return Some((q.hour_reset_s.unwrap_or(900.0).clamp(30.0, 3600.0) + 2.0, "hour"));
+    }
+    if q.minute_left.map(|n| n < QUOTA_MINUTE_FLOOR).unwrap_or(false) {
+        return Some((q.minute_reset_s.unwrap_or(60.0).clamp(1.0, 65.0) + 1.0, "minute"));
+    }
+    None
+}
+
+/// Reset headers come as seconds ("33.1") or durations ("33s", "1m2s"); unknown shapes are ignored.
+fn parse_reset(v: &str) -> Option<f64> {
+    let v = v.trim();
+    if let Ok(x) = v.parse::<f64>() {
+        return Some(x);
+    }
+    let (mut total, mut num) = (0.0, String::new());
+    for c in v.chars() {
+        match c {
+            '0'..='9' | '.' => num.push(c),
+            'h' | 'm' | 's' => {
+                let n: f64 = num.parse().ok()?;
+                total += n * match c { 'h' => 3600.0, 'm' => 60.0, _ => 1.0 };
+                num.clear();
+            }
+            _ => return None,
+        }
+    }
+    if num.is_empty() { Some(total) } else { None }
+}
+
+fn quota_from(headers: &ureq::http::HeaderMap) -> Quota {
+    let get = |k: &str| headers.get(k).and_then(|v| v.to_str().ok()).map(str::to_string);
+    let num = |k: &str| get(k).and_then(|v| v.trim().parse::<u64>().ok());
+    Quota {
+        minute_left: num("x-ratelimit-remaining-requests-minute"),
+        hour_left: num("x-ratelimit-remaining-requests-hour"),
+        minute_reset_s: get("x-ratelimit-reset-requests-minute").and_then(|v| parse_reset(&v)),
+        hour_reset_s: get("x-ratelimit-reset-requests-hour").and_then(|v| parse_reset(&v)),
+    }
 }
 
 #[derive(Default)]
@@ -191,7 +252,7 @@ impl Llm {
                 (model, r)
             }
         };
-        Llm { agent, base: base.trim_end_matches('/').to_string(), model, key: read_key(), retries: 4, reasoning }
+        Llm { agent, base: base.trim_end_matches('/').to_string(), model, key: read_key(), retries: 4, reasoning, quota: std::cell::Cell::new(Quota::default()) }
     }
 
     fn label(&self) -> String {
@@ -227,6 +288,13 @@ impl Llm {
         // Rate limits (429) and overload (503): honor Retry-After, else back off 2, 4, 8, 16 s. Timing restarts per try.
         let mut attempt = 0u32;
         let (t0, reader) = loop {
+            if let Some((wait, window)) = quota_wait(&self.quota.get()) {
+                let q = self.quota.get();
+                eprintln!("[slop] quota guard: {} requests left this minute, {} this hour; pausing {wait:.0} s for the {window} window", q.minute_left.map(|n| n.to_string()).unwrap_or("?".into()), q.hour_left.map(|n| n.to_string()).unwrap_or("?".into()));
+                std::thread::sleep(Duration::from_secs_f64(wait));
+                // The window has moved on: forget the old counts until the next answer reports fresh ones.
+                self.quota.set(Quota::default());
+            }
             let t0 = Instant::now();
             let resp = self
                 .agent
@@ -237,6 +305,11 @@ impl Llm {
                 .send(body.as_str())
                 .map_err(|e| format!("request failed: {e}"))?;
             let status = resp.status().as_u16();
+            let q = quota_from(resp.headers());
+            if std::env::var("SLOP_QUOTA_LOG").is_ok() {
+                eprintln!("[slop] quota: minute left {:?}, hour left {:?}, resets {:?} / {:?} s", q.minute_left, q.hour_left, q.minute_reset_s, q.hour_reset_s);
+            }
+            self.quota.set(q);
             let retry_after = resp.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|v| v.trim().parse::<f64>().ok());
             let mut reader = resp.into_body().into_reader();
             if status == 200 {
@@ -348,7 +421,7 @@ struct Translated {
 }
 
 fn guard(said: &str, output: &str, req: &Value, context: &str) -> Vec<String> {
-    let inp = json!({"said": said, "output": output, "kind": req["kind"], "mode": req["mode"], "precision": req["precision"], "context": context, "target": req["target"], "asks": req["asks"]});
+    let inp = json!({"said": said, "output": output, "kind": req["kind"], "mode": req["mode"], "precision": req["precision"], "context": context, "target": req["target"], "asks": req["asks"], "plus": req["plus"]});
     let v: Value = serde_json::from_str(&slopcore::check_json(&inp.to_string())).unwrap_or(Value::Null);
     v["issues"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
 }
@@ -377,7 +450,7 @@ fn translate_guarded(client: &Llm, req: &Value, said: &str, ctx: &Value, retry: 
             {"role": "system", "content": req["system"]},
             {"role": "user", "content": req["user"]},
             {"role": "assistant", "content": a.text},
-            {"role": "user", "content": format!("Revise that prompt: {} Output only the revised prompt.", t.first_issues.join(" "))},
+            {"role": "user", "content": format!("Revise that text: {} Output only the revised text.", t.first_issues.join(" "))},
         ]);
         let b = client.stream_messages(&messages, &req["max_tokens"], |_| {})?;
         t.retry_ms = b.total_ms;
@@ -408,6 +481,12 @@ fn translate_routed(client: &Llm, input: &Value, req: &Value, said: &str, ctx: &
         c.first_issues = t.first_issues;
         c.retry_ms += t.total_ms + t.retry_ms;
         return Ok((c, "clean (guard fallback)"));
+    }
+    // Clean already is the base: if the meaning still changed after the retry, paste the local cleanup.
+    if route == "clean" && t.final_issues.iter().any(|i| i.starts_with(slopcore::guard::MEANING_ISSUE)) {
+        let mut c = t;
+        c.text = slopcore::gate::as_said_text(said);
+        return Ok((c, "clean (local fallback)"));
     }
     Ok((t, route))
 }
@@ -1040,5 +1119,51 @@ fn main() {
         Some("check") => run_check(),
         Some("score") => println!("{}", slopcore::score_json(&json!({"said": args[1..].join(" ")}).to_string())),
         _ => run_translate(parse_args(&args)),
+    }
+}
+
+#[cfg(test)]
+mod quota_tests {
+    use super::*;
+
+    fn q(m: Option<u64>, h: Option<u64>) -> Quota {
+        Quota { minute_left: m, hour_left: h, minute_reset_s: None, hour_reset_s: None }
+    }
+
+    #[test]
+    fn plenty_left_means_no_pause() {
+        assert_eq!(quota_wait(&q(Some(4), Some(140))), None);
+        assert_eq!(quota_wait(&q(Some(2), Some(40))), None);
+        // No headers (another provider): never pause.
+        assert_eq!(quota_wait(&Quota::default()), None);
+    }
+
+    #[test]
+    fn minute_below_two_waits_for_the_minute_window() {
+        assert_eq!(quota_wait(&q(Some(1), Some(120))).map(|x| x.1), Some("minute"));
+        let mut x = q(Some(0), Some(120));
+        x.minute_reset_s = Some(12.5);
+        assert_eq!(quota_wait(&x), Some((13.5, "minute")));
+        // Default when the provider gives no reset: a full minute.
+        assert_eq!(quota_wait(&q(Some(1), None)).map(|x| x.0), Some(61.0));
+    }
+
+    #[test]
+    fn hour_below_forty_waits_for_the_hour_window_first() {
+        let mut x = q(Some(0), Some(39));
+        x.hour_reset_s = Some(600.0);
+        assert_eq!(quota_wait(&x), Some((602.0, "hour")));
+        assert_eq!(quota_wait(&q(Some(4), Some(10))).map(|x| x.0), Some(902.0));
+        // Bounded: never more than an hour.
+        x.hour_reset_s = Some(99_999.0);
+        assert_eq!(quota_wait(&x).map(|x| x.0), Some(3602.0));
+    }
+
+    #[test]
+    fn reset_headers_parse_as_seconds_or_durations() {
+        assert_eq!(parse_reset("33.1"), Some(33.1));
+        assert_eq!(parse_reset("1m2s"), Some(62.0));
+        assert_eq!(parse_reset("45s"), Some(45.0));
+        assert_eq!(parse_reset("soon"), None);
     }
 }

@@ -11,8 +11,8 @@
 {"note": "continue", "app": "claude", "said": "continue", "route": "as_said"}
 {"note": "lock in", "app": "claude", "said": "lock it in", "route": "as_said"}
 {"note": "sounds good ship it", "app": "slack", "said": "sounds good, ship it", "route": "as_said"}
-{"note": "spanish yes", "app": "chatgpt", "said": "sí, dale", "route": "as_said"}
-{"note": "russian go", "app": "claude", "said": "да, давай", "route": "as_said"}
+{"note": "spanish yes", "app": "chatgpt", "said": "s\u00ed, dale", "route": "as_said"}
+{"note": "russian go", "app": "claude", "said": "\u0434\u0430, \u0434\u0430\u0432\u0430\u0439", "route": "as_said"}
 {"note": "german weiter", "app": "cursor", "said": "ja, mach weiter", "route": "as_said"}
 {"note": "uzbek ok", "app": "slack", "said": "mayli, rahmat", "route": "as_said"}
 {"note": "nope", "app": "terminal", "said": "nope", "route": "as_said"}
@@ -29,25 +29,25 @@
 {"note": "meant", "app": "claude", "said": "I meant the mobile one", "route": "clean"}
 {"note": "answer with yes", "app": "claude", "said": "yeah, it's the staging database, not prod", "route": "clean"}
 {"note": "because", "app": "claude", "said": "because the API key lives in the env file", "route": "clean"}
-{"note": "slack fact", "app": "slack", "said": "uh the deploy went out at three and everyone has the new build", "route": "clean"}
+{"note": "slack fact", "app": "slack", "said": "uh the deploy went out at three and everyone has the new build", "route": "translate", "route_v1": "clean", "clean_slate": "messages always format"}
 {"note": "chatgpt context", "app": "chatgpt", "said": "I'm a teacher and my students are twelve", "route": "clean"}
 {"note": "terminal answer", "app": "terminal", "said": "it was the second migration", "route": "clean"}
 {"note": "statement only", "app": "cursor", "said": "this is the onboarding flow for new users", "route": "clean"}
-{"note": "conservative: pack trigger (webhook) keeps translate", "app": "claude", "said": "um so the data comes from the Stripe webhook", "route": "translate"}
+{"note": "conservative: pack trigger (webhook) keeps translate", "app": "claude", "said": "um so the data comes from the Stripe webhook", "route": "clean", "route_v1": "translate", "clean_slate": "a fact is talk"}
 {"note": "make it pop", "app": "cursor", "said": "make it pop", "route": "translate"}
 {"note": "it's broken", "app": "claude", "said": "it's broken again", "route": "translate"}
-{"note": "why slow", "app": "claude", "said": "why is this slow", "route": "translate"}
-{"note": "misaligned", "app": "cursor", "said": "two buttons are misaligned", "route": "translate"}
+{"note": "why slow", "app": "claude", "said": "why is this slow", "route": "clean", "route_v1": "translate", "clean_slate": "a question stays a question"}
+{"note": "misaligned", "app": "cursor", "said": "two buttons are misaligned", "route": "clean", "route_v1": "translate", "clean_slate": "no pack scores high enough on two words, so it is talk (the cleaned words are the same)"}
 {"note": "choice plus ask", "app": "cursor", "said": "option B but make it darker", "route": "translate"}
 {"note": "yes plus ask", "app": "claude", "said": "yes and also fix the header", "route": "translate"}
 {"note": "floaty", "app": "cursor", "said": "the jump feels floaty", "route": "translate"}
-{"note": "so slow", "app": "terminal", "said": "this is so slow", "route": "translate"}
+{"note": "so slow", "app": "terminal", "said": "this is so slow", "route": "clean", "route_v1": "translate", "clean_slate": "a complaint with no field words is talk"}
 {"note": "modal", "app": "cursor", "said": "the modal doesn't close", "route": "translate"}
-{"note": "follow-up footer", "app": "claude", "said": "and the footer", "route": "translate"}
-{"note": "bigger", "app": "cursor", "said": "bigger", "route": "translate"}
+{"note": "follow-up footer", "app": "claude", "said": "and the footer", "route": "as_said", "route_v1": "translate", "clean_slate": "a two-word follow-up pastes as said"}
+{"note": "bigger", "app": "cursor", "said": "bigger", "route": "as_said", "route_v1": "translate", "clean_slate": "one word pastes as said"}
 {"note": "dark mode", "app": "cursor", "said": "dark mode", "route": "translate"}
 {"note": "refactor", "app": "claude", "said": "refactor", "route": "translate"}
-{"note": "statement with want", "app": "claude", "said": "the user wants to export as CSV", "route": "translate"}
-{"note": "russian ask", "app": "claude", "said": "сделай кнопку больше", "route": "translate"}
+{"note": "statement with want", "app": "claude", "said": "the user wants to export as CSV", "route": "clean", "route_v1": "translate", "clean_slate": "a statement is talk"}
+{"note": "russian ask", "app": "claude", "said": "\u0441\u0434\u0435\u043b\u0430\u0439 \u043a\u043d\u043e\u043f\u043a\u0443 \u0431\u043e\u043b\u044c\u0448\u0435", "route": "translate"}
 {"note": "two then wish", "app": "claude", "said": "two, and I want the tests to run first", "route": "translate"}
 {"note": "not working", "app": "slack", "said": "the login is not working on safari", "route": "translate"}

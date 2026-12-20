@@ -1,12 +1,13 @@
-//! Route gate: does this press need a translation at all? Pure, rule based, a few microseconds.
+//! Route gate: what does this press need? Pure, rule based, a few microseconds.
 //!
-//! - `as_said`: nothing to translate and nothing to fix ("1, 2, 3", "yes", "option B", "test test", a lone name
-//!   or link). No model call; the app pastes `as_said_text`.
-//! - `clean`: no ask, but a real sentence (a fact, an answer to the agent's question). Literal mode: grammar only.
-//! - `translate`: everything else, as before.
+//! - `as_said`: nothing to clean ("1, 2, 3", "yes", "option B", "test test", a lone name or link). No model call;
+//!   the app pastes `as_said_text`.
+//! - `clean`: talk, not a request: questions, status checks, opinions, approvals with reasons, facts. The base:
+//!   the user's own words, cleaned. Most real presses land here.
+//! - `translate`: a real request (make, fix, change, build), or a problem stated in a pack's field. Still the
+//!   user's words first; the expert line is added only when a pack has words for it.
 //!
-//! Conservative on purpose: a missed ask is worse than a missed downgrade. Any question form, wish, request
-//! verb, problem or feel word, comparative, other-language speech or domain trigger keeps the press on translate.
+//! Both clean and translate start from the same cleaned words, so a wrong call costs at most one optional line.
 
 use crate::intent;
 use crate::router::contains_word;
@@ -144,15 +145,6 @@ const OPENERS: &[&str] = &[
     "during", "when i", "once", "every", "each", "some", "most", "fine",
 ];
 
-/// Statement verbs: a sentence with one of these and no ask reads as a fact.
-const STATEMENT_VERBS: &[&str] = &[
-    "is", "are", "was", "were", "been", "being", "am", "'s", "'re", "has", "have", "had", "meant", "mean", "means", "using", "uses", "used",
-    "runs", "ran", "lives", "deployed", "hosted", "called", "named", "set to", "comes from", "happens", "happened", "logged",
-];
-
-/// Openers that continue the previous request.
-const FOLLOW_MARKERS: &[&str] = &["and", "also", "now", "then", "but", "plus", "same", "even", "what about", "how about", "again", "and also"];
-
 // ---------- helpers ----------
 
 fn norm(t: &str) -> String {
@@ -169,28 +161,6 @@ fn tokens(t: &str) -> Vec<String> {
 
 fn hit(t: &str, words: &'static [&'static str]) -> Option<&'static str> {
     words.iter().copied().find(|w| contains_word(t, w))
-}
-
-/// Words before a verb form that make it a noun ("the deploy", "the new build", "our plan").
-const DETERMINERS: &[&str] = &[
-    "the", "a", "an", "new", "my", "our", "your", "this", "that", "their", "his", "her", "its", "last", "first", "latest", "next", "old",
-];
-
-/// A request verb used as a verb: skips occurrences right after a determiner.
-fn verb_hit(l: &str) -> Option<&'static str> {
-    let toks: Vec<&str> = l.split(|c: char| !c.is_alphanumeric() && c != '\'' && c != '-').filter(|w| !w.is_empty()).collect();
-    for v in VERBS {
-        let vw: Vec<&str> = v.split(' ').collect();
-        for i in 0..toks.len() {
-            if i + vw.len() <= toks.len() && (0..vw.len()).all(|k| toks[i + k] == vw[k]) {
-                let after_det = i > 0 && DETERMINERS.contains(&toks[i - 1]);
-                if !after_det {
-                    return Some(v);
-                }
-            }
-        }
-    }
-    None
 }
 
 fn is_number(tok: &str) -> bool {
@@ -290,31 +260,6 @@ fn intent_word(t: &str) -> bool {
     intent::ask_word(t)
 }
 
-/// "-er" comparatives that ask for a change ("bigger", "darker"), with the usual nouns excluded.
-fn comparative(t: &str) -> Option<String> {
-    for w in t.split(|c: char| !c.is_alphanumeric() && c != '\'') {
-        if w.len() > 4 && (w.ends_with("ier") || w.ends_with("er")) && !NOT_COMPARATIVE.contains(&w) {
-            return Some(w.to_string());
-        }
-    }
-    None
-}
-
-const NOT_COMPARATIVE: &[&str] = &[
-    "never", "other", "player", "players", "under", "over", "after", "header", "footer", "user", "users", "server", "water", "paper",
-    "number", "border", "corner", "center", "layer", "folder", "render", "filter", "slider", "trigger", "whether", "either", "together",
-    "answer", "computer", "order", "power", "remember", "summer", "winter", "poster", "cover", "character", "monster", "finger", "spider",
-    "timer", "banner", "letter", "ever", "however", "whatever", "docker", "browser", "router", "parser", "worker", "manager", "provider",
-    "container", "wrapper", "handler", "listener", "controller", "helper", "member", "customer", "developer", "designer", "builder",
-    "another", "neither", "rather", "earlier", "later", "matter", "minister", "december", "november", "october", "september", "number",
-    "frontier", "premier", "cashier", "barrier", "carrier", "courier", "soldier", "engineer", "career", "pioneer", "partner", "owner",
-    "printer", "speaker", "sticker", "drawer", "tracker", "scanner", "counter", "pointer", "cursor", "buffer", "linter", "bundler",
-    "compiler", "debugger", "installer", "uploader", "loader", "spinner", "toaster", "fetcher", "scheduler", "dispatcher", "logger",
-    "tower", "flower", "silver", "river", "dinner", "butter", "mother", "father", "brother", "sister", "daughter", "teacher", "officer",
-    "whenever", "wherever", "forever", "offer", "super", "proper", "upper", "inner", "outer", "lower", "former", "latter", "chapter",
-    "quarter", "register", "master", "poker", "joker", "hacker", "gamer", "streamer", "viewer", "reader", "writer", "leader", "sender",
-];
-
 /// The cleanup for an as-said paste: leading fillers out, spoken number lists as digits, first letter up (not for
 /// links or identifiers), no stop added. Mirrors the app's `TextCleanup.clean` closely enough to be the same paste.
 pub fn as_said_text(t: &str) -> String {
@@ -383,79 +328,120 @@ fn gate(route: Route, reason: impl Into<String>, asks: bool, t: &str) -> Gate {
     Gate { route, reason: reason.into(), text, asks }
 }
 
-/// The route for one press. `top_score` is the router's best domain score (pack triggers).
+/// Words that open a clause without changing what it is ("okay so", "and maybe", "honestly").
+const LEADS: &[&str] = &[
+    "okay", "ok", "so", "and", "but", "also", "yeah", "yes", "uh", "um", "uhm", "er", "like", "maybe", "then", "now", "just", "hey",
+    "yo", "alright", "well", "oh", "honestly", "basically", "actually", "bro", "brother", "dude", "chat", "guys", "right", "hmm", "look",
+    "listen", "lastly", "finally", "plus", "anyway", "and also", "i think", "i guess", "real quick", "quickly", "first", "next", "please",
+];
+
+/// Verbs that look imperative but usually open a question or a statement ("do you", "see, the thing is").
+const NOT_IMPERATIVE: &[&str] = &["do", "be", "see", "think", "read", "learn", "watch", "act", "answer", "ask", "catch", "handle", "support", "let", "get", "list", "space", "empty", "fill", "pad", "call", "record"];
+
+/// Wishes that make a request wherever they sit in a clause ("the final thing we want is...").
+const STRONG_WISHES: &[&str] = &[
+    "i want", "i wanna", "we want", "we wanna", "i'd like", "i would like", "we'd like", "i need you", "we need to", "i need to", "i need a",
+    "i need the", "you need to", "can you", "could you", "would you", "will you", "can we", "could we", "let's", "let us", "i want you to",
+    "make sure", "we have to", "you have to", "we gotta", "you gotta", "we should", "you should", "i'd love", "would be nice", "would be great",
+];
+
+/// Clauses of a press: split at sentence ends, semicolons and commas.
+fn clauses(l: &str) -> Vec<String> {
+    let l = l.replace(" but ", ", ").replace(" and then ", ", ").replace(" and ", ", ").replace(" so ", ", ");
+    l.split(|c: char| matches!(c, '.' | '!' | '?' | ';' | ',' | '\n')).map(|c| c.trim().to_string()).filter(|c| !c.is_empty()).collect()
+}
+
+/// A clause stripped of the words that only lead into it.
+fn strip_leads(c: &str) -> String {
+    let mut c = c.trim().to_string();
+    loop {
+        let before = c.clone();
+        for l in LEADS {
+            if c == *l {
+                c.clear();
+            } else if let Some(r) = c.strip_prefix(&format!("{l} ")) {
+                c = r.trim().to_string();
+            }
+        }
+        if c == before {
+            return c;
+        }
+    }
+}
+
+/// The request in a press, if there is one: an imperative clause ("make it pop", "don't touch the footer") or a wish.
+pub fn request_hit(l: &str) -> Option<String> {
+    for raw in clauses(l) {
+        let c = strip_leads(&raw);
+        if c.is_empty() {
+            continue;
+        }
+        let first = c.split_whitespace().next().unwrap_or("");
+        let second = c.split_whitespace().nth(1).unwrap_or("");
+        if matches!(first, "don't" | "dont" | "never") && !second.is_empty() && !matches!(second, "know" | "think" | "worry" | "mind") && !matches!(second, "you" | "we" | "i" | "they" | "it") {
+            return Some(format!("don't {second}"));
+        }
+        if let Some(v) = VERBS.iter().find(|v| c == **v || c.starts_with(&format!("{v} "))) {
+            let subject_next = matches!(second, "you" | "we" | "i" | "they" | "it's" | "that's");
+            if !NOT_IMPERATIVE.contains(v) && !subject_next {
+                return Some(format!("verb \"{v}\""));
+            }
+        }
+        if let Some(w) = STRONG_WISHES.iter().find(|w| contains_word(&c, w)) {
+            return Some(format!("wish \"{w}\""));
+        }
+    }
+    None
+}
+
+/// The route for one press. `top_score` is the router's best domain score (pack triggers, what was said only).
 pub fn route(transcript: &str, top_score: f32) -> Gate {
     let raw = transcript.trim();
     let l = norm(raw);
     let toks = tokens(&l);
     if toks.is_empty() {
-        return gate(Route::Translate, "empty", false, raw);
+        return gate(Route::Clean, "empty", false, raw);
     }
     // 1. A whole reply: approvals, picks, numbers, mic checks ("1, 2, 3", "option B", "yes do it", "test test").
-    //    Only when nothing else is in it; a question mark still goes through ("can you hear me?" is a mic check).
     if toks.len() <= 8 && all_replies(&toks) {
         return gate(Route::AsSaid, "reply", false, raw);
     }
-    // 2. Explicit asks: question form, wishes, request verbs, problem and feel words, comparatives.
+    // 2. A request: an imperative clause or a wish, anywhere in the press.
+    if let Some(r) = request_hit(&l) {
+        return gate(Route::Translate, format!("request: {r}"), true, raw);
+    }
     let c = intent::core_text(raw);
-    if l.contains('?') {
-        return gate(Route::Translate, "ask: question mark", true, raw);
+    // 3. A bug report: something is broken and no clause asks the agent a question ("is it broken?", "why does").
+    //    A hedge like "I think it's the cookie maybe?" is still a report.
+    if let Some(w) = intent::broken_hit(&l) {
+        if !clauses(&l).iter().any(|cl| intent::is_question_start(&intent::core_text(&strip_leads(cl)))) {
+            return gate(Route::Translate, format!("bug report \"{w}\""), true, raw);
+        }
     }
-    if intent::is_question_start(&c) {
-        return gate(Route::Translate, "ask: question", true, raw);
+    // 4. Talk: a question stays the user's question, cleaned.
+    if l.contains('?') || intent::is_question_start(&c) {
+        return gate(Route::Clean, "question", false, raw);
     }
-    if let Some(w) = hit(&l, WISHES) {
-        return gate(Route::Translate, format!("ask: wish \"{w}\""), true, raw);
-    }
-    if let Some(w) = verb_hit(&l) {
-        // "the second one" or "Postgres" never hit; "make it pop" does.
-        return gate(Route::Translate, format!("ask: verb \"{w}\""), true, raw);
-    }
-    if let Some(w) = intent::ask_hit(&l) {
-        return gate(Route::Translate, format!("ask: \"{w}\""), true, raw);
-    }
-    // "the staging one, not prod" is a clarification, not a complaint.
-    let l_np = l.replace(", not ", ", ");
-    if let Some(w) = hit(&l_np, PROBLEM) {
-        return gate(Route::Translate, format!("ask: \"{w}\""), true, raw);
-    }
-    if let Some(w) = inflected_problem(&toks) {
-        return gate(Route::Translate, format!("ask: \"{w}\" (inflected)"), true, raw);
-    }
-    if let Some(w) = comparative(&l) {
-        return gate(Route::Translate, format!("ask: comparative \"{w}\""), true, raw);
-    }
-    if toks.iter().any(|t| t.len() > 4 && (t.ends_with("ize") || t.ends_with("ify"))) {
-        return gate(Route::Translate, "ask: -ize/-ify verb", true, raw);
-    }
-    // 3. Caution: other languages (the ask lists are English), long speech, pack trigger hits.
+    // 4. Other languages: the request lists are English, so allow the optional line (it needs a vocabulary match).
     if crate::refs::spoken_language(raw).is_some() {
-        // The ask lists are English: assume an ask.
         return gate(Route::Translate, "other language", true, raw);
     }
-    if toks.len() > 30 {
-        return gate(Route::Translate, "long", true, raw);
-    }
-    // A follow-up opener ("and the footer", "now the mobile one") carries the previous ask.
-    if let Some(m) = FOLLOW_MARKERS.iter().find(|m| l == **m || l.starts_with(&format!("{m} ")) || l.starts_with(&format!("{m},"))) {
-        return gate(Route::Translate, format!("ask: follow-up \"{m}\""), true, raw);
-    }
-    // 4. A lone name, link, number, version or identifier.
+    // 5. A lone name, link, number, version or identifier.
     let raw_toks: Vec<&str> = raw.split_whitespace().collect();
     if lone_item(&toks, &raw_toks) {
         return gate(Route::AsSaid, "lone item", false, raw);
     }
-    if top_score >= crate::router::TOP_THRESHOLD {
-        return gate(Route::Translate, format!("domain words ({top_score:.1})"), true, raw);
+    // 6. A problem or feel stated in a pack's field ("the jump feels floaty", "login keeps looping").
+    let problem = intent::ask_hit(&l).map(String::from).or_else(|| hit(&l.replace(", not ", ", "), PROBLEM).map(String::from)).or_else(|| inflected_problem(&toks));
+    if let Some(w) = problem {
+        if top_score >= crate::router::TOP_THRESHOLD && toks.len() <= 40 {
+            return gate(Route::Translate, format!("problem \"{w}\" in a pack's field ({top_score:.1})"), true, raw);
+        }
     }
-    // 5. A statement: opens like one, or has a statement verb, and is a real sentence.
     let opener = OPENERS.iter().any(|o| c == *o || c.starts_with(&format!("{o} ")) || c.starts_with(&format!("{o},")));
-    let stative = STATEMENT_VERBS.iter().any(|v| contains_word(&l, v)) || l.contains("'s ") || l.contains("'re ") || l.contains("'m ");
-    if toks.len() >= 3 && (opener || stative) {
-        return gate(Route::Clean, if opener { "statement" } else { "statement verb" }, false, raw);
-    }
     if toks.len() <= 3 && opener {
         return gate(Route::AsSaid, "short answer", false, raw);
     }
-    gate(Route::Translate, "no statement shape", false, raw)
+    // 7. Everything else is talk: statements, opinions, status, facts.
+    gate(Route::Clean, "talk", false, raw)
 }
