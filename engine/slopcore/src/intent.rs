@@ -275,6 +275,28 @@ pub fn ask_word(tok: &str) -> bool {
     ASK_LISTS.iter().any(|l| l.contains(&tok))
 }
 
+/// A polite request anywhere in the press: a sentence that opens with "can you" / "could you" + an action
+/// ("can can you make it bouncy?", "... Can you do that?"), or a wish ("I want a website that..."). These ask for
+/// work, so they get the plus line; "can you explain / tell me / hear me" stay questions.
+fn polite_ask(c: &str) -> bool {
+    const ASKS: &[&str] = &["can you", "could you", "would you", "will you", "can we", "could we"];
+    const NOT_WORK: &[&str] = &["explain", "tell", "hear", "see", "remember", "help me understand", "check if", "confirm"];
+    const WISHES: &[&str] = &["i want", "i wanna", "we want", "i'd like", "i would like", "we'd like", "i need you to", "i want you to"];
+    if WISHES.iter().any(|w| contains_word(c, w)) {
+        return true;
+    }
+    c.split(|ch: char| matches!(ch, '.' | '!' | '?' | ';' | '\n')).any(|sentence| {
+        let mut t = core_text(sentence);
+        // A stutter ("can can you") is one ask.
+        while let Some(r) = t.strip_prefix("can can ") {
+            t = format!("can {r}");
+        }
+        ASKS.iter().any(|a| {
+            t.strip_prefix(&format!("{a} ")).is_some_and(|rest| !NOT_WORK.iter().any(|n| rest.starts_with(n)))
+        })
+    })
+}
+
 /// Rule-based kind. Returns (kind, confident). Not confident means "create by default".
 pub fn detect_kind(t: &str, ctx: &Context, domains: &[String], target: &str) -> (ReqKind, bool) {
     let c = core_text(t);
@@ -289,7 +311,8 @@ pub fn detect_kind(t: &str, ctx: &Context, domains: &[String], target: &str) -> 
         return (ReqKind::Agent, true);
     }
     let asks = c.trim_end().ends_with('?') || starts_any(&c, QUESTION_STARTS) || any_word(&c, &["what do you think", "is it possible", "any idea why", "why is", "why does", "why do"]);
-    let imperative = starts_any(&c, &["can you", "could you", "would you", "will you", "please", "make", "fix", "add", "change"]) && !any_word(&c, &["explain", "tell me why", "tell me how"]);
+    let imperative = (starts_any(&c, &["can you", "could you", "would you", "will you", "please", "make", "fix", "add", "change"]) || polite_ask(&c))
+        && !any_word(&c, &["explain", "tell me why", "tell me how"]);
     if asks && !imperative {
         return (ReqKind::Question, true);
     }

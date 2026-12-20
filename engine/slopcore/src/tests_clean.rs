@@ -401,3 +401,27 @@ fn root_cause_clause_does_not_echo_fix_it() {
     let c = press("the modal doesn't close when you click outside anymore, it used to work", "terminal", "sharpen").check.unwrap_or_default();
     assert!(c.starts_with("Find the root cause and fix it, then "), "{c}");
 }
+
+/// Real presses (2026-12-20): a polite ask ("can you ...", "I want ... Can you do that?") is a request, not a
+/// question, so it isn't stuck at cleaned words; real questions stay questions.
+#[test]
+fn polite_asks_are_requests_and_questions_stay_questions() {
+    for t in [
+        "Hey, um, yeah. Can can you make it more bouncy the object?",
+        "Okay, fabulous. Here's what I want, right? I want a website to looking really clean, slick, wonderful. Can you do that?",
+        "could you make the header sticky?",
+    ] {
+        let b = press(t, "terminal", "sharpen");
+        assert_ne!(b.kind, ReqKind::Question, "{t}");
+    }
+    for t in [
+        "Is the latest version kind of rerunning?",
+        "Or is the message not being sent to AI?",
+        "Is it just me or when I am sending commands, it's like not really doing anything, only maybe improving grammar a bit, or is that how it's supposed to be because my prompting is kind of good?",
+        "can you explain why the build is slow?",
+        "can you hear me?",
+    ] {
+        let b = press(t, "terminal", "sharpen");
+        assert_ne!(b.plus, Plus::Line, "{t}");
+    }
+}

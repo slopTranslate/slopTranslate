@@ -2,7 +2,7 @@
 id: web-design
 kind: domain
 name: Web, UI and motion design
-triggers: [hero, "ai slop", "looks like ai", "look like ai", "wow factor", landing page, landing, homepage, website, navbar, navigation bar, header, footer, section, button, buttons, card, cards, modal, layout, spacing, padding, font, fonts, typography, colors, palette, gradient, animation, animations, animate, transition, transitions, hover, scroll, scrolling, parallax, responsive, mobile, phone, premium, cheap, sleek, modern, aesthetic, ui, ux, web, webpage, html, css!, tailwind!, shadcn!, framer!, framer-motion!, gsap!, lenis!, "dark mode", "looks cheap", "looks ugly", "looks bad", "looks off", "make it pop", "pricing page", "landing page", "too plain", "looks boring", "like linear", "like stripe", "like apple", "feels janky"]
+triggers: [hero, "ai slop", "looks like ai", "look like ai", "wow factor", landing page, landing, homepage, website!, navbar, navigation bar, header, footer, section, button, buttons, card, cards, modal, layout, spacing, padding, font, fonts, typography, colors, palette, gradient, animation, animations, animate, transition, transitions, hover, scroll, scrolling, parallax, responsive, mobile, phone, premium, cheap, sleek, slick, bouncy!, springy!, modern, aesthetic, ui, ux, web, webpage!, html, css!, tailwind!, shadcn!, framer!, framer-motion!, gsap!, lenis!, "dark mode", "looks cheap", "looks ugly", "looks bad", "looks off", "make it pop", "pricing page", "landing page", "too plain", "looks boring", "like linear", "like stripe", "like apple", "feels janky"]
 apps: [figma.com, com.figma.desktop, framer.com, webflow.com]
 ---
 # Web, UI and motion design
