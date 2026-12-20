@@ -18,7 +18,7 @@ apps: [com.roblox.robloxstudio]
 - "obby feels unfair" -> checkpoints that save, clear kill parts, forgiving jumps
 - "shop button doesn't work" -> the purchase completes and shows feedback, with a clear message when it fails
 - "UI looks bad" / "gui is ugly" -> scales on every screen size, readable text, consistent style
-- "make it feel like a real game" / "make it polished" -> sound on every action, feedback on every click, smooth transitions, a clear goal on screen
+- "make it polished" / "feels unfinished" -> sound on every action, feedback on every click, smooth transitions, a clear goal on screen
 - "map looks empty" / "map looks bad" -> lighting and atmosphere, landmarks, paths that guide the player
 
 ## Prompt skeleton
