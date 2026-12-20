@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-motion="x">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,7 +14,10 @@
 <meta property="og:image" content="https://sloptranslate.com/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="vendor/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="x.css">
+<script>document.documentElement.classList.add("js");if(matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("rm")</script>
 </head>
 <body>
 
@@ -34,7 +37,7 @@
 
 <main id="top">
 
-<div class="wrap hero">
+<div class="wrap hero x-static">
   <h1>You write the slop. <span>We do the rest.</span></h1>
   <p class="lede">Hold <b>Fn</b> and say what you want, however it comes out. Let go, and an expert prompt is pasted into the app you're in: Claude Code, Cursor, ChatGPT, Midjourney, Suno, anything with a text box.</p>
   <div class="ctas">
@@ -49,23 +52,14 @@
   </div>
   <p class="fine">Free and MIT licensed. macOS 26 on Apple silicon. You bring an AI key.</p>
 
-  <div class="stage" id="stage" aria-label="Demo: a sloppy spoken request turning into an expert prompt">
-    <div class="stage-head"><span id="stage-where">Cursor</span><span>real eval output</span></div>
-    <div class="pill" id="pill">
-      <div class="pill-top">
-        <span class="score" id="score">-0 slop</span>
-        <span class="wave flat" id="wave" aria-hidden="true"></span>
-        <span class="app" id="mode">Cracked</span>
-      </div>
-      <div class="pill-body" id="pill-body">
-        <div class="out" id="out" aria-live="off"></div>
-        <div class="said" id="said"></div>
-      </div>
-    </div>
-    <p class="stage-cap" id="cap">&nbsp;</p>
-    <div class="dots" id="dots" role="tablist" aria-label="Pick an example"></div>
-  </div>
+    <figure class="x-fallback">
+    <p class="ctx">Cursor &middot; eval case 1</p>
+    <p class="said-line">&ldquo;<s>ok so</s> the hero section looks <s>kinda</s> cheap <s>honestly, like,</s> make it feel more premium, more like linear <s>or something</s>, and the buttons are <s>kind of</s> all over the place&rdquo;</p>
+    <p class="res">Redesign the hero section to feel premium and in the spirit of Linear, using restraint, generous whitespace, considered typography, and a single accent color. Align the buttons into a clear hierarchy with one primary and one secondary style, shared size, and grid‑aligned placement. Keep the existing content and functionality unchanged. Check it in the browser at phone and desktop width before you call it done.</p>
+    <p class="src">gpt-oss-120b &middot; 797 ms</p>
+  </figure>
 </div>
+<section class="story" id="story" aria-label="Story: a sloppy spoken request becomes an expert prompt, lands in the app, and the app's result transforms"></section>
 
 <section id="how">
   <div class="wrap">
@@ -334,6 +328,6 @@
   </div>
 </footer>
 
-<script src="demo.js" defer></script>
+<script src="x.js" defer></script>
 </body>
 </html>

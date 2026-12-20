@@ -140,7 +140,7 @@
       '<div class="cheap"><div class="nav-c"><b data-k="n">TaskFlow</b><span data-k="l"><u>Home</u><u>Features</u><u>Pricing</u><u>Contact</u></span></div>' +
       '<div data-k="h" class="h-c">The smarter way to manage projects</div><span data-k="s" class="s-c">Plan, track and ship your work with your whole team in one place.</span>' +
       '<div><span data-k="b1" class="b-c b1c">Get started</span><span data-k="b2" class="b-c b2c">Learn more</span></div><span data-k="i" class="i-c">screenshot.png</span></div>' +
-      '<div class="wash"></div><div class="glow"></div>' +
+      '<div class="washf"><div class="wash"></div></div><div class="glow"></div>' +
       '<div class="prem"><div class="nav-p"><b data-k="n">TaskFlow</b><span data-k="l"><a>Features</a><a>Pricing</a><a>Contact</a></span></div>' +
       '<div data-k="h" class="h-p">The smarter way to manage projects</div><span data-k="s" class="s-p">Plan, track and ship your work with your whole team in one place.</span>' +
       '<div class="btns"><span data-k="b1" class="b-p b1p"><em>Get started</em><i class="acc"><em>Get started</em></i></span><span data-k="b2" class="b-p b2p">Learn more</span></div>' +
@@ -278,7 +278,7 @@
     var W = xs.clientWidth, H = xs.clientHeight, ph = W < 700; G.W = W; G.H = H; G.ph = ph; G.o = xs.getBoundingClientRect();
     // window rects, one shape per app so the morph between apps reads
     var top = ph ? 100 : 98, F = ph ? [[1, 1], [1, .9], [1, .95], [1, .88], [1, .97]] : [[1, 1], [.94, .92], [.84, .97], [.9, .88], [.72, .95]];
-    var ww = ph ? W - 20 : Math.min(1180, W - 120), wh = ph ? Math.round(H * 0.5) : Math.min(720, H - top - 26);
+    var ww = ph ? W - 20 : Math.min(1180, W - 120), wh = ph ? Math.round(Math.min(H - top - 190, H * 0.64)) : Math.min(720, H - top - 26);
     G.win = F.map(function (f) { var w = Math.round(ww * f[0]), h = Math.round(wh * f[1]); return { x: Math.round((W - w) / 2), y: top, w: w, h: h }; });
     panes.forEach(function (p, i) { var r = G.win[i]; p.style.left = r.x + "px"; p.style.top = (r.y + 36) + "px"; p.style.width = r.w + "px"; p.style.height = (r.h - 36) + "px"; });
     fshadow.style.width = G.win[0].w + "px"; fshadow.style.height = G.win[0].h + "px";
@@ -483,7 +483,7 @@
 
   // ---------- scene 1 payoff: the cheap hero re-sets itself, element by element
   var P0 = Q(".msg.user", panes[0]), PT = Q(".think", panes[0]), PTg = Q(".think .gl", panes[0]), PA = Q(".msg.ai", panes[0]),
-    wash = Q(".wash", panes[0]), prem = Q(".prem", panes[0]), gridov = Q(".gridov", panes[0]), shim = Q(".shim", panes[0]), glow = Q(".glow", panes[0]), acc = Q(".acc", panes[0]);
+    wash = Q(".wash", panes[0]), washf = Q(".washf", panes[0]), prem = Q(".prem", panes[0]), gridov = Q(".gridov", panes[0]), shim = Q(".shim", panes[0]), glow = Q(".glow", panes[0]), acc = Q(".acc", panes[0]);
   var KT = { n: [.04, .3], l: [.06, .3], h: [.08, .34], s: [.16, .3], b1: [.34, .3], b2: [.38, .3], i: [.48, .32] };
   function payoff(t, L) {
     var send = seg(t, L.res, 0.25); op(P0, send); tf(P0, 0, 10 * (1 - send));
@@ -491,7 +491,9 @@
     op(PA, seg(t, L.res + 1.0, .25));
     op(shim, th * 0.9); tf(shim, -0.6 * 900 + 1800 * frac((t - L.res) * 0.9), 0);
     var q = (t - (L.res + 1.0)) / 2.6;
-    S(wash, "clipPath", "circle(" + (150 * E.io(seg(q, 0, .42))).toFixed(1) + "% at 0% 50%)");
+    var wq = E.io(seg(q, 0, .42)); S(wash, "clipPath", "circle(" + (150 * wq).toFixed(1) + "% at 0% 50%)");
+    // feathered leading edge: the clipped disc is blurred by its wrapper while it travels, sharp once it covers
+    var wf = wq > 0 && wq < 1 ? 46 * (1 - seg(wq, .7, .3)) : 0; S(washf, "filter", wf > 0.5 ? "blur(" + wf.toFixed(1) + "px)" : "none");
     op(prem, q > 0 ? 1 : 0);
     G.k.forEach(function (o) {
       var tm = KT[o.k], e = seg(q, tm[0], tm[1]), btn = o.k[0] === "b", ee = btn ? E.back(e) : E.io(e), C = o.C, P = o.P;
@@ -603,18 +605,22 @@
         if (!en.isIntersecting) return; io.unobserve(en.target);
         var it = en.target.__x, n = it.el; n.style.opacity = "";
         if (RM) { n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, fill: "backwards" }); return; }
-        if (it.kind === "h") QA(".wd", n).forEach(function (w, i) { w.animate([{ opacity: 0, transform: "translateY(.45em)", filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: 650, delay: i * 35, easing: EZ, fill: "backwards" }); });
-        else if (it.kind === "f") n.animate([{ opacity: 0, transform: "translateY(14px)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: 700, delay: 120, easing: EZ, fill: "backwards" });
+        if (it.kind === "h") QA(".wd", n).forEach(function (w, i) { w.animate([{ opacity: 0, transform: "translateY(.45em)", filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: 520, delay: i * 26, easing: EZ, fill: "backwards" }); });
+        else if (it.kind === "f") n.animate([{ opacity: 0, transform: "translateY(14px)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: 560, delay: 60, easing: EZ, fill: "backwards" });
         else if (it.kind === "bar") n.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 900, delay: 200, easing: EZ, fill: "backwards" });
         else {
-          var d = it.i * 90;
-          n.animate([{ opacity: 0, clipPath: "inset(42% 34% 42% 34% round 999px)", transform: "translateY(26px) scale(.98)" }, { opacity: 1, offset: .35 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0% round 20px)", transform: "none" }], { duration: 720, delay: d * 0.7, easing: EZ, fill: "backwards" });
+          var d = it.i * 70;
+          n.animate([{ opacity: 0, clipPath: "inset(42% 34% 42% 34% round 999px)", transform: "translateY(26px) scale(.98)" }, { opacity: 1, offset: .35 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0% round 20px)", transform: "none" }], { duration: 580, delay: d * 0.6, easing: EZ, fill: "backwards" });
           QA("s", n).forEach(function (s, j) { try { s.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 380, delay: d + 650 + j * 120, easing: "ease-out", fill: "backwards", pseudoElement: "::after" }); } catch (x) {} s.animate([{ transform: "none", filter: "blur(0)" }, { transform: "translateY(3px) scaleY(1.08)", filter: "blur(.6px)", offset: .5 }, { transform: "none", filter: "blur(0)" }], { duration: 700, delay: d + 1000 + j * 120, easing: "ease-in-out" }); });
           QA(".big", n).forEach(function (b) { b.animate([{ opacity: 0, filter: "blur(10px)", transform: "translateY(10px)" }, { opacity: 1, filter: "blur(0)", transform: "none" }], { duration: 800, delay: d + 300, easing: EZ, fill: "backwards" }); });
         }
       });
-    }, { rootMargin: "0px 0px -10% 0px" });
+    }, { rootMargin: "0px 0px 6% 0px" });
     items.forEach(function (it) { io.observe(it.el); });
+    // a fast scroll or an anchor jump can carry an item past the viewport without it ever intersecting: show those at once
+    var pend = items.slice(), sq = 0;
+    addEventListener("scroll", function () { if (sq || !pend.length) return; sq = requestAnimationFrame(function () { sq = 0;
+      pend = pend.filter(function (it) { if (it.el.style.opacity !== "0") return false; if (it.el.getBoundingClientRect().bottom < 0) { io.unobserve(it.el); it.el.style.opacity = ""; return false; } return true; }); }); }, { passive: true });
     QA(".variety .said-line s, .x-static s", document).forEach(function (s) { s.style.display = "inline-block"; });
     QA(".card .said s, .mode .said s", document).forEach(function (s) { s.style.display = "inline-block"; });
   })();

@@ -40,7 +40,7 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
 .ttl b { grid-area: 1 / 1; align-self: center; justify-self: center; font-weight: 500; font-size: 13px; color: #b5b5b5; white-space: nowrap; transform: translateX(-50%); }
 .pane { position: absolute; overflow: hidden; border-radius: 0 0 13px 13px; will-change: transform, opacity; }
 .iris { position: absolute; left: -100px; top: -100px; width: 200px; height: 200px; border-radius: 50%; border: 1px solid rgba(255,255,255,.75); box-shadow: 0 0 60px rgba(255,255,255,.18), inset 0 0 50px rgba(255,255,255,.12); opacity: 0; will-change: transform, opacity; pointer-events: none; }
-.dim { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+.dim { position: absolute; inset: -40%; background: #000; opacity: 0; pointer-events: none; }
 
 /* generic app chrome */
 .pane.row { display: flex; } .pane.col { display: flex; flex-direction: column; }
@@ -68,7 +68,8 @@ h1, h2, .big, .x-h, .card-in { font-family: var(--disp); font-variation-settings
 .url { height: 26px; border-radius: 8px; background: #1c1c1c; font: 11.5px/26px var(--mono); color: #7a7a7a; padding: 0 10px; margin-bottom: 10px; }
 .site { position: relative; flex: 1; border-radius: 10px; overflow: hidden; background: #fff; min-height: 0; }
 .site > * { position: absolute; inset: 0; }
-.wash { background: #0b0b0d; will-change: clip-path; clip-path: circle(0 at 0 50%); }
+.washf { will-change: filter; }
+.wash { position: absolute; inset: -70px; background: #0b0b0d; will-change: clip-path; clip-path: circle(0 at 0 50%); }
 .glow { opacity: 0; background: radial-gradient(46% 34% at 50% 74%, rgba(123,108,255,.5), transparent 72%), radial-gradient(80% 50% at 50% 100%, rgba(123,108,255,.14), transparent 70%); }
 .gridov { opacity: 0; background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, transparent 1px calc(100% / 12)); }
 .shim { opacity: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.16) 50%, transparent 70%); width: 60%; will-change: transform; }

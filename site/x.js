@@ -1,0 +1,627 @@
+/* Option X, "One shot". A pinned, scroll-scrubbed story: one pill carries every transition.
+   render(T) is a pure function of the timeline T (seconds at 1x), so scrubbing is eased and reversible.
+   Only transform, opacity, filter and clip-path are animated. No dependencies. */
+(function () {
+  "use strict";
+  var root = document.documentElement, story = document.getElementById("story");
+  if (!story) return;
+  var RM = root.classList.contains("rm"), QS = new URLSearchParams(location.search);
+
+  // ---------- math
+  function cl(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function seg(t, a, d) { return d <= 0 ? (t >= a ? 1 : 0) : cl((t - a) / d, 0, 1); }
+  function mix(a, b, k) { return a + (b - a) * k; }
+  function bell(t) { t = cl(t, 0, 1); return Math.sin(Math.PI * t); }
+  function frac(x) { return x - Math.floor(x); }
+  var E = {
+    io: function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
+    o3: function (t) { return 1 - Math.pow(1 - t, 3); },
+    o5: function (t) { return 1 - Math.pow(1 - t, 5); },
+    i2: function (t) { return t * t; },
+    back: function (t) { var c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
+    expo: function (t) { return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t); }
+  };
+  // style writes only when the value changed
+  var REG = [];
+  function S(el, p, v) { var c = el.__c; if (!c) { c = el.__c = {}; REG.push(el); } if (c[p] !== v) { c[p] = v; el.style[p] = v; } }
+  function op(el, v) { S(el, "opacity", v <= 0.001 ? "0" : v >= 0.999 ? "1" : v.toFixed(3)); }
+  function blur(el, px) { S(el, "filter", px < 0.05 ? "none" : "blur(" + px.toFixed(2) + "px)"); }
+  function tf(el, x, y, sx, sy, rot) {
+    var s = "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0)";
+    if (sy === undefined) sy = sx;
+    if (sx !== undefined && (Math.abs(sx - 1) > 1e-4 || Math.abs(sy - 1) > 1e-4)) s += " scale(" + sx.toFixed(4) + "," + sy.toFixed(4) + ")";
+    if (rot) s += " rotate(" + rot.toFixed(2) + "deg)";
+    S(el, "transform", s);
+  }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  function norm(w) { return w.toLowerCase().replace(/[^a-z0-9]/g, ""); }
+
+  // ---------- content: verbatim from evals/round2-runs/final-up.jsonl (cases 1, 23, 16, 19, 21)
+  var SC = [
+    { app: "Cursor", n: 1, ms: 797,
+      said: "ok so the hero section looks kinda cheap honestly, like, make it feel more premium, more like linear or something, and the buttons are kind of all over the place",
+      slop: ["ok so", "kinda", "honestly, like,", "or something", "kind of"],
+      prompt: "Redesign the hero section to feel premium and in the spirit of Linear, using restraint, generous whitespace, considered typography, and a single accent color. Align the buttons into a clear hierarchy with one primary and one secondary style, shared size, and grid\u2011aligned placement. Keep the existing content and functionality unchanged. Check it in the browser at phone and desktop width before you call it done.",
+      terms: ["restraint", "generous whitespace", "considered typography", "single accent color"] },
+    { app: "Roblox Studio", n: 23, ms: 259,
+      said: "yo chat look at this, the sword is so bad bro, like when I hit the guy nothing happens, make it feel like a real game, like actually good, it's so bad",
+      slop: ["yo chat", "look at this", "so bad", "bro", "like", "like actually", "it's so bad"],
+      prompt: "My sword hits register nothing. Make combat feel impactful using the usual game\u2011feel tools that fit: hit\u2011stop, a hit flash on the target, knockback, a punchy hit sound, a clear swing animation, a small camera shake. Leave all other sword behavior unchanged. Test it in Play mode, with two players when it\u2019s multiplayer, before you call it done.",
+      terms: ["hit\u2011stop", "hit flash", "knockback", "camera shake"] },
+    { app: "Midjourney", n: 16, ms: 471,
+      said: "a cozy coffee shop like at night, rainy outside, kinda moody, warm lights, for my desktop wallpaper",
+      slop: ["like", "kinda"],
+      prompt: "A cozy coffee shop interior at night with rain streaking the windows, warm glowing lights casting soft shadows, a moody low\u2011key atmosphere, and a view of the wet street outside; composition centered for a wide desktop wallpaper \u2013ar 16:9",
+      terms: ["rain streaking the windows", "low\u2011key atmosphere", "\u2013ar 16:9"] },
+    { app: "Suno", n: 19, ms: 281,
+      said: "make a chill lofi beat for studying, kinda sad but cozy, rain sounds maybe, no vocals",
+      slop: ["kinda", "maybe"],
+      prompt: "lo-fi hip hop, melancholic, warm keys, soft brushed drums, rain ambience, instrumental, laid-back",
+      terms: ["melancholic", "warm keys", "soft brushed drums", "instrumental"] },
+    { app: "Slack", n: 21, ms: 280,
+      said: "hey um tell Sam that the demo is moved to Thursday at 3, and he should bring the new build, thanks",
+      slop: ["um"],
+      prompt: "Hey Sam, the demo has been moved to Thursday at 3. Please bring the new build. Thanks.",
+      terms: [] }
+  ];
+
+  // ---------- tokenising the said line: a filler swallows the space that would be left behind
+  function tokenize(sc) {
+    var t = sc.said, pos = 0, R = [];
+    sc.slop.forEach(function (ph) {
+      var a = t.indexOf(ph, pos); if (a < 0) throw new Error("slop not found: " + ph);
+      R.push([a, a + ph.length]); pos = a + ph.length;
+    });
+    R.forEach(function (r, i) {
+      var a = r[0], e = r[1], adj = i > 0 && R[i - 1][1] === a;
+      if (t[e] === ",") { if (!adj && a > 0 && t[a - 1] === " ") a -= 1; else { e += 1; if (t[e] === " ") e += 1; } }
+      else if (t[e] === " ") e += 1;
+      r[0] = a; r[1] = e;
+    });
+    var toks = [], p = 0;
+    function plain(str) {
+      var m, re = /(\s*)(\S+)(\s*)/g;
+      while ((m = re.exec(str))) { if (m[1]) toks.push({ ws: m[1] }); toks.push({ word: m[2], trail: m[3] }); }
+    }
+    R.forEach(function (r) {
+      if (r[0] > p) plain(t.slice(p, r[0]));
+      var s = t.slice(r[0], r[1]), m = /^(\s*)(.*?)(\s*)$/.exec(s);
+      toks.push({ word: m[2], lead: m[1], trail: m[3], slop: true }); p = r[1];
+    });
+    if (p < t.length) plain(t.slice(p));
+    var back = toks.map(function (k) { return k.ws || ((k.lead || "") + k.word + (k.trail || "")); }).join("");
+    if (back !== t) console.warn("tokenize mismatch", sc.n);
+    return toks;
+  }
+  function promptToks(sc) {
+    var t = sc.prompt, out = [], m, re = /(\S+)(\s*)/g, ranges = sc.terms.map(function (x) { var a = t.indexOf(x); return [a, a + x.length]; });
+    while ((m = re.exec(t))) {
+      var a = m.index, term = -1;
+      ranges.forEach(function (r, i) { if (a >= r[0] && a < r[1]) term = i; });
+      out.push({ word: m[1], trail: m[2], term: term });
+    }
+    return out;
+  }
+
+  // ---------- timing (seconds at 1x). Scene 1 is the long one; the next four are about three beats each.
+  var END = {}, TOTAL = 0;
+  function plan() {
+    var T = 0;
+    SC.forEach(function (s, i) {
+      var first = i === 0, n = s.tok.filter(function (k) { return k.word; }).length, L = {}, k = first ? 1 : 0.56;
+      if (first) { L.dot = 1.0; L.cap = 1.22; L.panel = 1.55; L.w0 = 1.9; L.dt = 0.14; }
+      else { L.cap = 0.1; L.panel = 0.62; L.w0 = 0.95; L.dt = 0.062; }
+      L.w1 = L.w0 + n * L.dt; L.rel = L.w1 + 0.15;
+      L.strike = L.rel + 0.02; L.drip = L.rel + 0.42 * k; L.dripD = 1.15 * k;
+      L.close = L.drip + L.dripD * 0.7; L.closeD = 0.55 * k;
+      L.card = L.close + L.closeD * 0.75; L.cardD = (first ? 0.7 : 0.85) * k;
+      L.fly = L.card + (first ? 0.08 : -0.04); L.flyD = 0.8 * k; L.flySpread = 0.42 * k;
+      L.mat = L.card + 0.42 * k; L.matD = 1.1 * k;
+      L.terms = L.mat + L.matD - 0.25 * k; L.termsD = 0.85 * k;
+      L.paste = L.terms + L.termsD + (first ? 0.45 : 0.25); L.pasteD = first ? 0.8 : 0.5;
+      L.res = L.paste + L.pasteD + (first ? 0.1 : 0); L.resD = [3.6, 1.9, 1.6, 1.4, 1.2][i];
+      L.end = L.res + L.resD + (first ? 0.9 : 0.5);
+      s.L = L; s.t0 = T; T += L.end;
+    });
+    END.t0 = T; END.d = 3.9; TOTAL = T + END.d;
+  }
+
+  // ---------- app panes (generic chrome, app names as plain text)
+  function phIn(s, ph) { return '<div class="inp ph-in" data-in><span class="ph">' + ph + '</span><span class="typed">' + esc(s.prompt) + "</span></div>"; }
+  function lines(ws) { return ws.map(function (w, i) { return '<i class="ln' + (i ? "" : " l") + '" style="width:' + w + '%"></i>'; }).join(""); }
+  function PANE(i, s) {
+    var P = esc(s.prompt);
+    if (i === 0) return '<div class="side"><div class="side-h"><span>Agent</span><span>taskflow</span></div><div class="log">' +
+      '<div class="msg old">' + lines([68, 92, 44]) + '</div><div class="msg user"><p>' + P + '</p></div><div class="think"><span>Thinking</span><i class="gl"></i></div>' +
+      '<div class="msg ai"><em>Editing</em> hero.tsx<br><em>Editing</em> globals.css</div></div>' +
+      '<div class="inp dk-in" data-in><span class="ph">Message the agent</span><span class="typed">' + P + '</span></div></div>' +
+      '<div class="main"><div class="tabs"><span class="tab">hero.tsx</span><span class="tab on">Preview</span></div><div class="prev"><div class="url">localhost:3000</div><div class="site">' +
+      '<div class="cheap"><div class="nav-c"><b data-k="n">TaskFlow</b><span data-k="l"><u>Home</u><u>Features</u><u>Pricing</u><u>Contact</u></span></div>' +
+      '<div data-k="h" class="h-c">The smarter way to manage projects</div><span data-k="s" class="s-c">Plan, track and ship your work with your whole team in one place.</span>' +
+      '<div><span data-k="b1" class="b-c b1c">Get started</span><span data-k="b2" class="b-c b2c">Learn more</span></div><span data-k="i" class="i-c">screenshot.png</span></div>' +
+      '<div class="washf"><div class="wash"></div></div><div class="glow"></div>' +
+      '<div class="prem"><div class="nav-p"><b data-k="n">TaskFlow</b><span data-k="l"><a>Features</a><a>Pricing</a><a>Contact</a></span></div>' +
+      '<div data-k="h" class="h-p">The smarter way to manage projects</div><span data-k="s" class="s-p">Plan, track and ship your work with your whole team in one place.</span>' +
+      '<div class="btns"><span data-k="b1" class="b-p b1p"><em>Get started</em><i class="acc"><em>Get started</em></i></span><span data-k="b2" class="b-p b2p">Learn more</span></div>' +
+      '<span data-k="i" class="i-p"><span class="ip-side">' + lines([70, 50, 60, 40]) + '</span><span class="ip-main">' + lines([34, 92, 80, 88, 70, 84, 60]) + '</span></span></div>' +
+      '<div class="gridov"></div><div class="shim"></div></div></div>' + phIn(s, "Message the agent") + "</div>";
+    if (i === 1) {
+      var sp = ""; for (var k = 0; k < 7; k++) sp += '<i style="transform:rotate(' + (k * 51 - 20) + 'deg)"></i>';
+      return '<div class="main"><div class="tool-strip"><b>Home</b><span>Model</span><span>Test</span><span>View</span><span style="margin-left:auto">Play</span></div>' +
+        '<div class="vp"><div class="cam"><div class="floor"></div>' +
+        '<div class="fig e"><i class="la"></i><i class="ra"></i><i class="ar"></i><i class="to"></i><i class="al"></i><i class="hd"></i><i class="flash"></i></div>' +
+        '<div class="fig p"><i class="la"></i><i class="ra"></i><i class="ar"></i><i class="to"></i><i class="hd"></i><i class="al"></i><div class="sword"></div></div>' +
+        '<div class="spark">' + sp + '</div><div class="ring"></div></div><span class="hitlabel">Play mode</span></div>' + phIn(s, "Ask the assistant") + "</div>" +
+        '<div class="side" style="border-right:0;border-left:1px solid #262626"><div class="side-h"><span>Assistant</span><span>SwordFight</span></div><div class="log"><div class="msg old">' + lines([70, 88, 52]) + '</div></div>' +
+        '<div class="inp dk-in" data-in><span class="ph">Ask the assistant</span><span class="typed">' + P + "</span></div></div>";
+    }
+    if (i === 2) return '<div class="mj-main"><div class="inp" data-in><span class="ph">Describe an image</span><span class="typed">' + P + '</span></div>' +
+      '<div class="gal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
+      '<div class="shot"><img alt="Generated: a cozy coffee shop at night, rain on the windows" src="assets/cafe.jpg" decoding="async"><canvas width="160" height="90"></canvas><span class="meta">\u2013ar 16:9</span></div></div>';
+    if (i === 3) {
+      var b = ""; for (var j = 0; j < 64; j++) b += "<i></i>";
+      var tags = s.prompt.split(", ").map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("");
+      return '<div class="su-left"><div class="lab">Style of music</div><div class="inp dk-in" data-in><span class="ph">Describe the sound</span><span class="typed">' + P + '</span></div>' +
+        '<div class="lab">Lyrics</div><div class="inp" style="height:84px;align-items:flex-start;padding-top:12px"><span class="ph">Instrumental</span></div><span class="btn sm solid" style="justify-content:center">Create</span></div>' +
+        '<div class="su-right"><div class="trk new"><div class="tt">Untitled</div><div class="tags">' + tags + '</div><div class="bars">' + b + '<i class="playhead"></i></div></div>' +
+        '<div class="trk"><i class="cv"></i><i class="ln" style="width:30%;margin:0"></i></div><div class="trk"><i class="cv"></i><i class="ln" style="width:22%;margin:0"></i></div>' + phIn(s, "Describe the sound") + "</div>";
+    }
+    return '<div class="sl-side"><p>Channels</p><p># general</p><p># launch</p><p style="margin-top:16px">Direct messages</p><p class="on">Sam</p><p>Priya</p></div>' +
+      '<div class="sl-main"><div class="sl-h">Sam</div><div class="sl-log">' +
+      '<div class="sm"><span class="av">S</span><div class="bd"><b>Sam</b><time>2:41 PM</time><br>' + lines([58, 34]) + '</div></div>' +
+      '<div class="sm"><span class="av">Y</span><div class="bd"><b>You</b><time>2:44 PM</time><br>' + lines([40]) + '</div></div>' +
+      '<div class="sm new"><span class="av">Y</span><div class="bd"><b>You</b><time>3:02 PM</time><p>' + P + '</p></div></div></div>' +
+      '<div class="typing">Sam is typing\u2026</div><div class="sl-comp"><div class="inp" data-in><span class="ph">Message Sam</span><span class="typed">' + P + "</span></div></div></div>";
+  }
+
+  // ---------- build the stage
+  SC.forEach(function (s) { s.tok = tokenize(s); s.ptok = promptToks(s); });
+  plan();
+  var xs = el("div", "xs"); story.appendChild(xs);
+  var bars = ""; for (var b = 0; b < 24; b++) bars += "<i></i>";
+  var titles = SC.map(function (s) { return "<b>" + s.app + "</b>"; }).join("");
+  var rail = SC.map(function (s, i) { return '<button type="button" data-i="' + i + '"><i>0' + (i + 1) + "</i> " + s.app + '<span class="bar"></span></button>'; }).join("");
+  xs.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs class="goodefs"></defs></svg>' +
+    '<div class="world"><div class="desk"></div><div class="menubar"><b class="mb-app">Cursor</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span class="clock">Fri 3:02 PM</span></div>' +
+    '<div class="frame-shadow"></div><div class="frame-ring"></div><div class="frame"></div>' +
+    SC.map(function (s, i) { return '<div class="pane row" data-p="' + i + '">' + PANE(i, s) + "</div>"; }).join("") +
+    '<div class="tbar"><i></i><i></i><i></i></div><div class="ttl">' + titles + '</div><div class="iris"></div><div class="dim"></div></div>' +
+    '<h1 class="x-h">You write the slop. <span>We do the rest.</span></h1><p class="x-hint">Scroll, or wait a second. It plays itself.</p>' +
+    '<nav class="rail" aria-label="Use cases">' + rail + "</nav>" +
+    '<div class="pg"></div><div class="pr"></div><div class="pf"></div>' +
+    '<div class="prow"><span class="fn"><i class="dn"></i><em>fn</em></span><span class="wv">' + bars + '</span><span class="mode-l">Cracked</span></div>' +
+    '<div class="caps"></div><div class="xend"></div><div class="xprog"></div>';
+  var Q = function (s, r) { return (r || xs).querySelector(s); }, QA = function (s, r) { return Array.prototype.slice.call((r || xs).querySelectorAll(s)); };
+  var world = Q(".world"), frame = Q(".frame"), ring = Q(".frame-ring"), fshadow = Q(".frame-shadow"), tbar = Q(".tbar"), ttl = Q(".ttl"), ttlB = QA(".ttl b"),
+    iris = Q(".iris"), dim = Q(".dim"), head = Q(".x-h"), hint = Q(".x-hint"), railEl = Q(".rail"), railB = QA(".rail button"),
+    pg = Q(".pg"), pr = Q(".pr"), pf = Q(".pf"), prow = Q(".prow"), fnDn = Q(".fn .dn"), fnK = Q(".fn"), wvB = QA(".wv i"), caps = Q(".caps"),
+    xend = Q(".xend"), mbApp = Q(".mb-app"), panes = QA(".pane"), defs = Q(".goodefs");
+
+  // end frame: the slop logo (from the nav wordmark), the headline, the lede and the CTAs (cloned from the static hero)
+  (function () {
+    var wm = document.querySelector(".nav .wordmark"), stat = document.querySelector(".x-static");
+    var logo = wm ? wm.cloneNode(true) : el("span");
+    logo.setAttribute("class", "logo"); logo.setAttribute("viewBox", "0 0 42.4 20"); logo.removeAttribute("width"); logo.removeAttribute("height");
+    xend.appendChild(logo);
+    var h2 = el("h2", "xw"), words = "You write the slop.".split(" "), w2 = "We do the rest.".split(" ");
+    h2.innerHTML = words.map(function (w) { return '<span class="wd" style="color:inherit">' + w + "</span>"; }).join(" ") + " " + '<span style="display:block">' + w2.map(function (w) { return '<span class="wd">' + w + "</span>"; }).join(" ") + "</span>";
+    xend.appendChild(h2);
+    ["lede", "ctas", "fine"].forEach(function (c) { var n = stat && stat.querySelector("." + c); if (n) xend.appendChild(n.cloneNode(true)); });
+  })();
+  var endLogo = Q(".logo", xend), endWords = QA(".wd", xend), endLede = Q(".lede", xend), endBtns = QA(".btn", xend), endFine = Q(".fine", xend);
+
+  // captions, cards and goo, one set per scene
+  SC.forEach(function (s, si) {
+    var cap = el("div", "cap"), mea = el("div", "cap measure"), ch = el("div", "card-h"), ci = el("div", "card-in");
+    s.W = []; s.ST = [];
+    function fill(box, measure) {
+      var list = [];
+      s.tok.forEach(function (k) {
+        if (k.ws) { box.appendChild(document.createTextNode(k.ws)); return; }
+        if (k.lead) box.appendChild(el("span", "sp-s", k.lead));
+        var w = el("span", k.slop ? "w slop" : "w"); w.textContent = k.word;
+        if (k.slop && !measure) { var st = el("i", "st"); w.appendChild(st); w.__st = st; }
+        box.appendChild(w); list.push({ el: w, slop: !!k.slop });
+        if (k.trail) box.appendChild(el("span", k.slop ? "sp-s" : "sp", k.trail));
+      });
+      return list;
+    }
+    s.W = fill(cap, false);
+    var mw = fill(mea, true).filter(function (x) { return !x.slop; }), si2 = 0;
+    s.W.forEach(function (w) { if (!w.slop) w.mel = mw[si2++].el; });
+    ch.innerHTML = "<span>" + s.app + " \u00b7 Cracked</span><span class=\"ms\">0 ms</span>";
+    s.T = []; s.terms = [];
+    var curTerm = null, curIdx = -1;
+    s.ptok.forEach(function (k, j) {
+      var t = el("span", "t"); t.textContent = k.word;
+      if (k.term >= 0) {
+        if (k.term !== curIdx) { curTerm = el("span", "term"); curTerm.appendChild(el("i", "ul")); curTerm.appendChild(el("i", "gl")); ci.appendChild(curTerm); curIdx = k.term; s.terms.push({ el: curTerm, ul: curTerm.firstChild, gl: curTerm.childNodes[1] }); }
+        var nextIn = s.ptok[j + 1] && s.ptok[j + 1].term === k.term;
+        curTerm.appendChild(t); if (nextIn) curTerm.appendChild(document.createTextNode(k.trail)); else { curTerm = null; curIdx = -1; ci.appendChild(document.createTextNode(k.trail)); }
+      } else { ci.appendChild(t); if (k.trail) ci.appendChild(document.createTextNode(k.trail)); }
+      s.T.push({ el: t, w: k.word, pair: -1 });
+    });
+    // survivors -> prompt tokens, greedy and roughly in order
+    var used = {}, last = -1, surv = s.W.filter(function (w) { return !w.slop; });
+    surv.forEach(function (w) {
+      var n = norm(w.el.textContent), hit = -1, j;
+      if (!n) return;
+      for (j = last + 1; j < s.T.length && hit < 0; j++) if (!used[j] && norm(s.T[j].w) === n) hit = j;
+      for (j = 0; j < s.T.length && hit < 0; j++) if (!used[j] && norm(s.T[j].w) === n) hit = j;
+      if (hit >= 0) { used[hit] = 1; last = hit; w.pair = hit; s.T[hit].pair = 1; s.T[hit].el.classList.add("m"); }
+      else w.pair = -1;
+    });
+    var q = 0; s.T.forEach(function (t) { if (t.pair < 0) t.q = q++; }); s.NQ = q;
+    s.surv = surv;
+    caps.appendChild(cap); caps.appendChild(mea); caps.appendChild(ch); caps.appendChild(ci);
+    s.cap = cap; s.mea = mea; s.ch = ch; s.ci = ci; s.msEl = Q(".ms", ch); s.msLast = -1;
+    // goo blobs for each filler
+    s.G = s.W.filter(function (w) { return w.slop; }).map(function (w, m) {
+      var id = "xg" + si + "-" + m, f = document.createElementNS("http://www.w3.org/2000/svg", "filter");
+      f.setAttribute("id", id); f.setAttribute("x", "-30%"); f.setAttribute("y", "-10%"); f.setAttribute("width", "160%"); f.setAttribute("height", "130%"); f.setAttribute("color-interpolation-filters", "sRGB");
+      f.innerHTML = '<feGaussianBlur stdDeviation="0.3"/><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -8"/>';
+      defs.appendChild(f);
+      var g = el("div", "goo"); g.style.filter = "url(#" + id + ")";
+      var gw = el("span", "gw"); gw.textContent = w.el.firstChild.textContent; gw.appendChild(el("i", "st2")); g.appendChild(gw);
+      var drops = []; [[0.2, 0.1, 0.62], [0.55, 0.22, 0.5], [0.84, 0.04, 0.56]].forEach(function (q) { [[1, 1], [0.72, 0.66], [0.5, 0.36]].forEach(function (c) { var d = el("i", "gd"); g.appendChild(d); drops.push({ el: d, fx: q[0], dl: q[1], sz: q[2] * c[0], lag: c[1] }); }); });
+      caps.insertBefore(g, caps.firstChild);
+      return { w: w, el: g, gw: gw, fe: f.firstChild, drops: drops, sd: -1 };
+    });
+  });
+
+  // ---------- layout: measure everything once (transforms cleared), then render from numbers
+  var G = { W: 0, H: 0 };
+  function rel(e) { var r = e.getBoundingClientRect(), o = G.o; return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }; }
+  function layout() {
+    REG.forEach(function (e) { e.style.transform = ""; e.style.clipPath = ""; e.__c = null; }); REG.length = 0;
+    var W = xs.clientWidth, H = xs.clientHeight, ph = W < 700; G.W = W; G.H = H; G.ph = ph; G.o = xs.getBoundingClientRect();
+    // window rects, one shape per app so the morph between apps reads
+    var top = ph ? 100 : 98, F = ph ? [[1, 1], [1, .9], [1, .95], [1, .88], [1, .97]] : [[1, 1], [.94, .92], [.84, .97], [.9, .88], [.72, .95]];
+    var ww = ph ? W - 20 : Math.min(1180, W - 120), wh = ph ? Math.round(Math.min(H - top - 190, H * 0.64)) : Math.min(720, H - top - 26);
+    G.win = F.map(function (f) { var w = Math.round(ww * f[0]), h = Math.round(wh * f[1]); return { x: Math.round((W - w) / 2), y: top, w: w, h: h }; });
+    panes.forEach(function (p, i) { var r = G.win[i]; p.style.left = r.x + "px"; p.style.top = (r.y + 36) + "px"; p.style.width = r.w + "px"; p.style.height = (r.h - 36) + "px"; });
+    fshadow.style.width = G.win[0].w + "px"; fshadow.style.height = G.win[0].h + "px";
+    head.style.top = (ph ? 104 : 112) + "px"; hint.style.top = (ph ? 262 : (head.offsetHeight + 136)) + "px";
+    var capF = ph ? 17 : 22, mb = ph ? 14 : 26;
+    G.capF = capF;
+    G.dot = { x: W / 2 - 7, y: H - mb - 30, w: 14, h: 14, r: 7 }; G.dot0 = { x: W / 2, y: H - mb - 23, w: 0, h: 0, r: 0 };
+    G.capR = { x: W / 2 - 118, y: H - mb - 46, w: 236, h: 46, r: 23 };
+    SC.forEach(function (s, si) {
+      var first = si === 0, pw = ph ? W - 20 : Math.min(first ? 820 : 700, W - 80), pad = ph ? 16 : 26;
+      [s.cap, s.mea].forEach(function (c) { c.style.width = (pw - pad * 2) + "px"; c.style.fontSize = capF + "px"; c.style.lineHeight = "1.42"; });
+      var chh = s.cap.offsetHeight, phh = (ph ? 16 : 20) + chh + 10 + 46;
+      s.panel = { x: (W - pw) / 2, y: H - mb - phh, w: pw, h: phh, r: ph ? 22 : 26 };
+      [s.cap, s.mea].forEach(function (c) { c.style.left = (s.panel.x + pad) + "px"; c.style.top = (s.panel.y + (ph ? 16 : 20)) + "px"; });
+      var cw = ph ? W - 20 : Math.min(first ? 1000 : 740, W - 80), cpad = ph ? 18 : (first ? 36 : 28), cf = ph ? (first ? 17.5 : 15) : (first ? 29 : 20);
+      s.ci.style.width = (cw - cpad * 2) + "px"; s.ci.style.fontSize = cf + "px"; s.ci.style.lineHeight = first ? "1.3" : "1.42";
+      var cih = s.ci.offsetHeight, chT = 34, chH = cpad + chT + cih + cpad;
+      var cy = first ? (H - chH) / 2 + (ph ? 10 : 18) : (H - chH) / 2 - (ph ? 40 : 10);
+      s.card = { x: (W - cw) / 2, y: Math.max(96, cy), w: cw, h: chH, r: ph ? 22 : 28 };
+      s.ci.style.left = (s.card.x + cpad) + "px"; s.ci.style.top = (s.card.y + cpad + chT) + "px";
+      s.ch.style.left = (s.card.x + cpad) + "px"; s.ch.style.top = (s.card.y + cpad) + "px"; s.ch.style.width = (cw - cpad * 2) + "px";
+      s.cf = cf;
+      s.W.forEach(function (w) { w.A = rel(w.el); w.B = w.mel ? rel(w.mel) : w.A; });
+      s.T.forEach(function (t) { t.R = rel(t.el); });
+      var ins = QA("[data-in]", panes[si]).filter(function (n) { return n.offsetParent !== null; });
+      s.inp = ins.length ? rel(ins[ins.length - 1]) : { x: W / 2 - 150, y: H - 100, w: 300, h: 46 }; s.inp.r = 12;
+      s.typed = ins.length ? Q(".typed", ins[ins.length - 1]) : null; s.phEl = ins.length ? Q(".ph", ins[ins.length - 1]) : null;
+      s.G.forEach(function (g) {
+        var A = g.w.A; g.el.style.left = (A.x - 20) + "px"; g.el.style.top = (A.y - 20) + "px"; g.el.style.width = (A.w + 40) + "px"; g.el.style.height = (H - A.y + 60) + "px";
+        g.gw.style.fontSize = capF + "px"; g.gw.style.lineHeight = "1.42"; g.h = H - A.y;
+        g.drops.forEach(function (d) { var z = capF * d.sz; d.el.style.width = z + "px"; d.el.style.height = z + "px"; d.el.style.left = (20 + A.w * d.fx - z / 2) + "px"; d.el.style.top = (20 + capF * 1.0 - z * 0.7) + "px"; });
+      });
+    });
+    // payoff elements (scene 1 preview)
+    G.k = QA(".cheap [data-k]", panes[0]).map(function (c) {
+      var k = c.getAttribute("data-k"), p = Q('.prem [data-k="' + k + '"]', panes[0]); return { k: k, c: c, p: p, C: rel(c), P: rel(p) };
+    });
+    var lg = rel(endLogo); G.logo = { x: lg.x - 44, y: lg.y - 24, w: lg.w + 88, h: lg.h + 48, r: (lg.h + 48) / 2 };
+    G.endCap = { x: W / 2 - 118, y: lg.y + lg.h / 2 - 23, w: 236, h: 46, r: 23 };
+    buildPill();
+    // Midjourney noise
+    var cv = Q(".shot canvas", panes[2]);
+    if (cv && !cv.__done) { var x = cv.getContext("2d"), im = x.createImageData(160, 90); for (var i = 0; i < im.data.length; i += 4) { var v = Math.random() * 255 | 0; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); cv.__done = 1; }
+    var bh = QA(".bars i:not(.playhead)", panes[3]); G.bars = bh; G.barH = bh.map(function (_, i) { var x = i / bh.length; return 0.22 + 0.78 * Math.abs(Math.sin(i * 1.7) * 0.55 + Math.sin(i * 0.37) * 0.45) * (0.55 + 0.45 * Math.sin(x * Math.PI)); });
+    var h = Math.ceil(TOTAL * PX() + H); story.style.height = h + "px";
+    G.lastT = -1;
+  }
+  function PX() { return G.ph ? 66 : 74; }
+
+  // ---------- the pill: one shape, keyframed through every scene
+  var K = [];
+  function buildPill() {
+    K = [];
+    function k(t, r, f, e) { K.push({ t: t, r: r, f: f, e: e || E.io }); }
+    SC.forEach(function (s, i) {
+      var L = s.L, t0 = s.t0;
+      if (i === 0) { k(0, G.dot0, 0); k(L.dot, G.dot0, 0); k(L.dot + 0.2, G.dot, 1, E.back); k(L.cap, G.dot, 1); k(L.cap + 0.3, G.capR, 1, E.back); k(L.panel, G.capR, 1); }
+      else { k(t0 + L.cap, s.prevInp, 0); k(t0 + L.cap + 0.45, G.capR, 1, E.o3); k(t0 + L.panel, G.capR, 1); }
+      k(t0 + L.panel + 0.32, s.panel, 1, E.o5);
+      k(t0 + L.card, s.panel, 1); k(t0 + L.card + L.cardD, s.card, 1, E.o5);
+      k(t0 + L.paste, s.card, 1); k(t0 + L.paste + L.pasteD, s.inp, 1, E.io); k(t0 + L.paste + L.pasteD + 0.3, s.inp, 0);
+      if (SC[i + 1]) SC[i + 1].prevInp = s.inp;
+    });
+    var li = SC[SC.length - 1].inp; k(END.t0, li, 0); k(END.t0 + 0.7, G.endCap, 1, E.o3); k(END.t0 + 1.0, G.endCap, 1); k(END.t0 + 1.45, G.logo, 1, E.back);
+    // later scenes start from the previous input; patch the refs now that they exist
+    SC.forEach(function (s, i) { if (i) K.forEach(function (q) { if (q.r === undefined) q.r = s.prevInp; }); });
+  }
+  function pillAt(T) {
+    if (T <= K[0].t) return K[0];
+    for (var i = 1; i < K.length; i++) if (T < K[i].t) {
+      var a = K[i - 1], b = K[i], u = b.e(seg(T, a.t, b.t - a.t)), ra = a.r, rb = b.r;
+      return { r: { x: mix(ra.x, rb.x, u), y: mix(ra.y, rb.y, u), w: Math.max(0, mix(ra.w, rb.w, u)), h: Math.max(0, mix(ra.h, rb.h, u)), r: mix(ra.r, rb.r, u) }, f: mix(a.f, b.f, seg(T, a.t, b.t - a.t)) };
+    }
+    return K[K.length - 1];
+  }
+  function inset(r, grow) {
+    var g = grow || 0, W = G.W, H = G.H;
+    return "inset(" + (r.y - g).toFixed(1) + "px " + (W - r.x - r.w - g).toFixed(1) + "px " + (H - r.y - r.h - g).toFixed(1) + "px " + (r.x - g).toFixed(1) + "px round " + Math.max(0, r.r + g).toFixed(1) + "px)";
+  }
+
+  // ---------- render(T): everything is a function of T (plus real time for the live waveform)
+  var wave = { cur: wvB.map(function () { return 0.08; }), kick: 0, env: 0, lastWord: -1 };
+  function curScene(T) { var c = 0; SC.forEach(function (s, i) { if (T >= s.t0) c = i; }); return c; }
+  function render(T, now, dt) {
+    var W = G.W, H = G.H, ph = G.ph, cur = curScene(T), sc = SC[cur], lt = T - sc.t0, inEnd = T >= END.t0, e = T - END.t0;
+    // camera: starts pushed in, the headline drifts away; a dolly dip on each app morph
+    var c = E.io(seg(T, 0.1, 1.9)), camS = 1.08 - 0.08 * c, camY = H * (ph ? 0.3 : 0.34) * (1 - c);
+    var morph = cur > 0 ? seg(lt, 0, 0.9) : 1;
+    if (cur > 0 && morph < 1) { camS -= 0.07 * bell(morph); camY += 16 * bell(morph); }
+    if (inEnd) { camS -= 0.05 * E.io(seg(e, 0, 1.2)); }
+    tf(world, 0, camY, camS);
+    var h = E.io(seg(T, 0.12, 1.4)); tf(head, 0, -90 * h, 1 - 0.05 * h); op(head, 1 - h); blur(head, 8 * h);
+    op(hint, 1 - seg(T, 0.02, 0.35));
+    op(railEl, seg(T, 0.9, 0.5) * (1 - seg(T, END.t0, 0.5)));
+    railB.forEach(function (bt, i) { var on = i === cur && !inEnd; if (bt.__on !== on) { bt.__on = on; bt.classList.toggle("on", on); } var s = SC[i]; tf(bt.lastChild, 0, 0, cl((T - s.t0) / s.L.end, 0, 1), 1); });
+    if (mbApp.__t !== sc.app) { mbApp.__t = sc.app; mbApp.textContent = sc.app; }
+    // window frame + panes + titles
+    var fr = G.win[cur];
+    if (cur > 0 && morph < 1) { var a = G.win[cur - 1], b = G.win[cur], u = E.io(morph); fr = { x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), w: mix(a.w, b.w, u), h: mix(a.h, b.h, u) }; }
+    fr.r = 14; S(frame, "clipPath", inset(fr)); S(ring, "clipPath", inset(fr, 1));
+    tf(fshadow, fr.x, fr.y, fr.w / G.win[0].w, fr.h / G.win[0].h);
+    tf(tbar, fr.x, fr.y); tf(ttl, fr.x + fr.w / 2, fr.y);
+    var PP = pillAt(T).r, icx = (PP.x + PP.w / 2 - W / 2) / camS + W / 2, icy = (PP.y + PP.h / 2 - camY) / camS, iR = 0;
+    panes.forEach(function (p, i) {
+      var o = 0, bl = 0, s = 1, clip = "none", br = 1, R = G.win[i];
+      if (i === cur) { o = 1; if (cur > 0 && morph < 1) { var v = E.io(seg(morph, .05, .85)); iR = v * Math.hypot(R.w, R.h) * 1.05; clip = "circle(" + iR.toFixed(1) + "px at " + (icx - R.x).toFixed(1) + "px " + (icy - R.y - 36).toFixed(1) + "px)"; s = 1.05 - .05 * v; if (iR < 1) o = 0; } }
+      else if (i === cur - 1 && morph < 1) { o = 1 - seg(morph, .8, .2); s = 1 - .04 * E.io(morph); br = 1 - .55 * E.io(morph); }
+      op(p, o); S(p, "filter", br < .999 ? "brightness(" + br.toFixed(3) + ")" : "none"); S(p, "clipPath", clip); tf(p, 0, 0, s); S(p, "visibility", o > 0 ? "visible" : "hidden");
+      var tb = ttlB[i]; op(tb, i === cur ? (cur > 0 && morph < 1 ? seg(morph, .4, .5) : 1) : (i === cur - 1 && morph < 1 ? 1 - seg(morph, 0, .5) : 0));
+    });
+    tf(iris, icx, icy, Math.max(0.001, iR / 100)); op(iris, cur > 0 && morph < 1 && iR > 2 ? 0.9 * (1 - seg(morph, .6, .3)) : 0);
+    var dimV = 0;
+    SC.forEach(function (s) { var t = T - s.t0, L = s.L; dimV = Math.max(dimV, (s === SC[0] ? .62 : .5) * seg(t, L.card, .4) * (1 - seg(t, L.paste, .4))); });
+    if (inEnd) dimV = Math.max(dimV, .94 * E.io(seg(e, 0, 1.1)));
+    op(dim, dimV);
+    // pill
+    var P = pillAt(T), r = P.r, vis = r.w > 0.5;
+    S(pf, "clipPath", inset(r)); S(pr, "clipPath", inset(r, 1)); op(pf, vis ? P.f : 0); op(pr, vis ? P.f : 0);
+    tf(pg, r.x + r.w / 2 - r.w * 0.9, r.y + r.h / 2 - r.h * 1.2, Math.max(0.01, r.w * 1.8 / 100), Math.max(0.01, r.h * 2.4 / 100)); op(pg, vis ? 0.7 * P.f : 0);
+    // pill row (fn, live waveform, mode) rides the bottom of the pill while it is a capsule or panel
+    var rowO = 0, live = false, pressed = 0, words = -1;
+    SC.forEach(function (s, i) {
+      var t = T - s.t0, L = s.L, a0 = i === 0 ? L.cap + 0.15 : L.cap + 0.3;
+      rowO = Math.max(rowO, seg(t, a0, .2) * (1 - seg(t, L.card, .25)));
+      if (t > a0 && t < L.rel) { live = true; pressed = 1; words = Math.floor((t - L.w0) / L.dt) + i * 100; }
+    });
+    tf(prow, r.x + r.w / 2 - 118, r.y + r.h - 46); op(prow, rowO);
+    op(fnDn, pressed * 0.22); tf(fnK, 0, pressed ? 1 : 0);
+    if (words !== wave.lastWord) { if (live && words >= 0) wave.kick = 1; wave.lastWord = words; }
+    var d = dt || 0.016; wave.kick *= Math.exp(-d / 0.16);
+    var syl = 0.72 + 0.28 * Math.sin(now * 2 * Math.PI * 4.6), tgt = live ? 0.1 + 0.9 * wave.kick * syl : 0;
+    wave.env += (tgt - wave.env) * (1 - Math.exp(-d / 0.045));
+    var kk = 1 - Math.exp(-d / 0.065);
+    wvB.forEach(function (bi, i) {
+      var x = (i - 11.5) / 7.2, shape = Math.exp(-x * x), n = 0.35 + 0.5 * (0.5 + 0.5 * Math.sin(now * 3.1 + i * 0.9)) + 0.15 * Math.sin(now * 7.3 + i * 1.7);
+      wave.cur[i] += (0.08 + 0.92 * wave.env * shape * n - wave.cur[i]) * kk; S(bi, "transform", "scaleY(" + wave.cur[i].toFixed(3) + ")");
+    });
+    // each scene's words, fillers, flights, card and paste
+    SC.forEach(function (s, si) { scene(s, si, T - s.t0, T, now); });
+    // results
+    payoff(T - SC[0].t0, SC[0].L);
+    roblox(T - SC[1].t0, SC[1].L, now); mj(T - SC[2].t0, SC[2].L); suno(T - SC[3].t0, SC[3].L, now); slack(T - SC[4].t0, SC[4].L);
+    // end frame
+    var lk = E.io(seg(e, 1.15, 0.6));
+    S(endLogo, "clipPath", "inset(0 " + ((1 - lk) * 100).toFixed(2) + "% 0 0)"); blur(endLogo, 6 * (1 - lk)); op(endLogo, lk > 0 ? 1 : 0);
+    endWords.forEach(function (w, i) { var v = E.o3(seg(e, 1.5 + i * 0.07, 0.5)); op(w, v); tf(w, 0, 18 * (1 - v)); blur(w, 8 * (1 - v)); });
+    var lv = E.o3(seg(e, 2.15, 0.5)); if (endLede) { op(endLede, lv); tf(endLede, 0, 12 * (1 - lv)); }
+    endBtns.forEach(function (bt, i) { var v = E.o5(seg(e, 2.45 + i * 0.12, 0.55)); op(bt, v > 0 ? 1 : 0); S(bt, "clipPath", "inset(0 " + (50 * (1 - v)).toFixed(2) + "% 0 " + (50 * (1 - v)).toFixed(2) + "% round " + mix(23, 12, v).toFixed(1) + "px)"); });
+    if (endFine) op(endFine, seg(e, 2.9, .4));
+    var live2 = e > 2.4; if (xend.__l !== live2) { xend.__l = live2; xend.classList.toggle("live", live2); }
+  }
+
+  function scene(s, si, t, T, now) {
+    var L = s.L, nS = s.surv.length, cf = s.cf / G.capF, wi = 0, mi = 0, sv = 0;
+    var off = t < -0.5 || t > L.end + 0.5; if (off && s.__off) return; s.__off = off;
+    var close = E.io(seg(t, L.close, L.closeD)), fade = seg(t, L.fly - 0.05, 0.4);
+    s.W.forEach(function (w) {
+      var a = seg(t, L.w0 + wi * L.dt, 0.22), o = a, x = 0, y = (1 - a) * 8, sc = 1, bl = (1 - a) * 5; wi++;
+      if (w.slop) {
+        var m = mi++, st = seg(t, L.strike + m * 0.08, 0.24), u = seg(t, L.drip + m * 0.09, L.dripD);
+        S(w.el.__st, "transform", "scaleX(" + E.o3(st).toFixed(3) + ")");
+        o *= 1 - seg(u, 0, 0.12);
+        goo(s.G[m], u);
+      } else {
+        x = (w.B.x - w.A.x) * close; y += (w.B.y - w.A.y) * close;
+        if (w.pair >= 0) {
+          var R = s.T[w.pair].R, f = seg(t, L.fly + (sv / Math.max(1, nS)) * L.flySpread, L.flyD), ef = E.io(f);
+          x = mix(x, R.x - w.A.x, ef); y = mix(y, R.y - w.A.y, ef) - bell(f) * (G.ph ? 40 : 70);
+          sc = mix(1, cf, ef); bl += bell(f) * 2.4; o *= 1 - seg(f, 0.88, 0.12);
+          s.T[w.pair].f = f;
+        } else { o *= 1 - fade; y -= 14 * fade; bl += 6 * fade; }
+        sv++;
+      }
+      op(w.el, o); if (o > 0) { tf(w.el, x, y, sc); blur(w.el, bl); }
+    });
+    // card: matched words arrive by flight, the rest materialise in reading order, expert terms get a sweep
+    var paste = E.io(seg(t, L.paste, L.pasteD));
+    s.T.forEach(function (tk) {
+      if (tk.pair >= 0) { op(tk.el, seg(tk.f || 0, 0.8, 0.2)); return; }
+      var a = L.mat + (tk.q / Math.max(1, s.NQ)) * (L.matD - 0.3), k = E.o3(seg(t, a, 0.32));
+      op(tk.el, k); if (k > 0 && k < 1) { tf(tk.el, 0, 10 * (1 - k)); blur(tk.el, 8 * (1 - k)); } else { tf(tk.el, 0, 0); blur(tk.el, 0); }
+    });
+    s.terms.forEach(function (z, i) { var g = seg(t, L.terms + i * 0.14, 0.55); S(z.ul, "transform", "scaleX(" + E.o3(g).toFixed(3) + ")"); S(z.gl, "transform", "translateX(" + (-110 + 220 * E.io(g)).toFixed(1) + "%)"); op(z.gl, g > 0 && g < 1 ? 1 : 0); });
+    op(s.ch, seg(t, L.card + 0.2, 0.3) * (1 - seg(t, L.paste, 0.2)));
+    var ms = Math.round(s.ms * E.o3(seg(t, L.card + 0.15, 0.7))); if (ms !== s.msLast) { s.msLast = ms; s.msEl.textContent = ms + " ms"; }
+    // paste: the card shrinks into the app's input
+    var C = s.card, I = s.inp, cpx = parseFloat(s.ci.style.left), cpy = parseFloat(s.ci.style.top), sc2 = mix(1, (I.w - 28) / parseFloat(s.ci.style.width), paste);
+    tf(s.ci, (I.x + 14 - cpx) * paste, (I.y + 10 - cpy) * paste, sc2); op(s.ci, 1 - seg(paste, 0.5, 0.42));
+    if (s.typed) { var ty = seg(t, L.paste + L.pasteD * 0.72, 0.25); if (si === 0 || si === 4) ty *= 1 - seg(t, L.res, 0.15); op(s.typed, ty); if (s.phEl) op(s.phEl, 1 - seg(t, L.paste + L.pasteD * 0.6, 0.15) + (si === 0 || si === 4 ? seg(t, L.res + 0.1, 0.2) : 0)); }
+  }
+
+  function goo(g, u) {
+    var on = u > 0 && u < 1; S(g.el, "display", on ? "block" : "none"); if (!on) return;
+    op(g.el, seg(u, 0, 0.1));
+    var sd = +(0.3 + 3.6 * E.io(seg(u, 0, 0.4))).toFixed(1); if (sd !== g.sd) { g.sd = sd; g.fe.setAttribute("stdDeviation", sd); }
+    tf(g.gw, 0, 16 * E.i2(u), 1 - 0.18 * u, 1 + 0.9 * E.i2(u)); op(g.gw, 1 - seg(u, 0.5, 0.35));
+    g.drops.forEach(function (d) {
+      var v = seg(u, d.dl, 1 - d.dl), y = Math.pow(v, 2.4) * g.h * 1.1 * d.lag + 4 * seg(v, 0, .15), st = 1 + 1.2 * bell(v * 0.9);
+      tf(d.el, 0, y, 1 - 0.2 * v, st); op(d.el, 1 - seg(v, 0.8, 0.2));
+    });
+  }
+
+  // ---------- scene 1 payoff: the cheap hero re-sets itself, element by element
+  var P0 = Q(".msg.user", panes[0]), PT = Q(".think", panes[0]), PTg = Q(".think .gl", panes[0]), PA = Q(".msg.ai", panes[0]),
+    wash = Q(".wash", panes[0]), washf = Q(".washf", panes[0]), prem = Q(".prem", panes[0]), gridov = Q(".gridov", panes[0]), shim = Q(".shim", panes[0]), glow = Q(".glow", panes[0]), acc = Q(".acc", panes[0]);
+  var KT = { n: [.04, .3], l: [.06, .3], h: [.08, .34], s: [.16, .3], b1: [.34, .3], b2: [.38, .3], i: [.48, .32] };
+  function payoff(t, L) {
+    var send = seg(t, L.res, 0.25); op(P0, send); tf(P0, 0, 10 * (1 - send));
+    var th = seg(t, L.res + 0.2, .15) * (1 - seg(t, L.res + 1.05, .15)); op(PT, th); S(PTg, "transform", "translateX(" + (-100 + 260 * frac((t - L.res) * 1.3)).toFixed(1) + "%)");
+    op(PA, seg(t, L.res + 1.0, .25));
+    op(shim, th * 0.9); tf(shim, -0.6 * 900 + 1800 * frac((t - L.res) * 0.9), 0);
+    var q = (t - (L.res + 1.0)) / 2.6;
+    var wq = E.io(seg(q, 0, .42)); S(wash, "clipPath", "circle(" + (150 * wq).toFixed(1) + "% at 0% 50%)");
+    // feathered leading edge: the clipped disc is blurred by its wrapper while it travels, sharp once it covers
+    var wf = wq > 0 && wq < 1 ? 46 * (1 - seg(wq, .7, .3)) : 0; S(washf, "filter", wf > 0.5 ? "blur(" + wf.toFixed(1) + "px)" : "none");
+    op(prem, q > 0 ? 1 : 0);
+    G.k.forEach(function (o) {
+      var tm = KT[o.k], e = seg(q, tm[0], tm[1]), btn = o.k[0] === "b", ee = btn ? E.back(e) : E.io(e), C = o.C, P = o.P;
+      var dx = (P.x + P.w / 2) - (C.x + C.w / 2), dy = (P.y + P.h / 2) - (C.y + C.h / 2);
+      var sx = btn || o.k === "i" ? P.w / C.w : P.h / C.h, sy = P.h / C.h;
+      tf(o.c, dx * ee, dy * ee, mix(1, sx, ee), mix(1, sy, ee)); op(o.c, 1 - seg(e, 0.2, 0.4)); blur(o.c, bell(e) * 2);
+      tf(o.p, -dx * (1 - ee), -dy * (1 - ee), mix(1 / sx, 1, ee), mix(1 / sy, 1, ee)); op(o.p, seg(e, 0.12, 0.4)); blur(o.p, (1 - seg(e, 0.3, 0.6)) * 3);
+    });
+    op(gridov, bell(seg(q, .3, .5)));
+    op(acc, seg(q, .74, .18)); op(glow, seg(q, .76, .24));
+  }
+  // ---------- Roblox: a dead swing, then the prompt's game feel: hit-stop, hit flash, knockback, shake
+  var RB = { cam: Q(".cam", panes[1]), en: Q(".fig.e", panes[1]), fl: Q(".flash", panes[1]), sw: Q(".sword", panes[1]), sp: QA(".spark i", panes[1]), ring: Q(".ring", panes[1]) };
+  function roblox(t, L, now) {
+    var ang, r = seg(t, L.res, L.resD);
+    if (t < L.res) { var a = frac(Math.max(0, t) * 0.75); ang = -65 + 110 * (a < .5 ? E.io(a / .5) : 1 - E.io((a - .5) / .5)); }
+    else if (r < .18) ang = -65 - 30 * E.o3(r / .18);
+    else if (r < .25) ang = -95 + 115 * E.i2((r - .18) / .07);
+    else if (r < .40) ang = 20; // hit-stop: the swing freezes on contact
+    else if (r < .52) ang = 20 + 40 * E.o3((r - .4) / .12);
+    else ang = 60 - 125 * E.io(seg(r, .62, .3));
+    S(RB.sw, "transform", "rotate(" + ang.toFixed(1) + "deg)");
+    var hit = r >= .25;
+    op(RB.fl, hit ? 1 - seg(r, .38, .12) : 0);
+    var kb = E.expo(seg(r, .40, .35)); tf(RB.en, 70 * kb, -6 * bell(seg(r, .4, .3)), 1, 1, 14 * bell(seg(r, .4, .55)));
+    var sh = hit && r < .62 ? (1 - seg(r, .25, .37)) : 0; tf(RB.cam, Math.sin(r * 190) * 9 * sh, Math.cos(r * 150) * 6 * sh);
+    RB.sp.forEach(function (s, i) { var v = seg(r, .25, .14), w = 1 - seg(r, .34, .14); S(s, "transform", "rotate(" + (i * 51 - 20) + "deg) translateX(" + (8 + 26 * E.o3(v)).toFixed(1) + "px) scaleX(" + (E.o3(v) * w).toFixed(3) + ")"); op(s, hit ? w : 0); });
+    var rv = seg(r, .25, .3); tf(RB.ring, 0, 0, .3 + 1.4 * E.o3(rv)); op(RB.ring, hit ? 1 - rv : 0);
+  }
+  // ---------- Midjourney: the image resolves out of noise
+  var MJ = { shot: Q(".shot", panes[2]), img: Q(".shot img", panes[2]), cv: Q(".shot canvas", panes[2]), meta: Q(".shot .meta", panes[2]) };
+  function mj(t, L) {
+    var r = seg(t, L.res - 0.1, L.resD + 0.1);
+    op(MJ.shot, seg(r, 0, .1)); op(MJ.cv, 1 - E.io(seg(r, .04, .7)));
+    var k = E.o3(seg(r, 0, .9)); S(MJ.img, "filter", r <= 0 ? "none" : k >= 1 ? "none" : "blur(" + (22 * (1 - k)).toFixed(1) + "px) saturate(" + (0.2 + 0.8 * k).toFixed(2) + ")"); tf(MJ.img, 0, 0, 1.08 - 0.08 * k);
+    op(MJ.meta, seg(r, .8, .2));
+  }
+  // ---------- Suno: the voice waveform becomes music
+  var SU = { trk: Q(".trk.new", panes[3]), tags: QA(".trk.new .tags span", panes[3]), ph: Q(".playhead", panes[3]) };
+  function suno(t, L, now) {
+    var r = seg(t, L.res - 0.1, L.resD + 0.1); op(SU.trk, seg(r, 0, .12)); tf(SU.trk, 0, 14 * (1 - E.o3(seg(r, 0, .2))));
+    var n = G.bars.length;
+    G.bars.forEach(function (b, i) { var k = E.back(seg(r, .08 + (i / n) * .42, .28)), pulse = r >= 1 ? 1 + 0.1 * Math.sin(now * 9 + i * 0.7) : 1; S(b, "transform", "scaleY(" + (mix(.02, G.barH[i], k) * pulse).toFixed(3) + ")"); });
+    SU.tags.forEach(function (s, i) { op(s, seg(r, .3 + i * .05, .15)); });
+    op(SU.ph, seg(r, .6, .1)); S(SU.ph, "transform", "translateX(" + (SU.ph.parentNode.clientWidth * 0.62 * seg(r, .6, .4)).toFixed(1) + "px)");
+  }
+  // ---------- Slack: the message itself is posted
+  var SL = { m: Q(".sm.new", panes[4]), ty: Q(".typing", panes[4]) };
+  function slack(t, L) {
+    var r = seg(t, L.res, L.resD), v = seg(r, .05, .35); op(SL.m, seg(r, .05, .15)); tf(SL.m, 0, 26 * (1 - E.back(v)), .96 + .04 * E.o3(v)); op(SL.ty, seg(r, .55, .15));
+  }
+
+  // ---------- driving T: scroll position (sticky stage), eased; autoplay when idle in view
+  var Tt = 0, Tc = 0, last = 0, inView = true, lastInput = -1e9, autoY = null, running = false, NOSMOOTH = QS.has("nosmooth"), NOAUTO = QS.has("noauto") || RM;
+  var KEYS = null;
+  function storyTop() { var y = 0, n = story; while (n) { y += n.offsetTop; n = n.offsetParent; } return y; }
+  function scrollFor(T) { return storyTop() + (T / TOTAL) * (story.offsetHeight - G.H); }
+  function readT() { var r = story.getBoundingClientRect(), span = story.offsetHeight - G.H; return cl(-r.top / Math.max(1, span), 0, 1) * TOTAL; }
+  ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (ev) { addEventListener(ev, function () { lastInput = performance.now(); autoY = null; }, { passive: true }); });
+  function frameLoop(nowMs) {
+    var dt = last ? Math.min(0.05, (nowMs - last) / 1000) : 0.016; last = nowMs;
+    if (!NOAUTO && inView && nowMs - lastInput > 2200 && nowMs > 1400) {
+      var raw = readT();
+      if (raw < TOTAL - 0.02) { if (autoY === null) autoY = scrollY; autoY += dt * PX(); scrollTo(0, Math.round(autoY)); } else autoY = null;
+    }
+    Tt = readT();
+    if (RM) {
+      if (!KEYS) KEYS = [0, SC[0].L.paste - 0.01].concat(SC.map(function (s) { return s.t0 + s.L.end - 0.02; })).concat([TOTAL]);
+      var key = 0; KEYS.forEach(function (k) { if (Tt >= k - 0.3) key = k; });
+      if (key !== Tc) { Tc = key; xs.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 450, easing: "ease-out" }); }
+    } else if (NOSMOOTH) Tc = Tt;
+    else { var gap = Tt - Tc, tau = Math.abs(gap) > 4 ? 0.05 : 0.11; Tc += gap * (1 - Math.exp(-dt / tau)); if (Math.abs(Tt - Tc) < 0.0005) Tc = Tt; }
+    render(Tc, nowMs / 1000, dt);
+    if (inView) requestAnimationFrame(frameLoop); else running = false;
+  }
+  var booted = false;
+  function start() { if (booted && !running) { running = true; last = 0; requestAnimationFrame(frameLoop); } }
+  railB.forEach(function (bt, i) { bt.addEventListener("click", function () { lastInput = performance.now(); autoY = null; scrollTo({ top: scrollFor(SC[i].t0 + (i ? 0.02 : 1.0)), behavior: RM ? "auto" : "smooth" }); }); });
+  var rz = 0; addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { layout(); render(Tc, performance.now() / 1000, 0.016); }, 120); });
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { inView = es[0].isIntersecting; if (inView) start(); }).observe(story);
+  function boot() {
+    booted = true; layout(); Tt = Tc = RM ? 0 : readT(); render(Tc, performance.now() / 1000, 0.016); start();
+    window.__X = { ready: true, total: TOTAL, scenes: SC.map(function (s) { return { app: s.app, t0: s.t0, end: s.L.end, L: s.L }; }), end: END, scrollFor: scrollFor, T: function () { return Tc; } };
+  }
+  if (document.fonts && document.fonts.load) {
+    Promise.all(["500 22px InterX", "600 29px InterX", "700 60px InterX", "400 13px InterX"].map(function (f) { return document.fonts.load(f).catch(function () {}); }))
+      .then(function () { return document.fonts.ready; }).then(boot, boot);
+    document.fonts.addEventListener && document.fonts.addEventListener("loadingdone", function () { if (booted) { layout(); render(Tc, performance.now() / 1000, 0.016); } });
+  } else addEventListener("load", boot);
+
+  // ---------- the page below: entrances in the same language (blur-rise words, blocks that open out of a pill, strikes that draw)
+  (function () {
+    var EZ = "cubic-bezier(.2,.8,.2,1)";
+    var groups = [".steps > .step", ".targets > div", ".trio > article", ".modes > .mode", ".areas > .card", ".stats > .stat", ".bake", ".priv > div", ".oss > *", ".get .ctas"];
+    var heads = QA("main section h2", document).filter(function (h) { return !story.contains(h); }), subs = QA("main section .sub, main section .kicker, .variety .said-line, .anyway", document);
+    heads.forEach(function (h) {
+      var walk = function (n) { Array.prototype.slice.call(n.childNodes).forEach(function (c) { if (c.nodeType === 3) { var f = document.createDocumentFragment(); c.textContent.split(/(\s+)/).forEach(function (p) { if (!p) return; if (/^\s+$/.test(p)) f.appendChild(document.createTextNode(p)); else { var s = el("span", "wd"); s.textContent = p; f.appendChild(s); } }); n.replaceChild(f, c); } else if (c.nodeType === 1) walk(c); }); };
+      walk(h); h.classList.add("xw");
+    });
+    var items = [];
+    heads.forEach(function (h) { items.push({ el: h, kind: "h" }); });
+    subs.forEach(function (s) { items.push({ el: s, kind: "f" }); });
+    groups.forEach(function (sel) { QA(sel, document).forEach(function (n, i) { items.push({ el: n, kind: "b", i: i % 3 }); }); });
+    QA(".bar i", document).forEach(function (n) { items.push({ el: n, kind: "bar" }); });
+    if (!("IntersectionObserver" in window) || !Element.prototype.animate) return;
+    items.forEach(function (it) { it.el.__x = it; if (it.kind !== "bar") it.el.style.opacity = "0"; });
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        if (!en.isIntersecting) return; io.unobserve(en.target);
+        var it = en.target.__x, n = it.el; n.style.opacity = "";
+        if (RM) { n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, fill: "backwards" }); return; }
+        if (it.kind === "h") QA(".wd", n).forEach(function (w, i) { w.animate([{ opacity: 0, transform: "translateY(.45em)", filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: 520, delay: i * 26, easing: EZ, fill: "backwards" }); });
+        else if (it.kind === "f") n.animate([{ opacity: 0, transform: "translateY(14px)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: 560, delay: 60, easing: EZ, fill: "backwards" });
+        else if (it.kind === "bar") n.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 900, delay: 200, easing: EZ, fill: "backwards" });
+        else {
+          var d = it.i * 70;
+          n.animate([{ opacity: 0, clipPath: "inset(42% 34% 42% 34% round 999px)", transform: "translateY(26px) scale(.98)" }, { opacity: 1, offset: .35 }, { opacity: 1, clipPath: "inset(0% 0% 0% 0% round 20px)", transform: "none" }], { duration: 580, delay: d * 0.6, easing: EZ, fill: "backwards" });
+          QA("s", n).forEach(function (s, j) { try { s.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 380, delay: d + 650 + j * 120, easing: "ease-out", fill: "backwards", pseudoElement: "::after" }); } catch (x) {} s.animate([{ transform: "none", filter: "blur(0)" }, { transform: "translateY(3px) scaleY(1.08)", filter: "blur(.6px)", offset: .5 }, { transform: "none", filter: "blur(0)" }], { duration: 700, delay: d + 1000 + j * 120, easing: "ease-in-out" }); });
+          QA(".big", n).forEach(function (b) { b.animate([{ opacity: 0, filter: "blur(10px)", transform: "translateY(10px)" }, { opacity: 1, filter: "blur(0)", transform: "none" }], { duration: 800, delay: d + 300, easing: EZ, fill: "backwards" }); });
+        }
+      });
+    }, { rootMargin: "0px 0px 6% 0px" });
+    items.forEach(function (it) { io.observe(it.el); });
+    // a fast scroll or an anchor jump can carry an item past the viewport without it ever intersecting: show those at once
+    var pend = items.slice(), sq = 0;
+    addEventListener("scroll", function () { if (sq || !pend.length) return; sq = requestAnimationFrame(function () { sq = 0;
+      pend = pend.filter(function (it) { if (it.el.style.opacity !== "0") return false; if (it.el.getBoundingClientRect().bottom < 0) { io.unobserve(it.el); it.el.style.opacity = ""; return false; } return true; }); }); }, { passive: true });
+    QA(".variety .said-line s, .x-static s", document).forEach(function (s) { s.style.display = "inline-block"; });
+    QA(".card .said s, .mode .said s", document).forEach(function (s) { s.style.display = "inline-block"; });
+  })();
+})();

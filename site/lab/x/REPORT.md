@@ -39,8 +39,8 @@ Below the story: the full original page. h2s rise word by word with blur, blocks
 
 ## Not verified / open
 - Only headless Chrome has been tested. Safari's SVG goo filter on HTML and real-device 60 fps are unverified.
-- The dark wash enters as a hard-edged black disc for about 0.4 s. It could be feathered with a second soft layer.
-- On phones the lower half of the screen is empty between captions in the later scenes.
-- Fast scrolling past the page sections catches the entrances mid-way (visible in the videos).
+- Fixed in review: the dark wash now has a feathered edge (its clipped disc sits in a wrapper that blurs while it travels); phone windows are taller (min(H-290, 0.64H)) so the lower half is no longer empty; page entrances trigger just before entering, run shorter, and anything scrolled past without intersecting shows at once; the end-frame dim is oversized so the camera zoom never exposes its edge.
+- Still open: no narration line during the story telling a first-time visitor what each beat is (hold fn, slop drops, expert prompt, pasted, result); fast scrolls still catch the privacy cards mid-entrance.
+- Promoted to `site/` (index.html, style.css, x.css, x.js, vendor/, assets/). `build-x.py` reads the old live hero and no longer applies now that `site/index.html` is X.
 - There's no fresh-eyes reviewer pass yet.
 - Next step: have the founder watch both MP4s, then a fresh reviewer compares them against WOW-BRIEF.md.

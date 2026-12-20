@@ -62,35 +62,24 @@ code { background: #161616; border: 1px solid var(--line); border-radius: 6px; p
 .pill-top .score.on { opacity: 1; }
 .pill-top .app { justify-self: end; font-size: 14px; color: var(--ink-3); }
 .wave { width: 160px; height: 22px; display: flex; align-items: center; justify-content: center; gap: 3px; }
-.wave i { display: block; width: 2px; height: 2px; border-radius: 1px; background: var(--ink-3); transition: height .12s ease, background .3s; }
+.wave i { display: block; width: 2px; height: 18px; border-radius: 1px; background: var(--ink-3); transform: scaleY(.1); transition: opacity .3s; will-change: transform; }
 .wave.flat { background: linear-gradient(var(--line-2), var(--line-2)) center / 100% 1px no-repeat; }
 .wave.flat i { opacity: 0; }
 .wave.live i { background: var(--ink-2); }
-.pill-body { position: relative; }
-.out { font-size: 18px; line-height: 1.5; font-weight: 500; color: var(--ink); white-space: pre-wrap; word-break: break-word; min-height: 0; }
-.out .caret { display: inline-block; width: 0.5em; height: 1.05em; vertical-align: -0.16em; margin-left: 1px; background: var(--ink); opacity: 0.85; }
-.said { font-size: 18px; line-height: 1.5; color: var(--ink-3); transition: opacity .5s ease, transform .5s ease; }
-.said .w { opacity: 0; transition: opacity .18s; }
-.said .w.on { opacity: 1; }
-.said .slop { position: relative; display: inline-block; white-space: pre; vertical-align: bottom; overflow: visible; transition: max-width .38s cubic-bezier(.4,0,.2,1), opacity .2s; }
-.said .slop::after { content: ""; position: absolute; left: 0; top: 54%; height: 1.5px; width: 0; background: var(--ink-2); transition: width .2s ease-out; }
-.said .slop.struck::after { width: calc(100% - 0.3em); }
-.said .slop.struck { color: var(--ink-2); }
-.said .slop.drip { animation: drip .7s cubic-bezier(.55,0,.85,.4) forwards; }
-.said .slop .drop { position: absolute; left: 40%; top: 70%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--ink-2); opacity: 0; }
-.said .slop.drip .drop { animation: drop .8s cubic-bezier(.5,0,.9,.5) forwards; }
-@keyframes drip {
-  0% { transform: translateY(0) scaleY(1); filter: blur(0); opacity: 1; }
-  35% { transform: translateY(2px) scaleY(1.25); filter: blur(0.3px); opacity: .9; }
-  100% { transform: translateY(26px) scaleY(1.9); filter: blur(3px); opacity: 0; }
-}
-@keyframes drop {
-  0% { opacity: 0; transform: translateY(0) scale(.6, .6); }
-  20% { opacity: .9; transform: translateY(4px) scale(.8, 1.3); }
-  100% { opacity: 0; transform: translateY(70px) scale(.7, 1.6); }
-}
-.said.away { opacity: 0; transform: translateY(8px); }
-.said.dim { opacity: .55; }
+/* Lab: the prompt and the said line share one grid cell, so nothing folds or reflows. Motion is WAAPI on
+   transform / opacity / filter only (demo.js). */
+.pill-body { position: relative; display: grid; }
+.pill-body > .out, .pill-body > .said { grid-area: 1 / 1; min-width: 0; }
+.out { position: relative; font-size: 18px; line-height: 1.5; font-weight: 500; color: var(--ink); white-space: pre-wrap; word-break: break-word; min-height: 0; }
+.out .t { display: inline-block; opacity: 0; }
+.out .t.x { position: relative; }
+.out .ul { position: absolute; left: 0; right: 0; bottom: 0.12em; height: 1px; background: var(--ink-2); transform: scaleX(0); transform-origin: left center; opacity: 0; }
+.out .caret { position: absolute; left: 0; top: 0; width: 0.5em; height: 1.05em; background: var(--ink); opacity: 0; pointer-events: none; }
+.pill-body .said { font-size: 18px; line-height: 1.5; color: var(--ink-3); }
+.pill-body .said .w { display: inline-block; opacity: 0; }
+.pill-body .said .slop { position: relative; white-space: pre; }
+.pill-body .said .slop .strike { position: absolute; left: 0; top: 54%; height: 1.5px; width: calc(100% - 0.3em); background: var(--ink-2); transform: scaleX(0); transform-origin: left center; }
+.pill-body .said .slop .drop { position: absolute; left: 40%; top: 70%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--ink-2); opacity: 0; }
 .stage-cap { font: 13px/1.5 var(--mono); color: var(--ink-3); margin: 16px 6px 0; min-height: 1.5em; transition: opacity .3s; }
 .dots { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
 .dots button { width: 22px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
