@@ -65,7 +65,7 @@ class App:
             if self.s["asr"] == "groq":
                 if not config.groq_key():
                     raise RuntimeError(f"no Groq key in {config.GROQ_KEY_FILE}")
-                self.ptt = CloudPushToTalk(config.groq_key(), language=self.s["language"] or None)
+                self.ptt = CloudPushToTalk(config.groq_key(), self.s["asr_models"], language=self.s["language"] or None)
             else:
                 self.ptt = PushToTalk(self.s["asr_dir"], self.s["asr_threads"])
         except Exception as e:
@@ -158,7 +158,9 @@ class App:
             if mode != "raw":
                 self.pill.show("thinking")
                 args = [self.s["slop_exe"], "--json", "--no-context", "--mode", mode,
-                        "--base-url", self.s["base_url"], "--model", self.s["model"]] + target.slop_args()
+                        "--base-url", self.s["base_url"], "--model", self.s["model"],
+                        "--small-model", self.s.get("small_model") or "",
+                        "--fallback", ",".join(self.s.get("fallback") or [])] + target.slop_args()
                 env = dict(os.environ, SLOP_API_KEY=config.llm_key(self.s))
                 p = subprocess.run(args, input=said, capture_output=True, text=True, encoding="utf-8", env=env,
                                    timeout=20, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -178,6 +180,7 @@ class App:
             else:
                 self.pill.show("done", ("  ".join("+ " + t for t in terms[:4])) or f"pasted · {ms / 1000:.1f} s", 1800)
             info["stt_ms"] = round(stt_ms)
+            info["stt_model"] = getattr(self.ptt, "used", None)
             self.history(said, out, target, info, ms)
         except Exception as e:
             log("translate error", repr(e))
@@ -192,7 +195,7 @@ class App:
     def history(self, said, out, target, info, ms):
         row = {"t": time.strftime("%Y-%m-%d %H:%M:%S"), "app": target.exe, "title": target.title[:120], "mode": self.s["mode"],
                "said": said, "prompt": out, "domains": info.get("domains"), "terms": info.get("terms_added"),
-               "stt_ms": info.get("stt_ms"), "first_token_ms": info.get("first_token_ms"), "total_ms": round(ms), "error": info.get("error")}
+               "stt_ms": info.get("stt_ms"), "stt_model": info.get("stt_model"), "model": info.get("model"), "route": info.get("route"), "first_token_ms": info.get("first_token_ms"), "total_ms": round(ms), "error": info.get("error")}
         with open(config.APPDATA / "history.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 

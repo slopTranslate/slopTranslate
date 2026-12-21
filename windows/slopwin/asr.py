@@ -74,9 +74,11 @@ class CloudPushToTalk:
     VOCAB = ("Claude Code, Cursor, Codex, Claude, ChatGPT, Groq, Gemini, Midjourney, Suno, Roblox, Luau, subagents, "
              "repo, git, commit, PR, API, CLI, React, Tailwind, Next.js, TypeScript, Python, Rust.")
 
-    def __init__(self, key, model="whisper-large-v3-turbo", language="en"):
-        self.key, self.model, self.language = key, model, language
+    def __init__(self, key, models=("whisper-large-v3-turbo", "whisper-large-v3"), language="en"):
+        """models: tried in order; a rate limit (429) on one moves to the next (each has its own daily cap)."""
+        self.key, self.models, self.language = key, list(models), language
         self.chunks = None
+        self.used = None
 
     def begin(self, preroll=None):
         self.chunks = [] if preroll is None or not len(preroll) else [np.asarray(preroll, dtype=np.float32)]
@@ -96,15 +98,26 @@ class CloudPushToTalk:
         return audio
 
     def transcribe(self, audio, timeout=15):
-        import io, json, urllib.request, uuid, wave
+        import urllib.error
         if len(audio) < RATE * 0.3:
             return ""
+        for i, model in enumerate(self.models):
+            try:
+                text = self._transcribe(audio, model, timeout)
+                self.used = model
+                return text
+            except urllib.error.HTTPError as e:
+                if e.code != 429 or i == len(self.models) - 1:
+                    raise RuntimeError(f"{model}: HTTP {e.code} {e.read()[:200].decode('utf-8', 'replace')}") from None
+
+    def _transcribe(self, audio, model, timeout):
+        import io, json, urllib.request, uuid, wave
         buf = io.BytesIO()
         with wave.open(buf, "wb") as w:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
             w.writeframes((np.clip(audio, -1, 1) * 32767).astype(np.int16).tobytes())
         b = uuid.uuid4().hex
-        fields = {"model": self.model, "response_format": "json", "temperature": "0", "prompt": self.VOCAB}
+        fields = {"model": model, "response_format": "json", "temperature": "0", "prompt": self.VOCAB}
         if self.language:
             fields["language"] = self.language
         body = b"".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items())

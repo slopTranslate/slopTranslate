@@ -37,6 +37,9 @@ OPTIONS:
                      eval --dry-run prints each case's route against its expected `route` (default translate)
   --model <name>     default gpt-oss-120b      (env SLOP_MODEL)
   --base-url <url>   default https://api.cerebras.ai/v1   (env SLOP_BASE_URL)
+  --small-model <m>  cheaper model for cleanup-only jobs (clean route, literal mode); its answer must pass
+                     the guard, else the main model redoes it   (env SLOP_SMALL_MODEL)
+  --fallback <a,b>   models to switch to when the main one is rate limited   (env SLOP_FALLBACK)
 
 KEY: env SLOP_API_KEY, else the file ~/.config/sloptranslate/key
 USER PACKS: ~/.config/sloptranslate/packs/*.md (same id replaces a built-in)";
@@ -160,11 +163,13 @@ fn read_key() -> String {
 struct Llm {
     agent: ureq::Agent,
     base: String,
-    model: String,
+    /// Models to try in order, each with its reasoning_effort (None = omit the parameter).
+    /// A rate limit (429) on one moves to the next at once; the last one waits and retries as before.
+    chain: Vec<(String, Option<String>)>,
+    /// Index in `chain` of the model in use; it only moves forward, so a retry turn stays on a working model.
+    at: std::cell::Cell<usize>,
     key: String,
     retries: u32,
-    /// reasoning_effort to send; None = omit the parameter (models without reasoning control).
-    reasoning: Option<String>,
     /// Rate-limit headers from the last response: the next request waits on them (shared free-tier quota).
     quota: std::cell::Cell<Quota>,
 }
@@ -240,27 +245,46 @@ struct Answer {
 
 impl Llm {
     fn new(base: String, model: String) -> Llm {
+        Llm::with_chain(base, &[model])
+    }
+
+    /// "model:effort" picks the reasoning effort; gpt-oss defaults to low; others omit it.
+    fn spec(model: &str) -> (String, Option<String>) {
+        match model.rsplit_once(':') {
+            Some((m, e)) if matches!(e, "low" | "medium" | "high" | "none") => (m.to_string(), if e == "none" { None } else { Some(e.to_string()) }),
+            _ => {
+                let gpt_oss = model.rsplit('/').next().unwrap_or(model).starts_with("gpt-oss");
+                (model.to_string(), if gpt_oss { Some("low".to_string()) } else { None })
+            }
+        }
+    }
+
+    fn with_chain(base: String, models: &[String]) -> Llm {
+        let mut chain: Vec<(String, Option<String>)> = Vec::new();
+        for m in models.iter().filter(|m| !m.trim().is_empty()) {
+            let sp = Llm::spec(m.trim());
+            if !chain.iter().any(|c| c.0 == sp.0) {
+                chain.push(sp);
+            }
+        }
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .http_status_as_error(false)
             .timeout_global(Some(Duration::from_secs(60)))
             .user_agent("slop/0.1")
             .build()
             .into();
-        // "model:effort" picks the reasoning effort; gpt-oss defaults to low; others omit it.
-        let (model, reasoning) = match model.rsplit_once(':') {
-            Some((m, e)) if matches!(e, "low" | "medium" | "high" | "none") => (m.to_string(), if e == "none" { None } else { Some(e.to_string()) }),
-            _ => {
-                let r = if model.starts_with("gpt-oss") { Some("low".to_string()) } else { None };
-                (model, r)
-            }
-        };
-        Llm { agent, base: base.trim_end_matches('/').to_string(), model, key: read_key(), retries: 4, reasoning, quota: std::cell::Cell::new(Quota::default()) }
+        Llm { agent, base: base.trim_end_matches('/').to_string(), chain, at: std::cell::Cell::new(0), key: read_key(), retries: 4, quota: std::cell::Cell::new(Quota::default()) }
+    }
+
+    fn current(&self) -> &(String, Option<String>) {
+        &self.chain[self.at.get().min(self.chain.len() - 1)]
     }
 
     fn label(&self) -> String {
-        match &self.reasoning {
-            Some(r) => format!("{} ({r})", self.model),
-            None => self.model.clone(),
+        let (model, reasoning) = self.current();
+        match reasoning {
+            Some(r) => format!("{model} ({r})"),
+            None => model.clone(),
         }
     }
 
@@ -274,19 +298,21 @@ impl Llm {
     }
 
     fn stream_messages(&self, messages: &Value, max_tokens: &Value, mut on_text: impl FnMut(&str)) -> Result<Answer, String> {
-        let mut body = json!({
-            "model": self.model,
-            "messages": messages,
-            "stream": true,
-            "max_completion_tokens": max_tokens,
-        });
-        if let Some(r) = &self.reasoning {
-            body["reasoning_effort"] = json!(r);
-        } else {
-            // models without reasoning control still think out loud: give them room
-            body["max_completion_tokens"] = json!(max_tokens.as_u64().unwrap_or(1200) * 3);
-        }
-        let body = body.to_string();
+        let body_for = |(model, reasoning): &(String, Option<String>)| {
+            let mut body = json!({
+                "model": model,
+                "messages": messages,
+                "stream": true,
+                "max_completion_tokens": max_tokens,
+            });
+            if let Some(r) = reasoning {
+                body["reasoning_effort"] = json!(r);
+            } else {
+                // models without reasoning control still think out loud: give them room
+                body["max_completion_tokens"] = json!(max_tokens.as_u64().unwrap_or(1200) * 3);
+            }
+            body.to_string()
+        };
         // Rate limits (429) and overload (503): honor Retry-After, else back off 2, 4, 8, 16 s. Timing restarts per try.
         let mut attempt = 0u32;
         let (t0, reader) = loop {
@@ -297,6 +323,7 @@ impl Llm {
                 // The window has moved on: forget the old counts until the next answer reports fresh ones.
                 self.quota.set(Quota::default());
             }
+            let body = body_for(self.current());
             let t0 = Instant::now();
             let resp = self
                 .agent
@@ -322,6 +349,17 @@ impl Llm {
             }
             let mut buf = String::new();
             let _ = reader.by_ref().take(2000).read_to_string(&mut buf);
+            if status == 429 && self.at.get() + 1 < self.chain.len() {
+                // Rate limited (often the free tier's daily cap): the next model has its own limit, so no waiting.
+                eprintln!("[slop] HTTP 429 on {}, falling back to {}", self.current().0, self.chain[self.at.get() + 1].0);
+                self.at.set(self.at.get() + 1);
+                self.quota.set(Quota::default());
+                continue;
+            }
+            if status == 429 && retry_after.map(|w| w > 30.0).unwrap_or(false) {
+                // A long wait (a daily cap) is not worth blocking a paste for: fail now, the app pastes the words.
+                return Err(format!("rate limited on {} (try again in {:.0} s): {}", self.current().0, retry_after.unwrap_or(0.0), buf.trim()));
+            }
             if (status == 429 || status == 503) && attempt < self.retries {
                 let wait = retry_after.unwrap_or(2f64.powi(attempt as i32 + 1)).clamp(1.0, 65.0);
                 eprintln!("[slop] HTTP {status} (rate limited), retrying in {wait:.0} s");
@@ -559,6 +597,8 @@ struct Opts {
     jsonl: Option<String>,
     models: Option<String>,
     model: Option<String>,
+    small_model: Option<String>,
+    fallback: Option<String>,
     base: Option<String>,
     out: Option<String>,
     delay_ms: u64,
@@ -588,6 +628,8 @@ fn parse_args(args: &[String]) -> Opts {
             "--stack" => o.stack = Some(val(&mut i, a)),
             "--root" => o.root = Some(val(&mut i, a)),
             "--model" => o.model = Some(val(&mut i, a)),
+            "--small-model" => o.small_model = Some(val(&mut i, a)),
+            "--fallback" => o.fallback = Some(val(&mut i, a)),
             "--base-url" => o.base = Some(val(&mut i, a)),
             "--out" | "-o" => o.out = Some(val(&mut i, a)),
             "--delay" => o.delay_ms = val(&mut i, a).parse().unwrap_or_else(|_| die("--delay needs milliseconds")),
@@ -614,8 +656,26 @@ fn parse_args(args: &[String]) -> Opts {
 
 fn llm(o: &Opts) -> Llm {
     let base = o.base.clone().or_else(|| std::env::var("SLOP_BASE_URL").ok()).unwrap_or_else(|| DEFAULT_BASE.into());
+    Llm::with_chain(base, &main_chain(o))
+}
+
+/// The main model, then the fallbacks.
+fn main_chain(o: &Opts) -> Vec<String> {
     let model = o.model.clone().or_else(|| std::env::var("SLOP_MODEL").ok()).unwrap_or_else(|| DEFAULT_MODEL.into());
-    Llm::new(base, model)
+    let fallback = o.fallback.clone().or_else(|| std::env::var("SLOP_FALLBACK").ok()).unwrap_or_default();
+    std::iter::once(model).chain(split_list(&fallback)).collect()
+}
+
+/// The small model for cleanup-only jobs, falling back to the main chain when it is rate limited.
+fn small_llm(o: &Opts) -> Option<Llm> {
+    let small = o.small_model.clone().or_else(|| std::env::var("SLOP_SMALL_MODEL").ok()).filter(|m| !m.trim().is_empty())?;
+    let base = o.base.clone().or_else(|| std::env::var("SLOP_BASE_URL").ok()).unwrap_or_else(|| DEFAULT_BASE.into());
+    Some(Llm::with_chain(base, &std::iter::once(small).chain(main_chain(o)).collect::<Vec<_>>()))
+}
+
+/// Cleanup-only jobs need no expert knowledge: the gate already chose the clean route, or the mode is literal.
+fn small_job(req: &Value) -> bool {
+    req["route"] == "clean" || req["mode"] == "literal"
 }
 
 fn split_list(s: &str) -> Vec<String> {
@@ -691,14 +751,30 @@ fn run_translate(o: Opts) {
 
     let client = llm(&o);
     // The guard needs the whole text, so output is printed after the check (the app pastes only then, too).
-    let (ans, route) = translate_routed(&client, &input, &req, &text, &ctx, !o.no_guard).unwrap_or_else(|e| die(&e));
-    eprintln!("[slop] pasted via {route}");
+    // Cleanup-only jobs try the small model first; an answer that fails the guard is redone by the main model.
+    let small = if req["route"] != "as_said" && small_job(&req) { small_llm(&o) } else { None };
+    let (ans, route, used) = match small.as_ref().map(|s| (s, translate_routed(s, &input, &req, &text, &ctx, false))) {
+        Some((s, Ok((t, r)))) if t.final_issues.is_empty() => (t, r.to_string(), s.label()),
+        other => {
+            if let Some((s, r)) = &other {
+                let why = match r {
+                    Ok((t, _)) => t.final_issues.join(" "),
+                    Err(e) => e.clone(),
+                };
+                eprintln!("[slop] small model {} not used ({why}); main model redoes it", s.label());
+            }
+            let (t, r) = translate_routed(&client, &input, &req, &text, &ctx, !o.no_guard).unwrap_or_else(|e| die(&e));
+            (t, r.to_string(), client.label())
+        }
+    };
+    eprintln!("[slop] pasted via {route} ({used})");
     let t = terms(&text, &ans.text, &req["domains"]);
     if o.json {
         println!(
             "{}",
             serde_json::to_string_pretty(&json!({
                 "prompt": ans.text, "domains": req["domains"], "target": req["target"], "mode": req["mode"], "kind": req["kind"],
+                "route": route, "model": used,
                 "terms_added": t, "engine_ms": build_ms, "first_token_ms": ans.first_token_ms, "total_ms": ans.total_ms,
                 "retried": !ans.first_issues.is_empty() && !o.no_guard, "guard_issues": ans.final_issues, "usage": ans.usage,
             }))

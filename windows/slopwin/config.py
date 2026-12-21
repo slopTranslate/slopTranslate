@@ -26,6 +26,11 @@ DEFAULTS = {
     # the AI that writes the prompt: any OpenAI-compatible API. Groq runs the model the packs are tuned on.
     "base_url": "https://api.groq.com/openai/v1",
     "model": "openai/gpt-oss-120b",
+    # cleanup-only jobs (questions, chat, Unslop mode) go to the small model; its answer must pass the
+    # engine's check or the main model redoes it. Rate limits (429) fall through the lists in order.
+    "small_model": "openai/gpt-oss-20b",
+    "fallback": ["openai/gpt-oss-20b"],
+    "asr_models": ["whisper-large-v3-turbo", "whisper-large-v3"],
     "slop_exe": str(ROOT / "engine" / "target" / "release" / "slop.exe"),
     "mic": None,                  # sounddevice input name; None = Windows default
     "mic_always_on": True,        # keeps the mic stream open so the first word is never cut
