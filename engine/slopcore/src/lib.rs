@@ -143,6 +143,8 @@ pub struct PromptOpts {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct BuildOutput {
+    /// Asked for an answer (explain, compare, check, improve): appended after the model's text, so it never drifts.
+    pub answer: Option<String>,
     pub system: String,
     pub user: String,
     pub domains: Vec<String>,
@@ -252,7 +254,8 @@ pub fn vocab_rows(ps: &PackSet, domains: &[String], said: &str, subject: &str, p
     domain_packs(ps, domains)
         .into_iter()
         // Coding rows name causes and fixes (batching, indexes, regressions): the agent that sees the code owns those.
-        .filter(|p| p.id != "coding")
+        // Asks rows become a fixed "In your answer" line (see `answer_line`), not a menu the model may skip.
+        .filter(|p| p.id != "coding" && p.id != "asks")
         .filter_map(|p| {
             let mut r = matched_rows(p, subject, &said_l, precise);
             if slop {
@@ -698,7 +701,9 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
     let check = if matches!(plus, Plus::Line | Plus::Brief) { check } else { None };
     let references = if plus == Plus::Format { refs::named_references(transcript) } else { vec![] };
     let opts = PromptOpts { plus, kind, precision, said, check: check.clone(), references };
+    let answer = answer_line(ps, &target, kind, &domains, &subject, &opts.said, precision);
     Ok(BuildOutput {
+        answer,
         system: system_prompt(ps, &target, &domains, mode, &opts, &subject),
         user: user_message(transcript, &ctx, previous),
         domains,
@@ -719,6 +724,26 @@ pub fn build_request_with(ps: &PackSet, input: &BuildInput) -> Result<BuildOutpu
         as_said: g.text,
         asks: g.asks,
     })
+}
+
+/// What a great answer holds, from the asks pack's matched rows: "In your answer: plain words, ...; the actual numbers."
+/// Only for an agent (coding agent or chat), never a message to a person.
+pub fn answer_line(ps: &PackSet, target: &str, kind: ReqKind, domains: &[String], subject: &str, said: &str, precise: bool) -> Option<String> {
+    if !matches!(target, "coding-agent" | "chat") || kind == ReqKind::Message || !domains.iter().any(|d| d == "asks") {
+        return None;
+    }
+    // Exact phrases only: this line is pasted as is, so a loose stem match ("better to" ~ "make it better") would mislead.
+    let said_l = said.to_lowercase();
+    let wants: Vec<String> = applicable_rows(ps.get("asks")?, subject)
+        .into_iter()
+        .filter(|e| e.vague.iter().any(|v| router::contains_word(&said_l, v)))
+        .filter_map(|e| render_row(e, precise))
+        .collect::<Vec<_>>()
+        .iter()
+        .filter_map(|r| r.split_once(" -> ").map(|(_, w)| w.trim().to_string()))
+        .take(3)
+        .collect();
+    (!wants.is_empty()).then(|| format!("In your answer: {}.", wants.join("; ")))
 }
 
 /// The root-cause clause from a pack's check. When they already said "fix it", it doesn't say it again
@@ -832,3 +857,27 @@ pub fn terms_added_json(input: &str) -> String {
 mod tests;
 #[cfg(test)]
 mod tests_clean;
+
+#[cfg(test)]
+mod answer_line_tests {
+    use super::*;
+
+    fn answer(said: &str, target: &str, kind: ReqKind) -> Option<String> {
+        let ps = PackSet::embedded();
+        answer_line(&ps, target, kind, &["asks".to_string()], &said.to_lowercase(), said, false)
+    }
+
+    #[test]
+    fn asks_get_a_fixed_answer_line() {
+        let a = answer("explain it like I'm five, will I hit a rate limit", "chat", ReqKind::Question).unwrap();
+        assert!(a.starts_with("In your answer: plain words"), "{a}");
+        assert!(a.contains("the actual numbers"), "{a}");
+    }
+
+    #[test]
+    fn no_line_for_people_loose_words_or_other_targets() {
+        assert_eq!(answer("explain it like I'm five", "chat", ReqKind::Message), None);
+        assert_eq!(answer("explain it like I'm five", "image", ReqKind::Question), None);
+        assert_eq!(answer("make the header better looking", "coding-agent", ReqKind::Tweak), None);
+    }
+}

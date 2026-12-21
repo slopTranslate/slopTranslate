@@ -542,6 +542,11 @@ fn tidied(mut t: Translated, req: &Value) -> Translated {
             t.text = s.to_string();
         }
     }
+    if let Some(a) = req["answer"].as_str() {
+        if !t.text.contains("In your answer") {
+            t.text = format!("{}\n\n{a}", t.text.trim_end());
+        }
+    }
     t
 }
 
